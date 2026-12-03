@@ -25,7 +25,7 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 
 **Goal:** a scaffolded repository with CI, and proof that the two riskiest dependencies (MCP SDK v2 and Obsidian Headless Sync) work on this PC.
 
-**Demo:** MCP Inspector calls a `ping` tool on the spike server, and a note you edit on your phone in the test vault appears in the sync folder on this PC within seconds.
+**Demo:** MCP Inspector calls a `ping` tool on the spike server, and a note you edit on your phone in the test folder appears in the sync folder on this PC within seconds.
 
 ### 1.1 Scaffold the repository · `done`
 - **Requirements:** R-MEM-06, R-CFG-05, R-DEV-01
@@ -42,12 +42,12 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 ### 1.3 👤 User setup · `todo`
 - **Requirements:** R-GH-05
 - **Needs:** —
-- **Done when:** a **private GitHub repo** for Sagwan, added as `origin` with `main` pushed, and the CI check from 1.1 required for merging into `main`; Docker installed on this PC; Obsidian desktop removed from this PC; an Obsidian **test vault**; a scratch GitHub repo; a fine-grained PAT with Contents: read/write on the scratch repo and the résumé repo only. Secrets stay with the user. (Tailscale is set up in 3.1.)
+- **Done when:** a **private GitHub repo** for Sagwan, added as `origin` with `main` pushed, and the CI check from 1.1 required for merging into `main`; Docker installed on this PC; Obsidian desktop removed from this PC; a **test folder** in the real Obsidian vault (one vault only on the plan, Q74); a scratch GitHub repo; a fine-grained PAT with Contents: read/write on the scratch repo and the résumé repo only. Secrets stay with the user. (Tailscale is set up in 3.1.)
 
 ### 1.4 Headless Sync on this PC · `todo`
 - **Requirements:** R-DEP-06, R-DEP-07
 - **Needs:** 1.3
-- **Done when:** `ob sync --continuous` syncs only the selected folders of the test vault, unattended (with the E2EE password if set); memory use measured; how to read sync state while `--continuous` runs is known (input for 2.8); `merge` vs `conflict` tested with a phone edit during a server write and the choice recorded in DECISIONS.md.
+- **Done when:** `ob sync --continuous` syncs only the test folder of the real vault (Q74), unattended (with the E2EE password if set); memory use measured; how to read sync state while `--continuous` runs is known (input for 2.8); `merge` vs `conflict` tested with a phone edit during a server write and the choice recorded in DECISIONS.md.
 
 ## Release 1 · Step 2 · Write path
 

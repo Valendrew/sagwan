@@ -116,7 +116,8 @@ Status: ✅ decided · ↪ superseded (see the newer item) · ❓ open
 | Q42 | Main host: a **Hetzner 4 GB VPS** (CAX11 or CX23). The same image runs on a home Pi 5 or mini-PC. | ↪ Q29/Q67 for release 1 |
 | Q29, Q67 | Release 1 is **self-hosted on this PC** in Docker; the agent runs commands here with the user's approval per command. Later the same image moves to an always-on machine with only configuration changes. Obsidian desktop is removed from this PC, so **Headless Sync is the only Obsidian here**, for the test vault and later the real vault. | ✅ |
 | Q25 | Public HTTPS through **Tailscale Funnel** (`https://<pc>.<tailnet>.ts.net`): free, no domain, no certificates to manage. No Caddy on this PC. Switching to a bought domain later means a new `SAGWAN_PUBLIC_URL`, re-adding the Claude connector and logging in again (about 10 minutes). | ✅ |
-| Q30 | A **separate test vault** until step 5, then the real vault after a backup. A committed `.env.example` lists every secret; each is asked for only when its step needs it. | ✅ |
+| Q30 | A **separate test vault** until step 5, then the real vault after a backup. A committed `.env.example` lists every secret; each is asked for only when its step needs it. | ↪ Q74 for the test vault |
+| Q74 | The Obsidian plan allows **one remote vault**, so there is no separate test vault: Headless Sync on this PC connects to the **real vault** with selective sync limited to **one test folder**, until step 5 widens the folder list. A folder outside the list must never appear on this PC (R-DEP-07). | ✅ |
 | Q44 | One-click deploy = **Docker Compose + `npx sagwan init`** on any Linux home server or VPS. No Railway or Render templates. Release 1 ships Compose with a hand-written `.env`; the `init` wizard and the home (`cloudflared`) profile are release 2 (Q60). | ✅ |
 | Q28 | Pi pulls a `dist/` release branch. | ↪ Q31b, Q44 |
 
@@ -135,4 +136,4 @@ Status: ✅ decided · ↪ superseded (see the newer item) · ❓ open
 
 ## Open
 
-None. New questions get the next free number (Q74).
+None. New questions get the next free number (Q75).
