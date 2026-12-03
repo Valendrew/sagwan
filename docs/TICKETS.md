@@ -33,16 +33,18 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 - **Done when:** a committed `.env.example` (every variable, what it is, how to get it, which step needs it); a GitHub Actions workflow running tests, type check, lint and the coverage check on PRs; `package.json` (name `sagwan`, Node LTS, `type: module`), TypeScript strict, vitest, a linter/formatter, a `src/` folder per component of [architecture.html](architecture.html) (`config`, `markdown`, `memory`, `writers`, `receipts`, `mcp`, `auth`, `index`), `npm test` passes on an empty suite, no LLM SDK in dependencies.
 - **Notes:** Node 24 (Q72) via `.nvmrc`; TypeScript 6 strict with `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`; ESLint 10 with type-aware typescript-eslint and Prettier (Q71); vitest 5. `npm run check` runs what CI runs. R-MEM-06 is enforced by `test/no-llm-sdk.test.ts`, which also scans `package-lock.json` for transitive LLM SDKs. R-DEV-01 is ticked once a PR with a failing test shows a red check on GitHub (needs `origin`, ticket 1.3).
 
-### 1.2 Check the MCP TypeScript SDK v2 · `todo`
+### 1.2 Check the MCP TypeScript SDK v2 · `done`
 - **Requirements:** R-MCP-01
 - **Needs:** 1.1
 - **Done when:** a spike server with one `ping` tool runs stateless Streamable HTTP on the 2026-07-28 spec and MCP Inspector connects. A short note records which SDK version, which HTTP framework it expects, and whether its auth helpers can run our own authorization server with CIMD and DCR (input for 3.2). If anything blocks Sagwan, stop and ask the user.
 - **Read:** [SDK migration guide](https://ts.sdk.modelcontextprotocol.io/v2/migration/support-2026-07-28)
+- **Notes:** findings in [research/mcp-sdk-v2-2026-12.md](research/mcp-sdk-v2-2026-12.md). SDK 2.4 (`server`, `node`, `client`); `createMcpHandler` serves 2026-07-28 statelessly and 2025 clients from the same factory; any HTTP framework works (`toNodeHandler`). MCP Inspector 2.17 lists and calls `ping` in both eras (`--protocol-era modern`). The SDK's own authorization-server helpers are deprecated (`server-legacy`, no CIMD), so 3.2 starts from `oidc-provider`. R-MCP-01 is ticked by the real server in 2.9.
 
-### 1.3 👤 User setup · `todo`
+### 1.3 👤 User setup · `done`
 - **Requirements:** R-GH-05
 - **Needs:** —
 - **Done when:** a **private GitHub repo** for Sagwan, added as `origin` with `main` pushed, and a `main` ruleset saved with the CI check from 1.1 (not enforced on GitHub Free; the user merges only green PRs, Q75); Docker installed on this PC; Obsidian desktop removed from this PC; a **test folder** in the real Obsidian vault (one vault only on the plan, Q74); a scratch GitHub repo; a fine-grained PAT with Contents: read/write on the scratch repo and the résumé repo only. Secrets stay with the user. (Tailscale is set up in 3.1.)
+- **Notes:** repo `Valendrew/sagwan` (private); `main` ruleset saved but not enforced on GitHub Free (Q75); repo settings allow squash merging only and delete merged branches. Docker Engine + Compose and `gh` installed. Obsidian desktop removed. Scratch repo `Valendrew/test-repo-for-sagwan-test`; PAT covers it and `Valendrew/resume-portfolio` (Contents read/write, Metadata read). The test folder `Sagwan-test/` (note `Sagwan note test.md`) is created from this PC in 1.4 (Q74).
 
 ### 1.4 Headless Sync on this PC · `todo`
 - **Requirements:** R-DEP-06, R-DEP-07
@@ -125,7 +127,7 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 ### 3.2 Authorization server on a library · `todo`
 - **Requirements:** R-AUTH-03, R-AUTH-04, R-AUTH-05
 - **Needs:** 3.1
-- **Done when:** the library is chosen from the 1.2 note (the user confirms the choice); RFC 8414 metadata, authorize with PKCE S256, `iss` in the response, token endpoint (form and JSON bodies, CORS), short-lived access tokens, rotating refresh tokens, separate signing key; CIMD and lenient DCR with loopback redirects on any port; tests for each.
+- **Done when:** the library is chosen from the [1.2 note](research/mcp-sdk-v2-2026-12.md) (the SDK's own helpers are deprecated, so `oidc-provider` is the candidate; the user confirms the choice); RFC 8414 metadata, authorize with PKCE S256, `iss` in the response, token endpoint (form and JSON bodies, CORS), short-lived access tokens, rotating refresh tokens, separate signing key; CIMD and lenient DCR with loopback redirects on any port; tests for each.
 
 ### 3.3 Login, consent and scopes · `todo`
 - **Requirements:** R-AUTH-06, R-AUTH-07
@@ -233,7 +235,7 @@ Not ordered yet. Planned after release 1 works.
 
 ### R2.12 Go public · `todo`
 - **Requirements:** R-DOC-02
-- **Done when:** the user decides to go public; AGPL-3.0 `LICENSE` added; no secrets or personal material in the history.
+- **Done when:** the user decides to go public; AGPL-3.0 `LICENSE` added; no secrets or personal material in the history; GitHub Pages serves `docs/` (plan and architecture pages) from `main`, and the saved `main` ruleset is now enforced (Q75).
 
 ### R2.13 Template proposal when adding a destination · `todo`
 - **Requirements:** R-CFG-04
