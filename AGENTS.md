@@ -1,6 +1,6 @@
 # Sagwan: instructions for agents
 
-Sagwan is a self-hosted **cross-agent memory layer**. Chat agents (Claude, Claude Code, Codex; Gemini through a relay in release 2) save and recall tasks, decisions, facts, preferences and notes over MCP. Markdown files in sources the user owns (an Obsidian vault synced by Obsidian Sync, GitHub repositories) are the source of truth. Every write comes back with a receipt that records provenance and can be undone.
+Sagwan is a self-hosted **cross-agent memory layer**. Chat agents (Claude, Claude Code, Codex; Gemini through a relay in release 2) save (one `save` tool) and recall tasks, decisions, facts, preferences and notes over MCP. Markdown files in sources the user owns (an Obsidian vault synced by Obsidian Sync, GitHub repositories) are the source of truth. Every write comes back with a receipt that records provenance and can be undone.
 
 Status: design agreed, **nothing built yet**. Work starts at **release 1, step 1**.
 
@@ -31,10 +31,18 @@ Background, only when needed: [docs/research/](docs/research/) (market and stack
 - **Tool descriptions are part of the product.** They must describe exactly what the code does; the calling model believes them.
 - **Secrets:** the user fills in every secret (`.env`). Never commit `.env`, tokens, the vault path contents or any secret URL. Never print secrets in logs or replies.
 - **Never touch the user's other repositories** (for example the résumé repository) except through Sagwan's own configured GitHub source, and only during the tickets that say so.
-- Commit and push only when the user asks.
+- **Commands run on this PC** (Q29), each with the user's approval.
+
+## Git workflow: trunk-based (Q69, Q70)
+
+- `main` always works. Every change goes through a short-lived branch `t/<ticket>-<short-name>` and a PR to `main`, one per ticket.
+- The PR lists the ticket, the requirement IDs and how it was tested. CI (tests, type check, lint, coverage) must be green.
+- **Agents never merge.** The user reviews and squash-merges on GitHub or in VS Code; the branch is deleted after the merge.
+- Unfinished work lands switched off (not registered as a tool, or behind a flag), never on a long-lived branch.
+- Commit and push the ticket branch as part of working a ticket; anything else (other branches, `main`) only when the user asks.
 
 ## Stack (decided)
 
-Release 1: TypeScript on Node LTS, official MCP TypeScript SDK (v2, spec 2026-07-28, stateless Streamable HTTP), SQLite (`better-sqlite3`) with FTS5, git CLI for GitHub sources, an OAuth library chosen in ticket 3.2, vitest. One Docker image (Debian-slim), Compose services `app`, `sync` (Obsidian Headless Sync), `caddy`.
+Release 1: TypeScript on Node LTS, official MCP TypeScript SDK (v2, spec 2026-07-28, stateless Streamable HTTP), SQLite (`better-sqlite3`) with FTS5, git CLI for GitHub sources, an OAuth library chosen in ticket 3.2, vitest, GitHub Actions. One Docker image (Debian-slim), Compose services `app` and `sync` (Obsidian Headless Sync), running on this PC; public HTTPS through Tailscale Funnel. Caddy only on a VPS later.
 
 Release 2 adds `sqlite-vec` and local embeddings with transformers.js on `onnxruntime-node`. Licence AGPL-3.0 if the repo goes public.

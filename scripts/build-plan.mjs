@@ -211,7 +211,7 @@ document.getElementById("app").innerHTML =
     '<button data-x="open">Expand all</button><button data-x="close">Collapse all</button>' +
   "</div>" +
   D.steps.map(stepHTML).join("") +
-  '<h2 id="open">Open questions</h2><table><tr><th>#</th><th>Question</th><th>Recommended</th><th>Blocks</th></tr>' +
+  '<h2 id="open">Open questions</h2>' + (D.open.length ? '' : '<p class="muted">None right now.</p>') + '<table class="' + (D.open.length ? '' : 'hidden') + '"><tr><th>#</th><th>Question</th><th>Recommended</th><th>Blocks</th></tr>' +
     D.open.map(q => "<tr><td><strong>" + q.id + "</strong></td><td>" + md(q.question) + "</td><td>" + md(q.recommendation) + "</td><td>" +
       allR1.filter(t => t.questions.includes(q.id)).map(t => '<a href="#' + anchor(t.id) + '">' + t.id + "</a>").join(", ") + "</td></tr>").join("") + "</table>" +
   '<h2 id="release-2">Release 2</h2><div class="muted" style="margin-bottom:10px">Not ordered yet. Planned after release 1 works.</div><div class="r2">' +

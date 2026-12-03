@@ -6,16 +6,16 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 
 **Status:** `todo` · `doing` · `done` · `blocked (reason)`. 👤 marks tickets that need the user (accounts, secrets, phone tests).
 
-**How to work a ticket**
+**How to work a ticket** (trunk-based, Q69)
 1. Take the first `todo` ticket of the current step whose **Needs** are `done` and whose **Questions** are answered. Tickets in one step without a dependency between them can run in parallel.
-2. Set it to `doing`.
-3. Build it with tests. When a design choice comes up that isn't in DECISIONS.md, explain the options to the user and ask; don't decide silently.
-4. When "Done when" holds: set the ticket to `done`, tick the requirement boxes in REQUIREMENTS.md, and add what you learned as a **Notes** line.
-5. Run `node scripts/check-coverage.mjs` and `node scripts/build-plan.mjs`.
+2. Update `main`, create a short-lived branch `t/<id>-<short-name>` (for example `t/2.5-github-writer`), and set the ticket to `doing`.
+3. Build it with tests. When a design choice comes up that isn't in DECISIONS.md, explain the options to the user and ask; don't decide silently. Unfinished features land switched off.
+4. When "Done when" holds: set the ticket to `done`, tick the requirement boxes in REQUIREMENTS.md, add what you learned as a **Notes** line, and run `node scripts/check-coverage.mjs` and `node scripts/build-plan.mjs`.
+5. Push the branch and open a PR to `main` listing the ticket, the requirement IDs and how it was tested. **The user reviews and squash-merges it; agents never merge.** Delete the branch after the merge.
 
 ## Release 1 in brief
 
-- **What it is:** one MCP server on a Hetzner VPS. Claude (web, desktop, mobile), Claude Code and Codex save tasks and memories into your Obsidian vault and GitHub repositories, and recall them with keyword search.
+- **What it is:** one MCP server, self-hosted in Docker on this PC for now (moved later to an always-on machine with only configuration changes), reached through Tailscale Funnel. Claude (web, desktop, mobile), Claude Code and Codex save tasks, ideas and memories into your Obsidian vault and GitHub repositories with one `save` tool, and recall them with keyword search.
 - **Every write** comes back with a receipt (what, where, sync state, who) and can be undone if nobody changed the text since.
 - **Files are the truth:** Markdown in the vault (kept in sync by Obsidian Headless Sync, selected folders only) and in GitHub clones. The SQLite index is rebuilt from them.
 - **Auth:** a bearer token for the CLIs; OAuth through a maintained library for claude.ai, with a login and a read/write consent page.
@@ -23,14 +23,14 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 
 ## Release 1 · Step 1 · Foundations
 
-**Goal:** a scaffolded repository, and proof that the two riskiest dependencies (MCP SDK v2 and Obsidian Headless Sync) work.
+**Goal:** a scaffolded repository with CI, and proof that the two riskiest dependencies (MCP SDK v2 and Obsidian Headless Sync) work on this PC.
 
-**Demo:** MCP Inspector calls a `ping` tool on the spike server, and a note you edit on your phone in the test vault appears on the VPS within seconds.
+**Demo:** MCP Inspector calls a `ping` tool on the spike server, and a note you edit on your phone in the test vault appears in the sync folder on this PC within seconds.
 
 ### 1.1 Scaffold the repository · `todo`
-- **Requirements:** R-MEM-06
+- **Requirements:** R-MEM-06, R-CFG-05, R-DEV-01
 - **Needs:** —
-- **Done when:** `package.json` (name `sagwan`, Node LTS, `type: module`), TypeScript strict, vitest, a linter/formatter, a `src/` folder per component of [architecture.html](architecture.html) (`config`, `markdown`, `memory`, `writers`, `receipts`, `mcp`, `auth`, `index`), `npm test` passes on an empty suite, no LLM SDK in dependencies.
+- **Done when:** a committed `.env.example` (every variable, what it is, how to get it, which step needs it); a GitHub Actions workflow running tests, type check, lint and the coverage check on PRs; `package.json` (name `sagwan`, Node LTS, `type: module`), TypeScript strict, vitest, a linter/formatter, a `src/` folder per component of [architecture.html](architecture.html) (`config`, `markdown`, `memory`, `writers`, `receipts`, `mcp`, `auth`, `index`), `npm test` passes on an empty suite, no LLM SDK in dependencies.
 
 ### 1.2 Check the MCP TypeScript SDK v2 · `todo`
 - **Requirements:** R-MCP-01
@@ -41,17 +41,16 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 ### 1.3 👤 User setup · `todo`
 - **Requirements:** R-GH-05
 - **Needs:** —
-- **Questions:** Q25, Q29, Q30
-- **Done when:** Hetzner VPS (CAX11 or CX23) with SSH access; a domain with a DNS record for `sagwan.<domain>`; an Obsidian **test vault**; a scratch GitHub repo; a fine-grained PAT with Contents: write on the scratch repo and the résumé repo only. Secrets stay with the user.
+- **Done when:** a **private GitHub repo** for Sagwan, added as `origin` with `main` pushed, and the CI check from 1.1 required for merging into `main`; Docker installed on this PC; Obsidian desktop removed from this PC; an Obsidian **test vault**; a scratch GitHub repo; a fine-grained PAT with Contents: read/write on the scratch repo and the résumé repo only. Secrets stay with the user. (Tailscale is set up in 3.1.)
 
-### 1.4 Headless Sync on the VPS · `todo`
+### 1.4 Headless Sync on this PC · `todo`
 - **Requirements:** R-DEP-06, R-DEP-07
 - **Needs:** 1.3
 - **Done when:** `ob sync --continuous` syncs only the selected folders of the test vault, unattended (with the E2EE password if set); memory use measured; how to read sync state while `--continuous` runs is known (input for 2.8); `merge` vs `conflict` tested with a phone edit during a server write and the choice recorded in DECISIONS.md.
 
 ## Release 1 · Step 2 · Write path
 
-**Goal:** Claude Code and Codex save tasks and memories to the vault and to GitHub, with receipts and undo, running on the VPS.
+**Goal:** Claude Code and Codex save tasks and memories to the vault and to GitHub, with receipts and undo, running in Docker on this PC.
 
 **Demo:** from Claude Code and from Codex, save a task to the test vault and one to the scratch repo, read the receipts, then undo one.
 
@@ -63,13 +62,12 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 ### 2.2 Markdown heading operations · `todo`
 - **Requirements:** R-WRT-01, R-WRT-02, R-CFG-03, R-MEM-02
 - **Needs:** 1.1
-- **Questions:** Q26, Q27
 - **Done when:** pure functions for append/prepend/replace under a heading, checksums and line templates; unit tests for nested headings, last section, missing heading, CRLF, no trailing newline.
 
 ### 2.3 Memory shapes · `todo`
 - **Requirements:** R-MEM-01, R-MEM-03, R-MEM-04, R-MEM-05, R-PRV-03
 - **Needs:** 2.2
-- **Done when:** log-note entries, entity notes with frontmatter, and superseding work as specified, each with tests.
+- **Done when:** line kinds (`task`, `idea`, `fact`, `preference`), log-note entries, entity notes with frontmatter, and superseding work as specified, each with tests.
 
 ### 2.4 Vault writer · `todo`
 - **Requirements:** R-WRT-03
@@ -99,18 +97,17 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 ### 2.9 MCP server and tools · `todo`
 - **Requirements:** R-MCP-01, R-MCP-02, R-AUTH-01, R-TOOL-01, R-TOOL-02, R-TOOL-04, R-TOOL-05, R-TOOL-09, R-TOOL-10, R-TOOL-11, R-WRT-07
 - **Needs:** 1.2, 2.3, 2.7
-- **Questions:** Q57
-- **Done when:** `add_items`, `remember`, `read`, `list_items`, `undo` and `receipts` work over `/mcp` with the bearer token; tool descriptions match the code; read-only mode hides write tools; MCP Inspector lists and calls them.
+- **Done when:** `save`, `read`, `list_items`, `undo` and `receipts` work over `/mcp` with the bearer token; tool descriptions match the code; read-only mode hides write tools; MCP Inspector lists and calls them.
 
 ### 2.10 Docker image and Compose · `todo`
 - **Requirements:** R-DEP-01, R-DEP-02, R-DEP-04, R-DEP-05
 - **Needs:** 2.9, 1.4
-- **Done when:** one image (amd64 + arm64) with Sagwan and `obsidian-headless`; `compose.yaml` with `app`, `sync`, `caddy` and memory limits; `/healthz`; running on the VPS with the test vault.
+- **Done when:** one image (amd64 + arm64) with Sagwan and `obsidian-headless`; `compose.yaml` with `app` and `sync` and memory limits; `/healthz`; running on this PC with the test vault.
 
 ### 2.11 👤 Step 2 demo · `todo`
 - **Requirements:** R-AUTH-01, R-WRT-05, R-GH-01
 - **Needs:** 2.10, 2.8
-- **Done when:** Claude Code and Codex, connected to the VPS, save a task to the test vault and to the scratch repo, get receipts, and undo one; the concurrent-write, GitHub-conflict and retry tests pass on the VPS.
+- **Done when:** Claude Code and Codex, connected to Sagwan in Docker on this PC, save a task to the test vault and to the scratch repo, get receipts, and undo one; the concurrent-write, GitHub-conflict and retry tests pass against the running containers.
 
 ## Release 1 · Step 3 · OAuth and claude.ai
 
@@ -118,10 +115,10 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 
 **Demo:** on your phone, Claude saves a decision through Sagwan after you log in and pick `write` on the consent page.
 
-### 3.1 Resource-server side · `todo`
-- **Requirements:** R-AUTH-02, R-AUTH-08, R-AUTH-09
+### 3.1 👤 Public URL and resource-server side · `todo`
+- **Requirements:** R-DEP-09, R-AUTH-02, R-AUTH-08, R-AUTH-09
 - **Needs:** 2.10
-- **Done when:** Protected Resource Metadata, 401 with `WWW-Authenticate`, audience check, one canonical host with `no-store` metadata, structured auth logging.
+- **Done when:** you install Tailscale and run `tailscale up` (your account); `tailscale funnel` serves Sagwan at `https://<pc>.<tailnet>.ts.net` as a background service; Protected Resource Metadata, 401 with `WWW-Authenticate`, audience check, one canonical host with `no-store` metadata, structured auth logging.
 - **Read:** RFC 9728, RFC 8707; the OAuth section of [reading-list.md](reading-list.md)
 
 ### 3.2 Authorization server on a library · `todo`
@@ -183,7 +180,7 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 
 **Goal:** Sagwan runs on your real vault and résumé repo, and can be set up again from the README alone.
 
-**Demo:** release 1: your real notes, a VPS rebuilt from scratch, and every client working.
+**Demo:** release 1: your real notes, Sagwan rebuilt from scratch from the README, and every client working.
 
 ### 5.1 README and setup docs · `todo`
 - **Requirements:** R-DOC-01, R-DOC-03
@@ -193,8 +190,7 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 ### 5.2 👤 Real vault and recovery test · `todo`
 - **Requirements:** R-DEP-05
 - **Needs:** 5.1
-- **Questions:** Q30
-- **Done when:** the real vault (after a backup, selected folders only) and the résumé repo are connected; the VPS is rebuilt from scratch with Compose and the index rebuilds.
+- **Done when:** the real vault (after a backup, selected folders only, through Headless Sync) and the résumé repo are connected; Sagwan is rebuilt from scratch with Compose (on this PC, or on the always-on machine if it is ready) and the index rebuilds.
 
 ## Release 2
 
@@ -222,7 +218,7 @@ Not ordered yet. Planned after release 1 works.
 ### R2.7 Gemini relay · `todo`
 - **Requirements:** R-GEM-01, R-GEM-02, R-GEM-03, R-GEM-04, R-GEM-05
 
-### R2.8 `init` wizard and home profile · `todo`
+### R2.8 `init` wizard and profiles for other hosts (VPS, home) · `todo`
 - **Requirements:** R-DEP-03, R-DEP-08
 
 ### R2.9 Approval inbox and `propose` scope · `todo`
@@ -237,3 +233,6 @@ Not ordered yet. Planned after release 1 works.
 ### R2.12 Go public · `todo`
 - **Requirements:** R-DOC-02
 - **Done when:** the user decides to go public; AGPL-3.0 `LICENSE` added; no secrets or personal material in the history.
+
+### R2.13 Template proposal when adding a destination · `todo`
+- **Requirements:** R-CFG-04

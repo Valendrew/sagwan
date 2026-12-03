@@ -15,8 +15,8 @@ When a requirement is met, change its box to `[x]` and run `node scripts/build-p
 
 ## Memory model (Q38–Q41, Q54)
 
-- [ ] **R-MEM-01** (R1) The supported memory kinds are `task`, `fact`, `preference`, `decision`, `project`, `note`. Tasks are written only by `add_items`; every other kind only by `remember` (Q62). *Check:* each tool rejects any other kind with a typed error.
-- [ ] **R-MEM-02** (R1) Tasks are written as lines rendered from the destination's template (default `- [ ] {text}`) under a heading. *Check:* unit tests on the rendered lines.
+- [ ] **R-MEM-01** (R1) The supported memory kinds are the line kinds `task`, `idea`, `fact`, `preference` and the note kinds `decision`, `project`, `note`, all written by the one `save` tool (Q68). *Check:* `save` rejects any other kind, and a line kind without `items` or a note kind without `title`, with a typed error.
+- [ ] **R-MEM-02** (R1) Tasks and ideas are written as lines under a heading, rendered from the destination's template; the release 1 default is a plain bullet `- {text}` plus the receipt marker (Q27). *Check:* unit tests on the rendered lines.
 - [ ] **R-MEM-03** (R1) Facts and preferences are appended to a dated log note (`- YYYY-MM-DD [kind] text ^receipt-id`). Existing lines are never rewritten by an agent. *Check:* unit test: two writes give two lines, the first unchanged.
 - [ ] **R-MEM-04** (R1) Decisions and projects are entity notes with frontmatter: `type`, `status` (`active`/`superseded`), `created`, `valid_from`, optional `supersedes: [[…]]`, `source`. *Check:* frontmatter schema test.
 - [ ] **R-MEM-05** (R1) Superseding marks the old entry (`status: superseded`, `valid_until`, or an inline `~superseded by ^id` marker) with a checksum-guarded edit, and the new entry links to the old one. *Check:* test that both entries exist and link both ways.
@@ -24,9 +24,11 @@ When a requirement is met, change its box to `[x]` and run `node scripts/build-p
 
 ## Sources and configuration
 
-- [ ] **R-CFG-01** (R1) `sagwan.yaml` defines sources (vault folder; GitHub repos with owner, repo, branch) and destinations (file, sections, default section, aliases, line template), validated at startup with readable errors. *Check:* invalid config fails at startup with the field named.
+- [ ] **R-CFG-01** (R1) `sagwan.yaml` defines sources (vault folder; GitHub repos with owner, repo, branch), destinations (file, sections, default section, aliases, line template) and the default destination for each kind, validated at startup with readable errors. *Check:* invalid config fails at startup with the field named.
 - [ ] **R-CFG-02** (R1) Secrets come only from environment variables / `.env`, never from `sagwan.yaml` and never logged. *Check:* log redaction test.
-- [ ] **R-CFG-03** (R1) If the target heading is missing, behave as decided in Q26 and say so in the receipt. *Check:* unit test.
+- [ ] **R-CFG-03** (R1) If the target heading is missing, Sagwan creates it at the end of the file, writes there, and says so in the receipt (Q26). *Check:* unit test.
+- [ ] **R-CFG-04** (R2) When a destination is added, Sagwan reads the file and proposes a line template matching its existing style (checkbox, bullet, numbering, date prefix, tags); the user confirms or edits it before it is saved (Q27). *Check:* proposals for sample files in each style.
+- [ ] **R-CFG-05** (R1) A committed `.env.example` lists every environment variable with a comment saying what it is, how to get it and which step needs it; the real `.env` is git-ignored (Q30). *Check:* every variable the code reads appears in `.env.example`.
 
 ## Writing files (Q41, Q45)
 
@@ -34,7 +36,7 @@ When a requirement is met, change its box to `[x]` and run `node scripts/build-p
 - [ ] **R-WRT-02** (R1) Every read returns a content checksum; replace requires `expected_checksum` and fails with a typed `CHECKSUM_MISMATCH` error when the file changed. *Check:* unit test.
 - [ ] **R-WRT-03** (R1) Vault writes are atomic (write to a temp file, then rename) and serialised by a per-file lock. *Check:* two parallel writes to one file both land.
 - [ ] **R-WRT-04** (R1) Reads and writes only reach configured destinations and folders (Q62); path traversal and symlinks out of a source are rejected. *Check:* test with `../`, absolute paths, a symlink and an unconfigured folder.
-- [ ] **R-WRT-05** (R1) Idempotency: a repeated request (same MCP request id) returns the earlier receipt; an identical unchecked line added to the same destination in the last 10 minutes is skipped. *Check:* forced timeout + retry gives one entry.
+- [ ] **R-WRT-05** (R1) Idempotency: a repeated request (same MCP request id) returns the earlier receipt; an identical line added to the same destination in the last 10 minutes is skipped. *Check:* forced timeout + retry gives one entry.
 - [ ] **R-WRT-06** (R2) Feedback-loop guard: a write whose text substantially repeats text returned to the same client by `search`/`get_context` in the last hour is refused with a typed `ECHO_OF_RECALL` error, unless the agent passes `confirm_new: true`. *Check:* unit test.
 - [ ] **R-WRT-07** (R1) Read-only mode (env flag) hides and refuses every write tool. *Check:* tool list and call test.
 
@@ -72,12 +74,12 @@ When a requirement is met, change its box to `[x]` and run `node scripts/build-p
 - [ ] **R-IDX-10** (R2) Optional cross-encoder reranker, off by default (Q47).
 - [ ] **R-IDX-11** (R2) Typed relation lines (`- relation_type [[Target]]`) parsed into typed edges.
 
-## MCP tools (Q57, Q62)
+## MCP tools (Q57, Q62, Q68)
 
-Tool descriptions must describe exactly what the code does (no promises of atomicity or "no partial results" unless true). The release 1 list below still needs the user's final confirmation (Q57) before ticket 2.9.
+Tool descriptions must describe exactly what the code does (no promises of atomicity or "no partial results" unless true). Release 1 has seven tools: `save`, `undo`, `read`, `list_items`, `search`, `get_context`, `receipts`.
 
-- [ ] **R-TOOL-01** (R1) `add_items(destination, section?, items[])`: append task lines. The only tool that writes tasks.
-- [ ] **R-TOOL-02** (R1) `remember(kind, text, title?, body?, supersedes?, agent?, conversation?)`: write a fact, preference, decision, project or note in the right shape (R-MEM-03/04). Rejects `kind: task`.
+- [ ] **R-TOOL-01** (R1) `save(kind, items[]?, title?, body?, destination?, section?, supersedes?, agent?, conversation?)` is the only write tool. Line kinds append `items[]` under a heading of the kind's default destination, or of the named destination and section.
+- [ ] **R-TOOL-02** (R1) `save` with a note kind creates a new note from `title` and `body` in the right shape (R-MEM-04); `supersedes` marks the older entry (R-MEM-05).
 - [ ] **R-TOOL-03** (R2) `edit_section(destination, heading, op, content, expected_checksum?)`: append, prepend or replace a section in a configured destination (replace needs the checksum).
 - [ ] **R-TOOL-04** (R1) `read(path)`: content plus checksum, only for files inside configured destinations and folders (R-WRT-04).
 - [ ] **R-TOOL-05** (R1) `list_items(destination, section?)`: items under a heading, plus sync health.
@@ -115,20 +117,25 @@ Tool descriptions must describe exactly what the code does (no promises of atomi
 - [ ] **R-GEM-04** (R2) Success: task completed, receipt in its notes. Failure: task stays open, title becomes `capture failed: <reason> | <text>`. *Check:* tests.
 - [ ] **R-GEM-05** (R2) A Gemini capture skill and an Instructions-for-Gemini rule are documented in the setup docs. *Check:* acceptance gate: ≥9/10 on web and on the Pixel.
 
-## Deploy and operations (Q31, Q42, Q44, Q63)
+## Deploy and operations (Q25, Q29, Q31, Q44, Q63, Q67)
 
 - [ ] **R-DEP-01** (R1) One Docker image (Debian-slim, Node LTS) containing Sagwan and `obsidian-headless`. *Check:* builds for amd64 and arm64.
-- [ ] **R-DEP-02** (R1) `compose.yaml` with services `app`, `sync` (`ob sync --continuous`, same image) and `caddy` (HTTPS), with memory limits on each service. *Check:* `docker compose up` on a fresh VPS.
+- [ ] **R-DEP-02** (R1) `compose.yaml` with services `app` and `sync` (`ob sync --continuous`, same image), with memory limits on each. *Check:* `docker compose up` on this PC from a clean checkout.
 - [ ] **R-DEP-03** (R2) `npx sagwan init`: asks for the domain, sources and destinations, generates secrets and the signing key, writes `.env` and `sagwan.yaml`, prints the remaining manual steps. *Check:* fresh run produces a working setup.
 - [ ] **R-DEP-04** (R1) `/healthz` reports app, index and sync state. *Check:* curl.
 - [ ] **R-DEP-05** (R1) Data volume layout: vault folder, GitHub clones, index, receipts log, auth state. Only the index is disposable. *Check:* documented; rebuild test.
 - [ ] **R-DEP-06** (R1) Headless Sync conflict strategy chosen by test (`merge` vs `conflict`) and set in config. *Check:* phone edit during a write loses neither change.
 - [ ] **R-DEP-07** (R1) Headless Sync uses selective sync: only the folders Sagwan reads or writes are on the server (Q63). *Check:* a folder outside the list never appears on the server.
-- [ ] **R-DEP-08** (R2) A Compose `home` profile using `cloudflared` instead of Caddy, for a home server. *Check:* tested on a Linux machine at home.
+- [ ] **R-DEP-08** (R2) Compose profiles for other hosts: `caddy` for HTTPS on a VPS with a domain, `cloudflared` for a home server. *Check:* each profile tested on its host.
+- [ ] **R-DEP-09** (R1) Public HTTPS on this PC through Tailscale Funnel (`https://<pc>.<tailnet>.ts.net`), run as a background service, documented in the README (Q25). *Check:* MCP Inspector reaches `/mcp` at the Funnel URL from outside the PC.
+
+## Development workflow (Q69, Q70)
+
+- [ ] **R-DEV-01** (R1) A GitHub Actions workflow runs tests, type check, lint and `node scripts/check-coverage.mjs` on every pull request to `main`. *Check:* a PR with a failing test shows a red check.
 
 ## Documentation and project
 
-- [ ] **R-DOC-01** (R1) README: what Sagwan is, setup on a VPS, connecting each release 1 client, configuration reference. *Check:* a fresh setup by following only the README.
+- [ ] **R-DOC-01** (R1) README: what Sagwan is, setup on a Linux PC with Docker and Tailscale Funnel, moving to another machine, connecting each release 1 client, configuration reference. *Check:* a fresh setup by following only the README.
 - [ ] **R-DOC-02** (R2) `LICENSE` with AGPL-3.0 before the repo goes public, if it does (Q58). *Check:* file present.
 - [ ] **R-DOC-03** (R1) Tool descriptions and the README make no claim the code does not meet. *Check:* review before release.
 

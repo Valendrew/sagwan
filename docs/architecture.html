@@ -91,13 +91,13 @@
     <span class="pill ok">Design agreed</span>
     <span class="pill warn">Not built yet</span>
     <span class="pill warn">Release 1: steps 1–5 (<a href="plan.html">plan</a>)</span>
-    <span class="pill no">Tool list awaiting final confirmation (Q57)</span>
+    <span class="pill ok">Tool list settled (Q57, Q68)</span>
     <span class="pill">Dashed grey = release 2</span>
   </div>
 </header>
 
 <h2>System at a glance</h2>
-<p class="sub">One Docker image on a Linux VPS. Clients that speak MCP connect directly. In release 2, Gemini leaves a Google Task that Sagwan polls. The files are the truth; the index is rebuilt from them.</p>
+<p class="sub">One Docker image, self-hosted on this PC for now and moved later to an always-on machine. Clients that speak MCP connect directly through Tailscale Funnel (or <code>localhost</code> for the CLIs). In release 2, Gemini leaves a Google Task that Sagwan polls. The files are the truth; the index is rebuilt from them.</p>
 <div class="diagram">
 <svg viewBox="0 0 1000 560" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sagwan system diagram">
   <defs>
@@ -123,13 +123,13 @@
 
   <!-- host -->
   <rect class="pi" x="240" y="20" width="570" height="530" rx="12"/>
-  <text class="title" x="256" y="42">VPS or home server · Docker Compose</text>
+  <text class="title" x="256" y="42">This PC now, an always-on machine later · Docker Compose</text>
 
   <rect class="box" x="255" y="60" width="115" height="250" rx="8"/>
-  <text class="title" x="267" y="82">caddy</text>
-  <text class="small" x="267" y="100">HTTPS</text>
+  <text class="title" x="267" y="82">Tailscale Funnel</text>
+  <text class="small" x="267" y="100">HTTPS, *.ts.net</text>
   <text class="small" x="267" y="116">one canonical host</text>
-  <text class="small" x="267" y="132">(home profile: R2)</text>
+  <text class="small" x="267" y="132">(caddy on a VPS: R2)</text>
 
   <path class="arrow" d="M190,82 H253"/>
   <path class="arrow" d="M190,142 H253"/>
@@ -209,11 +209,11 @@
 
 <h3>Three shapes of memory in the files</h3>
 <div class="grid code">
-  <div class="card"><h3>Tasks: checkbox lines</h3>
+  <div class="card"><h3>Tasks and ideas: lines under a heading</h3>
 <pre>## Inbox
-- [ ] Create the Hetzner server ^r_7f3a
-- [ ] Write the README setup section ^r_81c0</pre>
-  <p>In an existing note or <code>OpenWorks.md</code>. The line format is a template per destination. You mark tasks done yourself.</p></div>
+- Set up Tailscale Funnel ^r_7f3a
+- Write the README setup section ^r_81c0</pre>
+  <p>In an existing note or <code>OpenWorks.md</code>. Release 1 writes plain bullets; release 2 proposes a template matching each file's style when you add it. A missing heading is created and reported.</p></div>
   <div class="card"><h3>Facts and preferences: a dated log</h3>
 <pre># Preferences
 - 2026-12-03 [style] Short commit messages ^r_91d2
@@ -236,8 +236,7 @@ Why: …</pre>
 <p class="sub">Release 1 list per Q62; final confirmation before ticket 2.9 (Q57). <code>read</code> only reaches configured destinations and folders. Destinations and kinds are enums generated from <code>sagwan.yaml</code>, so a model can't invent a target. Write tools are called only when you ask to save, with flexible wording.</p>
 <div class="tablewrap"><table>
   <tr><th>Tool</th><th>Scope</th><th>What it does</th><th>Release</th></tr>
-  <tr><td><code>add_items(destination, section?, items[])</code></td><td>write</td><td>Append task lines under a heading. The only tool that writes tasks</td><td>1</td></tr>
-  <tr><td><code>remember(kind, text, title?, body?, supersedes?)</code></td><td>write</td><td>Save a fact, preference, decision, project or note in the right shape</td><td>1</td></tr>
+  <tr><td><code>save(kind, items[]?, title?, body?, destination?, section?, supersedes?)</code></td><td>write</td><td>The only write tool. Line kinds (task, idea, fact, preference) append <code>items</code> to the kind's default destination or a named one; note kinds (decision, project, note) create a note from <code>title</code> and <code>body</code></td><td>1</td></tr>
   <tr><td><code>edit_section(destination, heading, op, content, expected_checksum?)</code></td><td>write</td><td>Append, prepend or replace a section of a configured destination; replace needs the checksum from the last read</td><td>2</td></tr>
   <tr><td><code>undo(receipt_id)</code></td><td>write</td><td>Reverse a write if the text is unchanged since</td><td>1</td></tr>
   <tr><td><code>read(path)</code></td><td>read</td><td>A note's content and checksum, inside configured destinations and folders</td><td>1</td></tr>
@@ -338,13 +337,13 @@ by: claude.ai (OAuth client) · write scope</pre>
   <div class="card"><h3>Compose services</h3><ul>
     <li><b>app:</b> Sagwan (MCP, auth, index; the Gemini relay in release 2).</li>
     <li><b>sync:</b> <code>ob sync --continuous</code>, from the same image, with selective sync: only the folders Sagwan uses are on the server.</li>
-    <li><b>caddy:</b> HTTPS on the VPS. Release 2 adds a <code>home</code> profile with <code>cloudflared</code> instead.</li>
+    <li><b>HTTPS:</b> Tailscale Funnel on the host, outside Compose. Release 2 adds profiles with <code>caddy</code> (VPS with a domain) and <code>cloudflared</code> (home server).</li>
     <li>Memory limits on each; <code>/healthz</code> reports app, index and sync.</li>
   </ul></div>
   <div class="card"><h3>Setup</h3><p>Release 1: you write <code>.env</code> and <code>sagwan.yaml</code> by hand from the README, then <code>docker compose up -d</code>. Release 2: <code>npx sagwan init</code> asks for the domain, sources and destinations, generates secrets and the signing key, and writes <code>.env</code> and <code>sagwan.yaml</code>. Then <code>docker compose up -d</code>. Obsidian login, the GitHub token and the Google token are entered by you.</p></div>
   <div class="card"><h3>Where it runs</h3><ul>
-    <li><b>Main:</b> Hetzner CAX11 or CX23, 4 GB, about €8/month.</li>
-    <li><b>Same image at home (release 2):</b> a Pi 5 or mini-PC behind a Cloudflare Tunnel.</li>
+    <li><b>Release 1:</b> this PC, in Docker, with Obsidian desktop removed so Headless Sync is the only Obsidian here.</li>
+    <li><b>Later:</b> the same image on an always-on machine (a Hetzner VPS or a home server); only configuration changes.</li>
     <li>The data volume holds the vault, GitHub clones, index, receipts and auth state; only the index is disposable.</li>
   </ul></div>
 </div>
@@ -353,11 +352,11 @@ by: claude.ai (OAuth client) · write scope</pre>
 <p class="sub">The step-by-step plan, with tickets and progress, is in <a href="plan.html">plan.html</a> (generated from TICKETS.md).</p>
 <div class="tablewrap"><table>
   <tr><th>Release 1 step</th><th>Demo at the end</th></tr>
-  <tr><td>1 · Foundations</td><td>MCP Inspector calls a spike <code>ping</code> tool; a phone edit in the test vault reaches the VPS</td></tr>
+  <tr><td>1 · Foundations</td><td>MCP Inspector calls a spike <code>ping</code> tool; a phone edit in the test vault reaches this PC</td></tr>
   <tr><td>2 · Write path</td><td>Claude Code and Codex save to the vault and GitHub, with receipts and undo</td></tr>
   <tr><td>3 · OAuth and claude.ai</td><td>Claude on your phone saves a decision after login and consent</td></tr>
   <tr><td>4 · Recall</td><td>"What did I decide about hosting?" answered from Sagwan</td></tr>
-  <tr><td>5 · Real data and docs</td><td>Real vault and résumé repo, a VPS rebuilt from the README</td></tr>
+  <tr><td>5 · Real data and docs</td><td>Real vault and résumé repo, Sagwan rebuilt from the README</td></tr>
   <tr><td>Release 2</td><td>Vectors and fusion, reranker, links and typed relations, echo guard, trust labels, <code>edit_section</code>, Gemini relay, <code>init</code> wizard and home profile, approval inbox, ChatGPT adapter, guided prompts, going public</td></tr>
 </table></div>
 <div class="grid">

@@ -36,7 +36,11 @@ Status: ✅ decided · ↪ superseded (see the newer item) · ❓ open
 | Q7 | **One MCP endpoint** (Streamable HTTP, stateless, spec 2026-07-28). No REST API. | ✅ |
 | Q14 | **One core, several entry points**: one internal write pipeline; the MCP server and the Gemini relay are thin callers of it. | ✅ |
 | Q10 | Tools generated from config; the destination is an enum, so the model can't invent a path. Extended by the R1 tool surface in REQUIREMENTS.md. | ✅ |
-| Q62 | Tool scope: `read` (and later `edit_section`) only reach **configured destinations and folders**, not any vault path. `edit_section` is release 2. `add_items` stays the one tool for tasks; `remember` handles every other kind. | ✅ |
+| Q62 | Tool scope: `read` (and later `edit_section`) only reach **configured destinations and folders**, not any vault path. `edit_section` is release 2. `add_items` stays the one tool for tasks; `remember` handles every other kind. | ↪ Q68 for the write tools |
+| Q68 | **One write tool, `save`**, replacing `add_items` and `remember`. The kind says what an entry is. Line kinds (`task`, `idea`, `fact`, `preference`) take `items[]` and go to the kind's default destination in `sagwan.yaml`, unless the agent names a destination. Note kinds (`decision`, `project`, `note`) take `title` + `body` and become a new note. | ✅ |
+| Q57 | Release 1 tools: `save`, `undo`, `read`, `list_items`, `search`, `get_context`, `receipts` (seven). | ✅ |
+| Q26 | If the target heading is missing, Sagwan **creates it at the end of the file**, writes there, and says so in the receipt. | ✅ |
+| Q27 | Line format: release 1 writes a **plain bullet** `- {text}` (plus the receipt marker). Release 2: when a destination is added, Sagwan reads the file and **proposes a template** matching its style (checkbox, bullet, numbering, date prefix, tags); the user confirms or edits it. A hand-written template in `sagwan.yaml` stays possible. | ✅ |
 | Q4 | GitHub writes are **direct commits** through the contents API, using the file's `sha` as an optimistic lock, retried up to 3 times. No PRs. | ↪ Q61 |
 | Q61 | GitHub sources use **one local clone per repository** for both reading and writing: commit locally, push; if the push is rejected, `pull --rebase`, re-apply and retry up to 3 times. Direct commits to the configured branch, no PRs. | ✅ |
 | Q5 | The vault stays on **Obsidian Sync** (already paid). No git for the vault. | ✅ |
@@ -106,10 +110,13 @@ Status: ✅ decided · ↪ superseded (see the newer item) · ❓ open
 |---|---|---|
 | Q15, Q31a | **TypeScript only**, Node LTS. One language for all code; Obsidian Headless Sync is itself a Node package. | ✅ |
 | — | Base image Debian-slim, not Alpine. Embeddings (release 2) run locally with **`onnxruntime-node`** through transformers.js; WASM only as a fallback. | ✅ |
-| Q31b | **One repository**. One Docker image used by two Compose services (`app`, `sync`), plus Caddy. | ✅ |
+| Q31b | **One repository**. One Docker image used by two Compose services (`app`, `sync`); Caddy only on a VPS later (Q25). | ✅ |
 | Q31c | Private until release 1 works; going public is decided then (Q58). Licence **AGPL** if it goes public. | ✅ |
 | Q6, Q16 | Raspberry Pi 3B with systemd. | ↪ Q42, Q44 |
-| Q42 | Main host: a **Hetzner 4 GB VPS** (CAX11 or CX23). The same image runs on a home Pi 5 or mini-PC. | ✅ |
+| Q42 | Main host: a **Hetzner 4 GB VPS** (CAX11 or CX23). The same image runs on a home Pi 5 or mini-PC. | ↪ Q29/Q67 for release 1 |
+| Q29, Q67 | Release 1 is **self-hosted on this PC** in Docker; the agent runs commands here with the user's approval per command. Later the same image moves to an always-on machine with only configuration changes. Obsidian desktop is removed from this PC, so **Headless Sync is the only Obsidian here**, for the test vault and later the real vault. | ✅ |
+| Q25 | Public HTTPS through **Tailscale Funnel** (`https://<pc>.<tailnet>.ts.net`): free, no domain, no certificates to manage. No Caddy on this PC. Switching to a bought domain later means a new `SAGWAN_PUBLIC_URL`, re-adding the Claude connector and logging in again (about 10 minutes). | ✅ |
+| Q30 | A **separate test vault** until step 5, then the real vault after a backup. A committed `.env.example` lists every secret; each is asked for only when its step needs it. | ✅ |
 | Q44 | One-click deploy = **Docker Compose + `npx sagwan init`** on any Linux home server or VPS. No Railway or Render templates. Release 1 ships Compose with a hand-written `.env`; the `init` wizard and the home (`cloudflared`) profile are release 2 (Q60). | ✅ |
 | Q28 | Pi pulls a `dist/` release branch. | ↪ Q31b, Q44 |
 
@@ -119,15 +126,10 @@ Status: ✅ decided · ↪ superseded (see the newer item) · ❓ open
 |---|---|---|
 | Q53 | Learning routine (cards, hand-written functions, learning log): **rejected** as overhead. Instead, agents explain the *why* and *what* during design, and [reading-list.md](reading-list.md) is the reference. | ✅ |
 | Q56 | Work is tracked in the repo: [REQUIREMENTS.md](REQUIREMENTS.md) (IDs), this file, [TICKETS.md](TICKETS.md) (tickets linked to requirement IDs), and `AGENTS.md`/`CLAUDE.md`. The coverage check runs before each step. No GitHub Issues for now. | ✅ |
+| Q69 | **Trunk-based development**: `main` always works; one short-lived branch and one PR per ticket (`t/2.5-github-writer`); **squash merge**; branch deleted after merge; unfinished work lands switched off. Agents open PRs and **never merge**; the user merges on GitHub or in VS Code. A PR lists the ticket, the requirement IDs and how it was tested. | ✅ |
+| Q70 | A **private GitHub repo** is `origin`. GitHub Actions runs tests, type check, lint and the coverage check on every PR; the user makes that check required for `main`. | ✅ |
 | Q66 | Release 1 is split into **numbered steps** ("release 1, step 2"), each ending in something that can be shown. [plan.html](plan.html) is generated from the tracking files by `node scripts/build-plan.mjs` and is the page to read and recap from. | ✅ |
 
 ## Open
 
-| # | Question | Recommendation |
-|---|---|---|
-| Q25 | Domain for the public HTTPS endpoint (Caddy on the VPS needs a DNS name) | Use one the user has, or buy one (~€10/yr); serve at `sagwan.<domain>` |
-| Q26 | The target heading is missing in the file | Create it at the end of the file and say so in the receipt |
-| Q27 | Line format per destination | Template in config, default `- [ ] {text}`; match `OpenWorks.md`'s existing style |
-| Q29 | Who runs commands on the VPS | Agent over SSH with the user's approval per command; the user fills in every secret |
-| Q30 | Vault during development | A separate test vault until step 5, then the real vault after a backup |
-| Q57 | R1 tool surface (R-TOOL-* in REQUIREMENTS.md). Partly settled by Q62 | Confirm the list in REQUIREMENTS.md before ticket 2.9 |
+None. New questions get the next free number (Q71).
