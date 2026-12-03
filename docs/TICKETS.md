@@ -49,7 +49,7 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 ### 1.4 Headless Sync on this PC · `todo`
 - **Requirements:** R-DEP-06, R-DEP-07
 - **Needs:** 1.3
-- **Done when:** `ob sync --continuous` syncs only the test folder of the real vault (Q74), unattended (with the E2EE password if set); memory use measured; how to read sync state while `--continuous` runs is known (input for 2.8); `merge` vs `conflict` tested with a phone edit during a server write and the choice recorded in DECISIONS.md.
+- **Done when:** `ob sync --continuous` syncs the real vault (whole vault, Q76; Sagwan writes only to `Sagwan-test/`, Q74), unattended (with the E2EE password if set); memory use measured; how to read sync state while `--continuous` runs is known (input for 2.8); `merge` vs `conflict` tested with a phone edit during a server write and the choice recorded in DECISIONS.md.
 
 ## Release 1 · Step 2 · Write path
 
@@ -223,6 +223,7 @@ Not ordered yet. Planned after release 1 works.
 
 ### R2.8 `init` wizard and profiles for other hosts (VPS, home) · `todo`
 - **Requirements:** R-DEP-03, R-DEP-08
+- **Done when:** the wizard asks which folders and notes Sagwan tracks and, for Obsidian, an exclude list of root folders, warning that `ob` cannot select folders and that a new root folder syncs until it is excluded (Q76).
 
 ### R2.9 Approval inbox and `propose` scope · `todo`
 - **Requirements:** R-AUTH-11, R-R2-01

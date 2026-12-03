@@ -54,7 +54,8 @@ Status: ✅ decided · ↪ superseded (see the newer item) · ❓ open
 | Q49 | **Provenance trust levels** on every receipt: *verified* (CIMD client id URL), *claimed* (DCR `client_name` or agent self-report), *observed* (token, time, IP). Release 1 records the plain facts (client id or name, agent self-report, token id, time); the trust labels come in release 2 (Q60). | ✅ (R2) |
 | Q51 | Every record carries `principal` (who) and `space` (which collection), fixed to the owner and `personal` for now, so multi-user later needs no migration. | ✅ |
 | Q37 | Provenance on every write (bot author on commits, marker on vault entries). | ✅ |
-| Q63 | Obsidian Headless Sync uses **selective sync**: only the folders Sagwan reads or writes are on the server. If the vault uses end-to-end encryption, its password is stored on the server (accepted). | ✅ |
+| Q63 | Obsidian Headless Sync uses **selective sync**: only the folders Sagwan reads or writes are on the server. If the vault uses end-to-end encryption, its password is stored on the server (accepted). | ↪ Q76 for which folders sync |
+| Q76 | The Headless Sync CLI (`ob` 0.0.14) can only **exclude** folders (`--excluded-folders`); it cannot select folders, and notes at the vault root cannot be excluded. Release 1: Headless Sync on this PC **syncs the whole vault**; Sagwan writes only to the destinations in `sagwan.yaml` (Q62), `Sagwan-test/` for now. Later setup (the `init` wizard, R2.8) offers both: an **exclude list** of root folders, with a warning that a new root folder syncs until it is added, and the **list of folders and notes Sagwan tracks**. | ✅ |
 
 ## Features adopted from other projects (Q45)
 
@@ -137,4 +138,4 @@ Status: ✅ decided · ↪ superseded (see the newer item) · ❓ open
 
 ## Open
 
-None. New questions get the next free number (Q76).
+None. New questions get the next free number (Q77).
