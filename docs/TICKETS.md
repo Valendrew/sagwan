@@ -46,10 +46,11 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 - **Done when:** a **private GitHub repo** for Sagwan, added as `origin` with `main` pushed, and a `main` ruleset saved with the CI check from 1.1 (not enforced on GitHub Free; the user merges only green PRs, Q75); Docker installed on this PC; Obsidian desktop removed from this PC; a **test folder** in the real Obsidian vault (one vault only on the plan, Q74); a scratch GitHub repo; a fine-grained PAT with Contents: read/write on the scratch repo and the résumé repo only. Secrets stay with the user. (Tailscale is set up in 3.1.)
 - **Notes:** repo `Valendrew/sagwan` (private); `main` ruleset saved but not enforced on GitHub Free (Q75); repo settings allow squash merging only and delete merged branches. Docker Engine + Compose and `gh` installed. Obsidian desktop removed. Scratch repo `Valendrew/test-repo-for-sagwan-test`; PAT covers it and `Valendrew/resume-portfolio` (Contents read/write, Metadata read). The test folder `Sagwan-test/` (note `Sagwan note test.md`) is created from this PC in 1.4 (Q74).
 
-### 1.4 Headless Sync on this PC · `todo`
+### 1.4 Headless Sync on this PC · `done`
 - **Requirements:** R-DEP-06, R-DEP-07
 - **Needs:** 1.3
-- **Done when:** `ob sync --continuous` syncs only the test folder of the real vault (Q74), unattended (with the E2EE password if set); memory use measured; how to read sync state while `--continuous` runs is known (input for 2.8); `merge` vs `conflict` tested with a phone edit during a server write and the choice recorded in DECISIONS.md.
+- **Done when:** `ob sync --continuous` syncs the real vault (whole vault, Q76; Sagwan writes only to `Sagwan-test/`, Q74), unattended (with the E2EE password if set); memory use measured; how to read sync state while `--continuous` runs is known (input for 2.8); `merge` vs `conflict` tested with a phone edit during a server write and the choice recorded in DECISIONS.md.
+- **Notes:** `obsidian-headless` 0.0.14 (`ob`, closed licence: installed globally on this PC, in the image for 2.10, never in `package.json`). It can only exclude folders, so the whole vault syncs (Q76): 20 MB, 63 files, first sync 5 s and 110 MB peak; `--continuous` idles at about 73 MB. Login token in `~/.config/obsidian-headless/auth_token` or `OBSIDIAN_AUTH_TOKEN`; the E2EE password is stored by `ob sync-setup`. Changes travel both ways within about a second. **Sync state while `--continuous` runs:** `~/.config/obsidian-headless/sync/<vault id>/sync.log` (timestamped `Upload complete`, `Downloaded`, `Fully synced` lines) and `state.db` (SQLite, WAL; `pending_files` is empty when nothing waits), both readable without stopping sync. Conflict strategy `merge` (Q77). R-DEP-07 is checked once Sagwan writes (2.4).
 
 ## Release 1 · Step 2 · Write path
 
@@ -66,6 +67,7 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 - **Requirements:** R-WRT-01, R-WRT-02, R-CFG-03, R-MEM-02
 - **Needs:** 1.1
 - **Done when:** pure functions for append/prepend/replace under a heading, checksums and line templates; unit tests for nested headings, last section, missing heading, CRLF, no trailing newline.
+- **Notes:** from 1.4: Obsidian on the phone saves notes **without a final newline**; appending without adding one glued two lines together.
 
 ### 2.3 Memory shapes · `todo`
 - **Requirements:** R-MEM-01, R-MEM-03, R-MEM-04, R-MEM-05, R-PRV-03
@@ -96,6 +98,7 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 - **Requirements:** R-RCP-05
 - **Needs:** 1.4, 2.6
 - **Done when:** receipts show `ok`, `pending` or `stalled <duration>`; tested with the sync service stopped.
+- **Notes:** from 1.4: read sync state from `sync.log` and `state.db` (`pending_files`) in the `ob` config folder. After a write syncs, check the written line is still in the file (a `merge` can add a blank line; a same-line edit could mix text) and say so in the receipt (Q77).
 
 ### 2.9 MCP server and tools · `todo`
 - **Requirements:** R-MCP-01, R-MCP-02, R-AUTH-01, R-TOOL-01, R-TOOL-02, R-TOOL-04, R-TOOL-05, R-TOOL-09, R-TOOL-10, R-TOOL-11, R-WRT-07
@@ -223,6 +226,7 @@ Not ordered yet. Planned after release 1 works.
 
 ### R2.8 `init` wizard and profiles for other hosts (VPS, home) · `todo`
 - **Requirements:** R-DEP-03, R-DEP-08
+- **Done when:** the wizard asks which folders and notes Sagwan tracks and, for Obsidian, an exclude list of root folders, warning that `ob` cannot select folders and that a new root folder syncs until it is excluded (Q76).
 
 ### R2.9 Approval inbox and `propose` scope · `todo`
 - **Requirements:** R-AUTH-11, R-R2-01

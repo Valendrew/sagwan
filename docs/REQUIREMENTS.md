@@ -124,8 +124,8 @@ Tool descriptions must describe exactly what the code does (no promises of atomi
 - [ ] **R-DEP-03** (R2) `npx sagwan init`: asks for the domain, sources and destinations, generates secrets and the signing key, writes `.env` and `sagwan.yaml`, prints the remaining manual steps. *Check:* fresh run produces a working setup.
 - [ ] **R-DEP-04** (R1) `/healthz` reports app, index and sync state. *Check:* curl.
 - [ ] **R-DEP-05** (R1) Data volume layout: vault folder, GitHub clones, index, receipts log, auth state. Only the index is disposable. *Check:* documented; rebuild test.
-- [ ] **R-DEP-06** (R1) Headless Sync conflict strategy chosen by test (`merge` vs `conflict`) and set in config. *Check:* phone edit during a write loses neither change.
-- [ ] **R-DEP-07** (R1) Headless Sync uses selective sync: only the folders Sagwan reads or writes are on the server (Q63). *Check:* a folder outside the list never appears on the server.
+- [x] **R-DEP-06** (R1) Headless Sync conflict strategy chosen by test (`merge` vs `conflict`) and set in config. *Check:* phone edit during a write loses neither change.
+- [ ] **R-DEP-07** (R1) Sagwan writes only inside the configured destinations of the synced vault, even though Headless Sync downloads the whole vault (Q76). *Check:* after a write, `ob` uploads changes only to files under a configured destination.
 - [ ] **R-DEP-08** (R2) Compose profiles for other hosts: `caddy` for HTTPS on a VPS with a domain, `cloudflared` for a home server. *Check:* each profile tested on its host.
 - [ ] **R-DEP-09** (R1) Public HTTPS on this PC through Tailscale Funnel (`https://<pc>.<tailnet>.ts.net`), run as a background service, documented in the README (Q25). *Check:* MCP Inspector reaches `/mcp` at the Funnel URL from outside the PC.
 
