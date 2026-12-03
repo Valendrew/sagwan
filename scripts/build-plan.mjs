@@ -248,4 +248,8 @@ window.addEventListener("hashchange", openTarget); openTarget();
 
 writeFileSync(new URL("../docs/plan.html", import.meta.url), html);
 console.log(`Wrote docs/plan.html (${allCount()} tickets).`);
-function allCount() { return model.tickets.steps.reduce((n, s) => n + s.tickets.length, 0) + model.tickets.release2.length; }
+function allCount() {
+  return (
+    model.tickets.steps.reduce((n, s) => n + s.tickets.length, 0) + model.tickets.release2.length
+  );
+}

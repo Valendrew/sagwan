@@ -1,0 +1,30 @@
+{
+  "name": "sagwan",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Self-hosted cross-agent memory layer over Markdown sources you own, served over MCP.",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "test": "vitest run --passWithNoTests",
+    "coverage:requirements": "node scripts/check-coverage.mjs",
+    "check": "npm run typecheck && npm run lint && npm test && npm run coverage:requirements"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.19.4",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  }
+}

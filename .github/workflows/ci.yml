@@ -1,0 +1,33 @@
+# R-DEV-01 (Q70, Q75): every pull request to main runs tests, type check, lint and the
+# requirements coverage check. GitHub Free does not enforce the "check" status on a
+# private repository, so merge only pull requests where this job is green.
+
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Type check
+        run: npm run typecheck
+      - name: Lint and format
+        run: npm run lint
+      - name: Tests
+        run: npm test
+      - name: Requirements coverage
+        run: npm run coverage:requirements
