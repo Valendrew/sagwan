@@ -128,8 +128,11 @@ Status: ✅ decided · ↪ superseded (see the newer item) · ❓ open
 | Q56 | Work is tracked in the repo: [REQUIREMENTS.md](REQUIREMENTS.md) (IDs), this file, [TICKETS.md](TICKETS.md) (tickets linked to requirement IDs), and `AGENTS.md`/`CLAUDE.md`. The coverage check runs before each step. No GitHub Issues for now. | ✅ |
 | Q69 | **Trunk-based development**: `main` always works; one short-lived branch and one PR per ticket (`t/2.5-github-writer`); **squash merge**; branch deleted after merge; unfinished work lands switched off. Agents open PRs and **never merge**; the user merges on GitHub or in VS Code. A PR lists the ticket, the requirement IDs and how it was tested. | ✅ |
 | Q70 | A **private GitHub repo** is `origin`. GitHub Actions runs tests, type check, lint and the coverage check on every PR; the user makes that check required for `main`. | ✅ |
+| Q71 | Lint and format with **ESLint (typescript-eslint, type-aware rules) + Prettier**, not Biome: the type-aware rules (floating promises, misused promises) catch the bugs most likely in an async I/O server. | ✅ |
+| Q72 | **Node 24** (active LTS), pinned by `.nvmrc` and `engines: ">=24"`; CI and the Docker image use the same version. | ✅ |
+| Q73 | The **`gh` CLI** is installed and logged in on this PC so agents can push ticket branches and open PRs (they still never merge). | ✅ |
 | Q66 | Release 1 is split into **numbered steps** ("release 1, step 2"), each ending in something that can be shown. [plan.html](plan.html) is generated from the tracking files by `node scripts/build-plan.mjs` and is the page to read and recap from. | ✅ |
 
 ## Open
 
-None. New questions get the next free number (Q71).
+None. New questions get the next free number (Q74).

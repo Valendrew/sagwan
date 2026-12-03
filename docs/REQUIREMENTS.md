@@ -20,7 +20,7 @@ When a requirement is met, change its box to `[x]` and run `node scripts/build-p
 - [ ] **R-MEM-03** (R1) Facts and preferences are appended to a dated log note (`- YYYY-MM-DD [kind] text ^receipt-id`). Existing lines are never rewritten by an agent. *Check:* unit test: two writes give two lines, the first unchanged.
 - [ ] **R-MEM-04** (R1) Decisions and projects are entity notes with frontmatter: `type`, `status` (`active`/`superseded`), `created`, `valid_from`, optional `supersedes: [[…]]`, `source`. *Check:* frontmatter schema test.
 - [ ] **R-MEM-05** (R1) Superseding marks the old entry (`status: superseded`, `valid_until`, or an inline `~superseded by ^id` marker) with a checksum-guarded edit, and the new entry links to the old one. *Check:* test that both entries exist and link both ways.
-- [ ] **R-MEM-06** (R1) The server never calls an LLM. *Check:* no LLM SDK in the dependencies.
+- [x] **R-MEM-06** (R1) The server never calls an LLM. *Check:* no LLM SDK in the dependencies.
 
 ## Sources and configuration
 
@@ -28,7 +28,7 @@ When a requirement is met, change its box to `[x]` and run `node scripts/build-p
 - [ ] **R-CFG-02** (R1) Secrets come only from environment variables / `.env`, never from `sagwan.yaml` and never logged. *Check:* log redaction test.
 - [ ] **R-CFG-03** (R1) If the target heading is missing, Sagwan creates it at the end of the file, writes there, and says so in the receipt (Q26). *Check:* unit test.
 - [ ] **R-CFG-04** (R2) When a destination is added, Sagwan reads the file and proposes a line template matching its existing style (checkbox, bullet, numbering, date prefix, tags); the user confirms or edits it before it is saved (Q27). *Check:* proposals for sample files in each style.
-- [ ] **R-CFG-05** (R1) A committed `.env.example` lists every environment variable with a comment saying what it is, how to get it and which step needs it; the real `.env` is git-ignored (Q30). *Check:* every variable the code reads appears in `.env.example`.
+- [x] **R-CFG-05** (R1) A committed `.env.example` lists every environment variable with a comment saying what it is, how to get it and which step needs it; the real `.env` is git-ignored (Q30). *Check:* every variable the code reads appears in `.env.example`.
 
 ## Writing files (Q41, Q45)
 

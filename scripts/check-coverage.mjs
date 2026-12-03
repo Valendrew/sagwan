@@ -17,18 +17,26 @@ const r1Cited = citedIn(r1Tickets);
 const r2Cited = citedIn(tickets.release2);
 
 for (const r of requirements) {
-  if (r.release === "R1" && !r1Cited.has(r.id)) problems.push(`${r.id} (R1) is not in any release 1 ticket`);
-  if (r.release === "R2" && !r2Cited.has(r.id)) problems.push(`${r.id} (R2) is not in any release 2 ticket`);
-  if (r.release === "R2" && r1Cited.has(r.id)) problems.push(`${r.id} is R2 but cited by a release 1 ticket`);
+  if (r.release === "R1" && !r1Cited.has(r.id))
+    problems.push(`${r.id} (R1) is not in any release 1 ticket`);
+  if (r.release === "R2" && !r2Cited.has(r.id))
+    problems.push(`${r.id} (R2) is not in any release 2 ticket`);
+  if (r.release === "R2" && r1Cited.has(r.id))
+    problems.push(`${r.id} is R2 but cited by a release 1 ticket`);
 }
 for (const t of allTickets) {
-  for (const id of t.requirements) if (!reqIds.has(id)) problems.push(`ticket ${t.id} cites unknown requirement ${id}`);
-  for (const id of t.needs) if (!ticketIds.has(id)) problems.push(`ticket ${t.id} needs unknown ticket ${id}`);
-  for (const q of t.questions) if (!knownQ.has(q)) problems.push(`ticket ${t.id} cites unknown question ${q}`);
+  for (const id of t.requirements)
+    if (!reqIds.has(id)) problems.push(`ticket ${t.id} cites unknown requirement ${id}`);
+  for (const id of t.needs)
+    if (!ticketIds.has(id)) problems.push(`ticket ${t.id} needs unknown ticket ${id}`);
+  for (const q of t.questions)
+    if (!knownQ.has(q)) problems.push(`ticket ${t.id} cites unknown question ${q}`);
 }
 
 const r1 = requirements.filter((r) => r.release === "R1").length;
-console.log(`${requirements.length} requirements (${r1} in release 1), ${allTickets.length} tickets (${r1Tickets.length} in release 1).`);
+console.log(
+  `${requirements.length} requirements (${r1} in release 1), ${allTickets.length} tickets (${r1Tickets.length} in release 1).`,
+);
 if (problems.length) {
   console.log(problems.map((p) => `- ${p}`).join("\n"));
   process.exit(1);

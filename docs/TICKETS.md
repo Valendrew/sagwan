@@ -27,10 +27,11 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 
 **Demo:** MCP Inspector calls a `ping` tool on the spike server, and a note you edit on your phone in the test vault appears in the sync folder on this PC within seconds.
 
-### 1.1 Scaffold the repository · `todo`
+### 1.1 Scaffold the repository · `done`
 - **Requirements:** R-MEM-06, R-CFG-05, R-DEV-01
 - **Needs:** —
 - **Done when:** a committed `.env.example` (every variable, what it is, how to get it, which step needs it); a GitHub Actions workflow running tests, type check, lint and the coverage check on PRs; `package.json` (name `sagwan`, Node LTS, `type: module`), TypeScript strict, vitest, a linter/formatter, a `src/` folder per component of [architecture.html](architecture.html) (`config`, `markdown`, `memory`, `writers`, `receipts`, `mcp`, `auth`, `index`), `npm test` passes on an empty suite, no LLM SDK in dependencies.
+- **Notes:** Node 24 (Q72) via `.nvmrc`; TypeScript 6 strict with `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`; ESLint 10 with type-aware typescript-eslint and Prettier (Q71); vitest 5. `npm run check` runs what CI runs. R-MEM-06 is enforced by `test/no-llm-sdk.test.ts`, which also scans `package-lock.json` for transitive LLM SDKs. R-DEV-01 is ticked once a PR with a failing test shows a red check on GitHub (needs `origin`, ticket 1.3).
 
 ### 1.2 Check the MCP TypeScript SDK v2 · `todo`
 - **Requirements:** R-MCP-01
