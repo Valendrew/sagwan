@@ -42,7 +42,7 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 ### 1.3 👤 User setup · `todo`
 - **Requirements:** R-GH-05
 - **Needs:** —
-- **Done when:** a **private GitHub repo** for Sagwan, added as `origin` with `main` pushed, and the CI check from 1.1 required for merging into `main`; Docker installed on this PC; Obsidian desktop removed from this PC; a **test folder** in the real Obsidian vault (one vault only on the plan, Q74); a scratch GitHub repo; a fine-grained PAT with Contents: read/write on the scratch repo and the résumé repo only. Secrets stay with the user. (Tailscale is set up in 3.1.)
+- **Done when:** a **private GitHub repo** for Sagwan, added as `origin` with `main` pushed, and a `main` ruleset saved with the CI check from 1.1 (not enforced on GitHub Free; the user merges only green PRs, Q75); Docker installed on this PC; Obsidian desktop removed from this PC; a **test folder** in the real Obsidian vault (one vault only on the plan, Q74); a scratch GitHub repo; a fine-grained PAT with Contents: read/write on the scratch repo and the résumé repo only. Secrets stay with the user. (Tailscale is set up in 3.1.)
 
 ### 1.4 Headless Sync on this PC · `todo`
 - **Requirements:** R-DEP-06, R-DEP-07
