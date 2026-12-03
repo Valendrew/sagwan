@@ -83,20 +83,21 @@
 <body>
 <main>
 <header>
-  <div class="eyebrow">Architecture v3 · 3 Dec 2026</div>
+  <div class="eyebrow">Architecture v3.1 · 3 Dec 2026 · release 1 cut down (Q60)</div>
   <h1>Sagwan</h1>
   <p class="lede">A self-hosted memory layer for AI agents. Claude, Claude Code, Codex and Gemini save and recall your tasks, decisions, facts and notes through one MCP server. Everything lives as Markdown in sources you own, your Obsidian vault and your GitHub repositories, and every write records who wrote what, where and why, and can be undone.</p>
   <p class="sub" style="margin-top:10px">사관 (<i>sagwan</i>): the Joseon court historians, who recorded everything said at court. Records were only ever added to, and not even the king could alter them.</p>
   <div class="meta">
     <span class="pill ok">Design agreed</span>
     <span class="pill warn">Not built yet</span>
-    <span class="pill warn">Release 1: milestones M0–M4</span>
-    <span class="pill no">Tool surface awaiting review (Q57)</span>
+    <span class="pill warn">Release 1: steps 1–5 (<a href="plan.html">plan</a>)</span>
+    <span class="pill no">Tool list awaiting final confirmation (Q57)</span>
+    <span class="pill">Dashed grey = release 2</span>
   </div>
 </header>
 
 <h2>System at a glance</h2>
-<p class="sub">One Docker image on a Linux VPS or home server. Clients that speak MCP connect directly; Gemini leaves a Google Task that Sagwan polls. The files are the truth; the index is rebuilt from them.</p>
+<p class="sub">One Docker image on a Linux VPS. Clients that speak MCP connect directly. In release 2, Gemini leaves a Google Task that Sagwan polls. The files are the truth; the index is rebuilt from them.</p>
 <div class="diagram">
 <svg viewBox="0 0 1000 560" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sagwan system diagram">
   <defs>
@@ -113,10 +114,10 @@
   <rect class="client" x="20" y="180" width="170" height="44" rx="8"/>
   <text class="title" x="32" y="199">Codex</text><text class="small" x="32" y="215">bearer or OAuth</text>
   <rect class="r2" x="20" y="240" width="170" height="44" rx="8"/>
-  <text class="title" x="32" y="259">ChatGPT</text><text class="small" x="32" y="275">developer mode: tried in M2</text>
-  <rect class="relay" x="20" y="420" width="170" height="44" rx="8"/>
-  <text class="title" x="32" y="439">Gemini</text><text class="small" x="32" y="455">capture skill</text>
-  <rect class="relay" x="20" y="496" width="170" height="44" rx="8"/>
+  <text class="title" x="32" y="259">ChatGPT</text><text class="small" x="32" y="275">developer mode: tried in step 3</text>
+  <rect class="r2" x="20" y="420" width="170" height="44" rx="8"/>
+  <text class="title" x="32" y="439">Gemini · release 2</text><text class="small" x="32" y="455">capture skill</text>
+  <rect class="r2" x="20" y="496" width="170" height="44" rx="8"/>
   <text class="title" x="32" y="515">Google Tasks</text><text class="small" x="32" y="531">"capture: …" task</text>
   <path class="arrow dash" d="M105,464 V494"/>
 
@@ -128,7 +129,7 @@
   <text class="title" x="267" y="82">caddy</text>
   <text class="small" x="267" y="100">HTTPS</text>
   <text class="small" x="267" y="116">one canonical host</text>
-  <text class="small" x="267" y="132">(home: cloudflared)</text>
+  <text class="small" x="267" y="132">(home profile: R2)</text>
 
   <path class="arrow" d="M190,82 H253"/>
   <path class="arrow" d="M190,142 H253"/>
@@ -143,13 +144,13 @@
   <rect class="box" x="405" y="145" width="120" height="60" rx="7"/>
   <text class="title" x="415" y="166">/mcp</text><text class="small" x="415" y="182">stateless HTTP</text><text class="small" x="415" y="196">tools, scope check</text>
   <rect class="box" x="405" y="230" width="120" height="80" rx="7"/>
-  <text class="title" x="415" y="250">Index</text><text class="small" x="415" y="267">SQLite: FTS5,</text><text class="small" x="415" y="281">vectors, edges</text><text class="small" x="415" y="297">rebuildable</text>
+  <text class="title" x="415" y="250">Index</text><text class="small" x="415" y="267">SQLite FTS5</text><text class="small" x="415" y="281">(vectors, edges: R2)</text><text class="small" x="415" y="297">rebuildable</text>
 
   <rect class="core" x="545" y="80" width="110" height="230" rx="8"/>
   <text class="title" x="555" y="102">Core</text>
   <text class="small" x="555" y="124">validate</text>
   <text class="small" x="555" y="142">route</text>
-  <text class="small" x="555" y="160">dedupe · guard</text>
+  <text class="small" x="555" y="160">dedupe</text>
   <text class="small" x="555" y="178">lock · write</text>
   <text class="small" x="555" y="196">receipt</text>
   <text class="small" x="555" y="214">provenance</text>
@@ -158,8 +159,8 @@
 
   <rect class="box" x="670" y="80" width="112" height="80" rx="7"/>
   <text class="title" x="680" y="100">Receipts</text><text class="small" x="680" y="117">JSONL log</text><text class="small" x="680" y="131">before/after text</text><text class="small" x="680" y="147">kept, not rebuilt</text>
-  <rect class="relay" x="670" y="200" width="112" height="110" rx="7"/>
-  <text class="title" x="680" y="220">Gemini relay</text><text class="small" x="680" y="238">polls every 60 s</text><text class="small" x="680" y="254">routes by alias</text><text class="small" x="680" y="270">writes back the</text><text class="small" x="680" y="284">receipt</text>
+  <rect class="r2" x="670" y="200" width="112" height="110" rx="7"/>
+  <text class="title" x="680" y="220">Gemini relay (R2)</text><text class="small" x="680" y="238">polls every 60 s</text><text class="small" x="680" y="254">routes by alias</text><text class="small" x="680" y="270">writes back the</text><text class="small" x="680" y="284">receipt</text>
 
   <path class="arrow" d="M370,105 H403"/>
   <path class="arrow" d="M370,175 H403"/>
@@ -182,7 +183,7 @@
 
   <!-- outside -->
   <rect class="box" x="830" y="150" width="155" height="64" rx="8"/>
-  <text class="title" x="842" y="172">GitHub repos</text><text class="small" x="842" y="190">contents API, sha lock</text><text class="small" x="842" y="204">read clone → index</text>
+  <text class="title" x="842" y="172">GitHub repos</text><text class="small" x="842" y="190">local clone: commit, push</text><text class="small" x="842" y="204">rebase + retry · → index</text>
   <path class="arrow" d="M655,182 H828"/>
   <rect class="box" x="830" y="330" width="155" height="56" rx="8"/>
   <text class="title" x="842" y="352">Your devices</text><text class="small" x="842" y="370">Obsidian: phone, desktop</text>
@@ -195,15 +196,14 @@
 <div class="legend">
   <span class="lg-client">MCP client</span>
   <span class="lg-core">Core write path</span>
-  <span class="lg-relay">Gemini relay (asynchronous, about 1 min)</span>
-  <span class="lg-r2">To be tried / release 2</span>
+  <span class="lg-r2">To be tried, or release 2 (Gemini relay, home profile)</span>
 </div>
 
 <h2>How memory relates to the files</h2>
 <p class="sub">Sagwan works like a librarian. The Markdown files are the record; Sagwan reads them, keeps a catalogue (the index) to find things fast, and adds to them only through careful, logged edits.</p>
 <div class="grid">
   <div class="card"><h3>Writing</h3><p>You ask an agent to save something. The agent turns the conversation into a clean sentence (it is the "extractor"), and calls a Sagwan tool. Sagwan validates it, writes it into the right file, and returns a receipt. There is no LLM on the server.</p></div>
-  <div class="card"><h3>Recalling</h3><p>An agent calls <code>search</code> or <code>get_context</code>. Sagwan answers from the index: keyword and meaning search, merged, plus linked notes. The agent reads the snippets and can open whole notes.</p></div>
+  <div class="card"><h3>Recalling</h3><p>An agent calls <code>search</code> or <code>get_context</code>. Sagwan answers from the index with keyword search (release 2 adds meaning search and linked notes). The agent reads the snippets and can open whole notes.</p></div>
   <div class="card"><h3>Your own edits</h3><p>You edit in Obsidian on your phone. Obsidian Sync updates the file on the server, the file watcher notices within seconds, and the index is updated. On restart, a scan catches anything missed. Delete the index and it rebuilds from the files.</p></div>
 </div>
 
@@ -212,11 +212,11 @@
   <div class="card"><h3>Tasks: checkbox lines</h3>
 <pre>## Inbox
 - [ ] Create the Hetzner server ^r_7f3a
-- [ ] Add LaTeX CV export ^r_81c0</pre>
+- [ ] Write the README setup section ^r_81c0</pre>
   <p>In an existing note or <code>OpenWorks.md</code>. The line format is a template per destination. You mark tasks done yourself.</p></div>
   <div class="card"><h3>Facts and preferences: a dated log</h3>
 <pre># Preferences
-- 2026-12-03 [stack] Python first, TypeScript fine ^r_91d2
+- 2026-12-03 [style] Short commit messages ^r_91d2
 - 2026-12-03 [hosting] Prefers EU hosting ^r_92aa</pre>
   <p>Entries are only appended. A change is a new dated entry; the old one gets a small <code>~superseded by ^id</code> marker.</p></div>
   <div class="card"><h3>Decisions and projects: one note each</h3>
@@ -232,20 +232,20 @@ Why: …</pre>
   <p>Superseding sets <code>status: superseded</code> and <code>valid_until</code> on the old note, so both "now" and "then" stay readable.</p></div>
 </div>
 
-<h2>MCP tools (release 1)</h2>
-<p class="sub">Proposed; the user reviews this list before T-018 (Q57). Destinations and kinds are enums generated from <code>sagwan.yaml</code>, so a model can't invent a target. Write tools are called only when you ask to save, with flexible wording.</p>
+<h2>MCP tools</h2>
+<p class="sub">Release 1 list per Q62; final confirmation before ticket 2.9 (Q57). <code>read</code> only reaches configured destinations and folders. Destinations and kinds are enums generated from <code>sagwan.yaml</code>, so a model can't invent a target. Write tools are called only when you ask to save, with flexible wording.</p>
 <div class="tablewrap"><table>
-  <tr><th>Tool</th><th>Scope</th><th>What it does</th></tr>
-  <tr><td><code>add_items(destination, section?, items[])</code></td><td>write</td><td>Append task lines under a heading</td></tr>
-  <tr><td><code>remember(kind, text, title?, body?, supersedes?)</code></td><td>write</td><td>Save a fact, preference, decision, project or note in the right shape</td></tr>
-  <tr><td><code>edit_section(path, heading, op, content, expected_checksum?)</code></td><td>write</td><td>Append, prepend or replace a section; replace needs the checksum from the last read</td></tr>
-  <tr><td><code>undo(receipt_id)</code></td><td>write</td><td>Reverse a write if the text is unchanged since</td></tr>
-  <tr><td><code>read(path)</code></td><td>read</td><td>A note's content and checksum</td></tr>
-  <tr><td><code>list_items(destination, section?)</code></td><td>read</td><td>Items under a heading, plus sync health</td></tr>
-  <tr><td><code>search(query, sources?, kinds?, status?, limit?)</code></td><td>read</td><td>Hybrid search across every source</td></tr>
-  <tr><td><code>get_context()</code></td><td>read</td><td>Preferences, active decisions and current projects, for the start of a chat</td></tr>
-  <tr><td><code>links(path)</code> · <code>backlinks(path)</code></td><td>read</td><td>Walk the wikilink graph</td></tr>
-  <tr><td><code>receipts(limit?)</code></td><td>read</td><td>Recent writes with provenance</td></tr>
+  <tr><th>Tool</th><th>Scope</th><th>What it does</th><th>Release</th></tr>
+  <tr><td><code>add_items(destination, section?, items[])</code></td><td>write</td><td>Append task lines under a heading. The only tool that writes tasks</td><td>1</td></tr>
+  <tr><td><code>remember(kind, text, title?, body?, supersedes?)</code></td><td>write</td><td>Save a fact, preference, decision, project or note in the right shape</td><td>1</td></tr>
+  <tr><td><code>edit_section(destination, heading, op, content, expected_checksum?)</code></td><td>write</td><td>Append, prepend or replace a section of a configured destination; replace needs the checksum from the last read</td><td>2</td></tr>
+  <tr><td><code>undo(receipt_id)</code></td><td>write</td><td>Reverse a write if the text is unchanged since</td><td>1</td></tr>
+  <tr><td><code>read(path)</code></td><td>read</td><td>A note's content and checksum, inside configured destinations and folders</td><td>1</td></tr>
+  <tr><td><code>list_items(destination, section?)</code></td><td>read</td><td>Items under a heading, plus sync health</td><td>1</td></tr>
+  <tr><td><code>search(query, sources?, kinds?, status?, limit?)</code></td><td>read</td><td>Keyword search across every source (hybrid in release 2)</td><td>1</td></tr>
+  <tr><td><code>get_context()</code></td><td>read</td><td>Preferences, active decisions and current projects, for the start of a chat</td><td>1</td></tr>
+  <tr><td><code>links(path)</code> · <code>backlinks(path)</code></td><td>read</td><td>Walk the wikilink graph</td><td>2</td></tr>
+  <tr><td><code>receipts(limit?)</code></td><td>read</td><td>Recent writes with provenance</td><td>1</td></tr>
 </table></div>
 
 <h2>Write path and conflicts</h2>
@@ -253,11 +253,11 @@ Why: …</pre>
 <div class="tablewrap"><table>
   <tr><th>Situation</th><th>Handling</th></tr>
   <tr><td>Two writes to the same file at once</td><td>A per-file lock runs them one after another; vault writes are atomic (temp file, then rename). Writes to one GitHub repo also run one at a time.</td></tr>
-  <tr><td>GitHub file changed since it was read</td><td>The <code>sha</code> doesn't match: fetch again, apply again, retry up to 3 times, then fail with <code>CONFLICT</code>.</td></tr>
-  <tr><td>Replacing a section someone changed meanwhile</td><td>The checksum doesn't match: fail with <code>CHECKSUM_MISMATCH</code>; the agent reads again and retries.</td></tr>
-  <tr><td>The client timed out and retries a write that succeeded</td><td>The same request id or Gemini task id returns the earlier receipt; an identical unchecked line in the last 10 minutes is skipped.</td></tr>
-  <tr><td>An agent tries to save what it just recalled</td><td>Refused with <code>ECHO_OF_RECALL</code> unless it confirms the entry is new. This is the guard against mem0's feedback loop.</td></tr>
-  <tr><td>You edit on your phone while Sagwan writes</td><td>Obsidian Sync reconciles; the <code>merge</code> or <code>conflict</code> strategy is chosen by a test (T-004).</td></tr>
+  <tr><td>Someone pushed to the GitHub repo meanwhile</td><td>The push is rejected: <code>pull --rebase</code>, apply again, retry up to 3 times, then fail with <code>CONFLICT</code> and leave the clone clean.</td></tr>
+  <tr><td>Replacing text someone changed meanwhile (superseding; <code>edit_section</code> in release 2)</td><td>The checksum doesn't match: fail with <code>CHECKSUM_MISMATCH</code>; read again and retry.</td></tr>
+  <tr><td>The client timed out and retries a write that succeeded</td><td>The same request id returns the earlier receipt; an identical unchecked line in the last 10 minutes is skipped.</td></tr>
+  <tr><td>An agent tries to save what it just recalled (release 2)</td><td>Refused with <code>ECHO_OF_RECALL</code> unless it confirms the entry is new. This is the guard against mem0's feedback loop.</td></tr>
+  <tr><td>You edit on your phone while Sagwan writes</td><td>Obsidian Sync reconciles; the <code>merge</code> or <code>conflict</code> strategy is chosen by a test (ticket 1.4).</td></tr>
   <tr><td>GitHub or the network is down</td><td>Fail fast with the reason. Nothing is queued, so nothing is silently "pending".</td></tr>
 </table></div>
 
@@ -268,9 +268,9 @@ Why: …</pre>
 Decisions/Host on Hetzner.md
 supersedes [[Use the Pi 3B]]
 sync: ok · 2026-12-03 16:40
-by: claude.ai (verified) · write scope</pre>
+by: claude.ai (OAuth client) · write scope</pre>
   <p>It is the tool result, and it is appended to a JSONL log that is kept, not rebuilt. It stores the before and after text of the change.</p></div>
-  <div class="card"><h3>Provenance trust levels</h3><ul>
+  <div class="card"><h3>Provenance</h3><p>Release 1 records the facts: OAuth client or bearer token, what the agent says about itself, token, time and IP. Release 2 labels them:</p><ul>
     <li><b>Verified:</b> a CIMD client id, which is a URL on the vendor's domain.</li>
     <li><b>Claimed:</b> a DCR <code>client_name</code> or what the agent says about itself. Anyone can claim to be "Claude".</li>
     <li><b>Observed:</b> the token, time and IP as the server saw them.</li>
@@ -284,25 +284,26 @@ by: claude.ai (verified) · write scope</pre>
   <div class="card"><h3>Index</h3><ul>
     <li>Files are split into chunks by heading, with path, heading, frontmatter, source and kind.</li>
     <li>SQLite FTS5 for keyword search (BM25).</li>
-    <li>A small local embedding model (ONNX on <code>onnxruntime-node</code>) into <code>sqlite-vec</code>; only changed chunks are re-embedded.</li>
-    <li>GitHub sources are kept as read-only clones and indexed the same way.</li>
+    <li>Release 2: a small local embedding model (ONNX on <code>onnxruntime-node</code>) into <code>sqlite-vec</code>; only changed chunks are re-embedded.</li>
+    <li>GitHub sources: the same local clone Sagwan writes through, pulled on a timer and indexed the same way.</li>
   </ul></div>
   <div class="card"><h3>Search</h3><ul>
-    <li>Keyword and vector results merged with Reciprocal Rank Fusion.</li>
+    <li>Release 1: keyword search (BM25) with snippets, paths and checksums.</li>
+    <li>Release 2: keyword and vector results merged with Reciprocal Rank Fusion.</li>
     <li>Filters by source, kind, status and date, across all sources.</li>
-    <li>One-hop expansion along wikilinks pulls in connected notes.</li>
+    <li>Release 2: one-hop expansion along wikilinks pulls in connected notes.</li>
     <li>Release 2: an optional reranker, off by default.</li>
   </ul></div>
-  <div class="card"><h3>Lightweight graph</h3><p>Your <code>[[wikilinks]]</code> become rows in an <code>edges</code> table. Agents can walk them with <code>links</code>/<code>backlinks</code>, and search uses them to bring related notes. No graph database and no LLM extraction: the edges are links you wrote. Typed relations come in release 2.</p></div>
+  <div class="card"><h3>Lightweight graph (release 2)</h3><p>Your <code>[[wikilinks]]</code> become rows in an <code>edges</code> table. Agents can walk them with <code>links</code>/<code>backlinks</code>, and search uses them to bring related notes. No graph database and no LLM extraction: the edges are links you wrote. Typed relations come in release 2.</p></div>
 </div>
 
 <h2>Auth</h2>
-<p class="sub">claude.ai on Pro can't send custom headers, so OAuth is the only safe way in. It is built into Sagwan; the CLIs can also use a static bearer token.</p>
+<p class="sub">claude.ai on Pro can't send custom headers, so OAuth is the only safe way in. It is built into Sagwan on a maintained library (the MCP SDK's auth helpers or <code>oidc-provider</code>, chosen in ticket 3.2); the CLIs can also use a static bearer token.</p>
 <div class="grid">
-  <div class="card"><h3>M1: bearer token</h3><p>Claude Code and Codex connect with one token from <code>.env</code>, compared in constant time. This gets the write path working before any OAuth code exists.</p></div>
-  <div class="card"><h3>M2: OAuth 2.1</h3><ul>
+  <div class="card"><h3>Step 2: bearer token</h3><p>Claude Code and Codex connect with one token from <code>.env</code>, compared in constant time. This gets the write path working before any OAuth code exists.</p></div>
+  <div class="card"><h3>Step 3: OAuth 2.1</h3><ul>
     <li><code>/mcp</code> answers a missing token with 401 pointing to its metadata (RFC 9728) and checks each token was issued for it (RFC 8707).</li>
-    <li>Built-in authorization server: metadata (RFC 8414), PKCE S256, <code>iss</code>, short access tokens, rotating refresh tokens.</li>
+    <li>Built-in authorization server on a maintained library: metadata (RFC 8414), PKCE S256, <code>iss</code>, short access tokens, rotating refresh tokens.</li>
     <li>Clients identify with CIMD (preferred) or DCR (fallback).</li>
     <li>You log in with a password and choose <code>read</code> or <code>write</code> on the consent page.</li>
   </ul></div>
@@ -317,15 +318,15 @@ by: claude.ai (verified) · write scope</pre>
 
 <h2>Clients</h2>
 <div class="tablewrap"><table>
-  <tr><th>Client</th><th>How</th><th>When</th></tr>
-  <tr><td>Claude web, desktop, mobile</td><td>Custom connector with OAuth, added on the web and synced to mobile</td><td>M2</td></tr>
-  <tr><td>Claude Code</td><td>MCP config: bearer token (M1) or OAuth</td><td>M1</td></tr>
-  <tr><td>Codex</td><td>MCP config: bearer token (M1) or <code>codex mcp login</code></td><td>M1</td></tr>
-  <tr><td>Gemini</td><td>Custom MCP is US-only, so a capture skill creates a Google Task and the relay picks it up</td><td>M4</td></tr>
-  <tr><td>ChatGPT</td><td>Developer mode now lists Plus with write tools: tried in M2. The <code>search</code>/<code>fetch</code> adapter for Deep Research is release 2.</td><td>M2 try · R2</td></tr>
+  <tr><th>Client</th><th>How</th><th>Release 1 step</th></tr>
+  <tr><td>Claude web, desktop, mobile</td><td>Custom connector with OAuth, added on the web and synced to mobile</td><td>3</td></tr>
+  <tr><td>Claude Code</td><td>MCP config: bearer token (step 2) or OAuth</td><td>2</td></tr>
+  <tr><td>Codex</td><td>MCP config: bearer token (step 2) or <code>codex mcp login</code></td><td>2</td></tr>
+  <tr><td>Gemini</td><td>Custom MCP is US-only, so a capture skill creates a Google Task and the relay picks it up</td><td>Release 2</td></tr>
+  <tr><td>ChatGPT</td><td>Developer mode may allow write tools on Plus (unconfirmed): tried in step 3. The <code>search</code>/<code>fetch</code> adapter for Deep Research is release 2.</td><td>3 (try) · R2</td></tr>
 </table></div>
 
-<h2>Gemini relay</h2>
+<h2>Gemini relay (release 2)</h2>
 <div class="grid">
   <div class="card"><h3>1 · Capture</h3><p>You phrase it freely. A Gemini capture skill (Instructions for Gemini as backup) creates a task titled <code>capture: &lt;destination&gt; – &lt;text&gt;</code>.</p></div>
   <div class="card"><h3>2 · Poll and route</h3><p>Every 60 s: <code>tasks.list</code> on all lists, <code>showCompleted=false</code>, paged, no <code>updatedMin</code>. Only titles with a capture cue; <code>route()</code> by aliases; <code>capture failed:</code> titles skipped; dedupe on <code>task.id</code>.</p></div>
@@ -335,28 +336,29 @@ by: claude.ai (verified) · write scope</pre>
 <h2>Deploy</h2>
 <div class="grid">
   <div class="card"><h3>Compose services</h3><ul>
-    <li><b>app:</b> Sagwan (MCP, auth, index, relay).</li>
-    <li><b>sync:</b> <code>ob sync --continuous</code>, from the same image.</li>
-    <li><b>caddy:</b> HTTPS on the VPS; the <code>home</code> profile uses <code>cloudflared</code> instead.</li>
+    <li><b>app:</b> Sagwan (MCP, auth, index; the Gemini relay in release 2).</li>
+    <li><b>sync:</b> <code>ob sync --continuous</code>, from the same image, with selective sync: only the folders Sagwan uses are on the server.</li>
+    <li><b>caddy:</b> HTTPS on the VPS. Release 2 adds a <code>home</code> profile with <code>cloudflared</code> instead.</li>
     <li>Memory limits on each; <code>/healthz</code> reports app, index and sync.</li>
   </ul></div>
-  <div class="card"><h3>Setup</h3><p><code>npx sagwan init</code> asks for the domain, sources and destinations, generates secrets and the signing key, and writes <code>.env</code> and <code>sagwan.yaml</code>. Then <code>docker compose up -d</code>. Obsidian login, the GitHub token and the Google token are entered by you.</p></div>
+  <div class="card"><h3>Setup</h3><p>Release 1: you write <code>.env</code> and <code>sagwan.yaml</code> by hand from the README, then <code>docker compose up -d</code>. Release 2: <code>npx sagwan init</code> asks for the domain, sources and destinations, generates secrets and the signing key, and writes <code>.env</code> and <code>sagwan.yaml</code>. Then <code>docker compose up -d</code>. Obsidian login, the GitHub token and the Google token are entered by you.</p></div>
   <div class="card"><h3>Where it runs</h3><ul>
     <li><b>Main:</b> Hetzner CAX11 or CX23, 4 GB, about €8/month.</li>
-    <li><b>Same image at home:</b> a Pi 5 or mini-PC behind a Cloudflare Tunnel.</li>
-    <li>The data volume holds the vault, index, receipts and auth state; only the index is disposable.</li>
+    <li><b>Same image at home (release 2):</b> a Pi 5 or mini-PC behind a Cloudflare Tunnel.</li>
+    <li>The data volume holds the vault, GitHub clones, index, receipts and auth state; only the index is disposable.</li>
   </ul></div>
 </div>
 
 <h2>Releases</h2>
+<p class="sub">The step-by-step plan, with tickets and progress, is in <a href="plan.html">plan.html</a> (generated from TICKETS.md).</p>
 <div class="tablewrap"><table>
-  <tr><th>Milestone</th><th>Result</th></tr>
-  <tr><td>M0 · Foundations</td><td>Scaffold; MCP SDK v2 and Headless Sync proven on the VPS</td></tr>
-  <tr><td>M1 · Write path</td><td>Claude Code and Codex save tasks and memories to the vault and GitHub, with receipts and undo</td></tr>
-  <tr><td>M2 · OAuth</td><td>claude.ai web and mobile connect through Sagwan's own OAuth</td></tr>
-  <tr><td>M3 · Recall</td><td>Hybrid search, <code>get_context</code>, links, across all sources</td></tr>
-  <tr><td>M4 · Gemini and release</td><td>Gemini relay, <code>init</code> wizard, README, real vault, go public (AGPL)</td></tr>
-  <tr><td>Release 2</td><td>Reranker, typed relations, approval inbox with a <code>propose</code> scope, ChatGPT adapter, guided prompts</td></tr>
+  <tr><th>Release 1 step</th><th>Demo at the end</th></tr>
+  <tr><td>1 · Foundations</td><td>MCP Inspector calls a spike <code>ping</code> tool; a phone edit in the test vault reaches the VPS</td></tr>
+  <tr><td>2 · Write path</td><td>Claude Code and Codex save to the vault and GitHub, with receipts and undo</td></tr>
+  <tr><td>3 · OAuth and claude.ai</td><td>Claude on your phone saves a decision after login and consent</td></tr>
+  <tr><td>4 · Recall</td><td>"What did I decide about hosting?" answered from Sagwan</td></tr>
+  <tr><td>5 · Real data and docs</td><td>Real vault and résumé repo, a VPS rebuilt from the README</td></tr>
+  <tr><td>Release 2</td><td>Vectors and fusion, reranker, links and typed relations, echo guard, trust labels, <code>edit_section</code>, Gemini relay, <code>init</code> wizard and home profile, approval inbox, ChatGPT adapter, guided prompts, going public</td></tr>
 </table></div>
 <div class="grid">
   <div class="card removed"><h3>Deliberately not built</h3><ul>
@@ -367,7 +369,7 @@ by: claude.ai (verified) · write scope</pre>
     <li><s>Session summaries</s>: noisy.</li>
   </ul></div>
   <div class="card"><h3>Recheck in about 3 months</h3><ul>
-    <li>Gemini: custom MCP outside the US.</li>
+    <li>Gemini: custom MCP outside the US (would replace the relay).</li>
     <li>ChatGPT: whether Plus keeps write tools in developer mode.</li>
     <li>Obsidian Headless: leaving beta; conflict strategy docs.</li>
     <li>MCP SDK v2: leaving beta.</li>
@@ -380,7 +382,7 @@ by: claude.ai (verified) · write scope</pre>
   <li><a href="https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp">Claude custom connectors</a> · <a href="https://code.claude.com/docs/en/mcp">Claude Code MCP</a> · <a href="https://developers.openai.com/codex/mcp">Codex MCP</a></li>
   <li><a href="https://developers.openai.com/api/docs/guides/developer-mode">ChatGPT developer mode</a> · <a href="https://developers.openai.com/api/docs/mcp">MCP servers for ChatGPT</a></li>
   <li><a href="https://support.google.com/gemini/answer/17209137">Gemini custom MCP (US only)</a> · <a href="https://support.google.com/gemini/answer/18560919">Gemini skills</a> · <a href="https://developers.google.com/workspace/tasks/reference/rest/v1/tasks/list">Google Tasks tasks.list</a> · <a href="https://support.google.com/cloud/answer/13464323">OAuth Personal mode</a></li>
-  <li><a href="https://obsidian.md/help/sync/headless">Obsidian Headless Sync</a> · <a href="https://docs.github.com/en/rest/repos/contents#create-or-update-file-contents">GitHub contents API</a></li>
+  <li><a href="https://obsidian.md/help/sync/headless">Obsidian Headless Sync</a> · <a href="https://git-scm.com/docs/git-pull#Documentation/git-pull.txt---rebasefalsetruemergesinteractive">git pull --rebase</a></li>
   <li><a href="https://github.com/mem0ai/mem0/issues/4573">mem0 #4573 (feedback-loop junk)</a> · <a href="https://github.com/anthropics/claude-ai-mcp/issues/410">Cloudflare Access with claude.ai (#410)</a></li>
 </ul>
 

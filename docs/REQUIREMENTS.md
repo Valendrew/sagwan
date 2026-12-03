@@ -1,21 +1,21 @@
 # Requirements
 
-Every requirement has an ID, a release (1 or 2) and a check that proves it is met. Nothing is built without an ID, and every ID must appear in at least one ticket in [TICKETS.md](TICKETS.md). Run `node scripts/check-coverage.mjs` to check that before each milestone.
+Every requirement has an ID, a release (R1 or R2) and a check that proves it is met. Nothing is built without an ID. Every R1 requirement must appear in a release 1 ticket in [TICKETS.md](TICKETS.md), and every R2 requirement in a release 2 ticket. Run `node scripts/check-coverage.mjs` to check that before each step.
 
-Why each requirement exists is in [DECISIONS.md](DECISIONS.md) (the `Q` numbers).
+Why each requirement exists is in [DECISIONS.md](DECISIONS.md) (the `Q` numbers). Release 1 was cut down by Q60; requirements moved to release 2 keep their IDs.
 
-When a requirement is met, change its box to `[x]`. If a requirement turns out wrong or incomplete, ask the user, then edit it here; don't silently build something different.
+When a requirement is met, change its box to `[x]` and run `node scripts/build-plan.mjs`. If a requirement turns out wrong or incomplete, ask the user, then edit it here; don't silently build something different.
 
 ## Glossary
 
-- **Source:** a place Sagwan reads and writes: the Obsidian vault folder, or a GitHub repository.
+- **Source:** a place Sagwan reads and writes: the Obsidian vault folder, or a GitHub repository (a local clone).
 - **Destination:** a named target inside a source (a note or file, its sections, aliases, line template), defined in `sagwan.yaml`.
 - **Receipt:** the record of one write, returned as the tool result and appended to the receipts log.
 - **Principal / space:** who made a write / which collection it belongs to (Q51).
 
 ## Memory model (Q38–Q41, Q54)
 
-- [ ] **R-MEM-01** (R1) The supported memory kinds are `task`, `fact`, `preference`, `decision`, `project`, `note`. *Check:* the write tool rejects any other kind with a typed error.
+- [ ] **R-MEM-01** (R1) The supported memory kinds are `task`, `fact`, `preference`, `decision`, `project`, `note`. Tasks are written only by `add_items`; every other kind only by `remember` (Q62). *Check:* each tool rejects any other kind with a typed error.
 - [ ] **R-MEM-02** (R1) Tasks are written as lines rendered from the destination's template (default `- [ ] {text}`) under a heading. *Check:* unit tests on the rendered lines.
 - [ ] **R-MEM-03** (R1) Facts and preferences are appended to a dated log note (`- YYYY-MM-DD [kind] text ^receipt-id`). Existing lines are never rewritten by an agent. *Check:* unit test: two writes give two lines, the first unchanged.
 - [ ] **R-MEM-04** (R1) Decisions and projects are entity notes with frontmatter: `type`, `status` (`active`/`superseded`), `created`, `valid_from`, optional `supersedes: [[…]]`, `source`. *Check:* frontmatter schema test.
@@ -30,20 +30,20 @@ When a requirement is met, change its box to `[x]`. If a requirement turns out w
 
 ## Writing files (Q41, Q45)
 
-- [ ] **R-WRT-01** (R1) Heading operations: append under, prepend under, replace section. Handles nested headings, last section, CRLF, missing trailing newline. *Check:* unit tests for each case.
-- [ ] **R-WRT-02** (R1) Every read returns a content checksum; `replace` requires `expected_checksum` and fails with a typed `CHECKSUM_MISMATCH` error when the file changed. *Check:* unit test.
+- [ ] **R-WRT-01** (R1) Internal heading operations: append under, prepend under, replace section. Handles nested headings, last section, CRLF, missing trailing newline. In release 1 only Sagwan's own code uses replace (for superseding); no tool exposes it. *Check:* unit tests for each case.
+- [ ] **R-WRT-02** (R1) Every read returns a content checksum; replace requires `expected_checksum` and fails with a typed `CHECKSUM_MISMATCH` error when the file changed. *Check:* unit test.
 - [ ] **R-WRT-03** (R1) Vault writes are atomic (write to a temp file, then rename) and serialised by a per-file lock. *Check:* two parallel writes to one file both land.
-- [ ] **R-WRT-04** (R1) Writes only reach paths inside configured sources; path traversal is rejected. *Check:* test with `../` and absolute paths.
-- [ ] **R-WRT-05** (R1) Idempotency: a repeated request (same MCP request id or Gemini `task.id`) returns the earlier receipt; an identical unchecked line added to the same destination in the last 10 minutes is skipped. *Check:* forced timeout + retry gives one entry.
-- [ ] **R-WRT-06** (R1) Feedback-loop guard: a write whose text substantially repeats text returned to the same client by `search`/`get_context` in the last hour is refused with a typed `ECHO_OF_RECALL` error, unless the agent passes `confirm_new: true`. *Check:* unit test.
+- [ ] **R-WRT-04** (R1) Reads and writes only reach configured destinations and folders (Q62); path traversal and symlinks out of a source are rejected. *Check:* test with `../`, absolute paths, a symlink and an unconfigured folder.
+- [ ] **R-WRT-05** (R1) Idempotency: a repeated request (same MCP request id) returns the earlier receipt; an identical unchecked line added to the same destination in the last 10 minutes is skipped. *Check:* forced timeout + retry gives one entry.
+- [ ] **R-WRT-06** (R2) Feedback-loop guard: a write whose text substantially repeats text returned to the same client by `search`/`get_context` in the last hour is refused with a typed `ECHO_OF_RECALL` error, unless the agent passes `confirm_new: true`. *Check:* unit test.
 - [ ] **R-WRT-07** (R1) Read-only mode (env flag) hides and refuses every write tool. *Check:* tool list and call test.
 
-## GitHub (Q4)
+## GitHub (Q61)
 
-- [ ] **R-GH-01** (R1) Writes to GitHub are direct commits through the contents API with the file's `sha`; on a `sha` conflict, re-fetch, re-apply and retry up to 3 times, then fail with `CONFLICT`. *Check:* test against a scratch repo with a forced conflict.
+- [ ] **R-GH-01** (R1) Each GitHub source is one local clone used for reading and writing. A write commits locally and pushes to the configured branch; if the push is rejected, Sagwan runs `pull --rebase`, re-applies the change and retries up to 3 times, then fails with `CONFLICT` and leaves the clone clean. *Check:* test against a scratch repo with a commit pushed from elsewhere during a write.
 - [ ] **R-GH-02** (R1) Writes to the same repository run one at a time. *Check:* concurrency test.
 - [ ] **R-GH-03** (R1) Commits use a bot author/trailer naming Sagwan and the receipt id. *Check:* inspect a test commit.
-- [ ] **R-GH-04** (R1) GitHub sources are readable and indexable (a local read-only clone refreshed after each write and on a timer). *Check:* a file changed on GitHub shows up in search within the refresh interval.
+- [ ] **R-GH-04** (R1) The clone is pulled on a timer, so changes made on GitHub become readable and searchable. *Check:* a file changed on GitHub shows up in search within the refresh interval.
 - [ ] **R-GH-05** (R1) The token is a fine-grained PAT limited to the configured repositories. *Check:* documented in setup; startup warns if a write is attempted on an unconfigured repo.
 
 ## Receipts, provenance and undo (Q12, Q17, Q49, Q51, Q55)
@@ -53,9 +53,10 @@ When a requirement is met, change its box to `[x]`. If a requirement turns out w
 - [ ] **R-RCP-03** (R1) Each receipt stores the before and after text of the changed region. *Check:* unit test.
 - [ ] **R-RCP-04** (R1) `undo(receipt_id)` applies the reverse change only if the region is unchanged since; otherwise it refuses and points to Obsidian version history (vault) or the commit (GitHub). The undo itself gets a receipt. *Check:* tests for both cases.
 - [ ] **R-RCP-05** (R1) Vault receipts include sync health: `ok`, `pending` (waited up to 5 s) or `stalled <duration>`. *Check:* test with the sync service stopped.
-- [ ] **R-PRV-01** (R1) Every receipt records provenance with trust levels: *verified* (CIMD client id URL), *claimed* (DCR `client_name`, agent-supplied `agent`/`conversation` fields), *observed* (token id, time, IP). *Check:* receipt fields test for each auth path.
+- [ ] **R-PRV-01** (R1) Every receipt records provenance facts: the OAuth client id or name, or "bearer token"; the agent's own `agent`/`conversation` fields; token id, time and IP. *Check:* receipt fields test for each auth path.
 - [ ] **R-PRV-02** (R1) Every receipt and index record has `principal` and `space` fields (owner / `personal` for now). *Check:* schema test.
 - [ ] **R-PRV-03** (R1) Vault entries written by Sagwan carry a marker linking to their receipt (`^receipt-id` or `source:` frontmatter). *Check:* unit test.
+- [ ] **R-PRV-04** (R2) Receipts label provenance with trust levels: *verified* (CIMD client id URL), *claimed* (DCR `client_name`, agent self-report), *observed* (token, time, IP) (Q49). *Check:* receipt label test for each auth path.
 
 ## Index and retrieval (Q40, Q45, Q46)
 
@@ -64,25 +65,25 @@ When a requirement is met, change its box to `[x]`. If a requirement turns out w
 - [ ] **R-IDX-03** (R1) A file watcher re-indexes files changed by anyone (Obsidian Sync, manual edits) within seconds. *Check:* edit a file, search finds it within 5 s.
 - [ ] **R-IDX-04** (R1) Files are chunked by heading; each chunk stores path, heading path, frontmatter fields, source, kind. *Check:* unit test.
 - [ ] **R-IDX-05** (R1) Keyword search with SQLite FTS5 (BM25). *Check:* unit test.
-- [ ] **R-IDX-06** (R1) Vector search with a local embedding model (ONNX via transformers.js on `onnxruntime-node`) stored in `sqlite-vec`; embeddings are only recomputed for changed chunks. *Check:* changed-chunk test; memory use under the container limit.
-- [ ] **R-IDX-07** (R1) Results from keyword and vector search are merged with Reciprocal Rank Fusion. *Check:* unit test with fixed rankings.
-- [ ] **R-IDX-08** (R1) `[[wikilinks]]` are parsed into an `edges` table; backlinks and one-hop expansion are available. *Check:* unit test.
+- [ ] **R-IDX-06** (R2) Vector search with a local embedding model (ONNX via transformers.js on `onnxruntime-node`) stored in `sqlite-vec`; embeddings are only recomputed for changed chunks. *Check:* changed-chunk test; memory use under the container limit.
+- [ ] **R-IDX-07** (R2) Results from keyword and vector search are merged with Reciprocal Rank Fusion. *Check:* unit test with fixed rankings.
+- [ ] **R-IDX-08** (R2) `[[wikilinks]]` are parsed into an `edges` table; backlinks and one-hop expansion are available. *Check:* unit test.
 - [ ] **R-IDX-09** (R1) Search can be filtered by source, kind, status and date, and works across all sources at once. *Check:* filter tests.
 - [ ] **R-IDX-10** (R2) Optional cross-encoder reranker, off by default (Q47).
 - [ ] **R-IDX-11** (R2) Typed relation lines (`- relation_type [[Target]]`) parsed into typed edges.
 
-## MCP tools (proposed, Q57: review with the user)
+## MCP tools (Q57, Q62)
 
-Tool descriptions must describe exactly what the code does (no promises of atomicity or "no partial results" unless true).
+Tool descriptions must describe exactly what the code does (no promises of atomicity or "no partial results" unless true). The release 1 list below still needs the user's final confirmation (Q57) before ticket 2.9.
 
-- [ ] **R-TOOL-01** (R1) `add_items(destination, section?, items[])`: append task lines.
-- [ ] **R-TOOL-02** (R1) `remember(kind, text, title?, body?, supersedes?, agent?, conversation?)`: write a fact, preference, decision, project or note in the right shape (R-MEM-03/04).
-- [ ] **R-TOOL-03** (R1) `edit_section(path, heading, op, content, expected_checksum?)`: append, prepend or replace (replace needs the checksum).
-- [ ] **R-TOOL-04** (R1) `read(path)`: content plus checksum.
+- [ ] **R-TOOL-01** (R1) `add_items(destination, section?, items[])`: append task lines. The only tool that writes tasks.
+- [ ] **R-TOOL-02** (R1) `remember(kind, text, title?, body?, supersedes?, agent?, conversation?)`: write a fact, preference, decision, project or note in the right shape (R-MEM-03/04). Rejects `kind: task`.
+- [ ] **R-TOOL-03** (R2) `edit_section(destination, heading, op, content, expected_checksum?)`: append, prepend or replace a section in a configured destination (replace needs the checksum).
+- [ ] **R-TOOL-04** (R1) `read(path)`: content plus checksum, only for files inside configured destinations and folders (R-WRT-04).
 - [ ] **R-TOOL-05** (R1) `list_items(destination, section?)`: items under a heading, plus sync health.
-- [ ] **R-TOOL-06** (R1) `search(query, sources?, kinds?, status?, limit?)`: hybrid search with snippets, paths and checksums.
+- [ ] **R-TOOL-06** (R1) `search(query, sources?, kinds?, status?, limit?)`: keyword search with snippets, paths and checksums (hybrid in release 2).
 - [ ] **R-TOOL-07** (R1) `get_context()`: preferences, active decisions and current projects, for the start of a chat.
-- [ ] **R-TOOL-08** (R1) `links(path)` and `backlinks(path)`.
+- [ ] **R-TOOL-08** (R2) `links(path)` and `backlinks(path)`.
 - [ ] **R-TOOL-09** (R1) `undo(receipt_id)` and `receipts(limit?)` (recent writes).
 - [ ] **R-TOOL-10** (R1) Destinations and kinds are enums generated from config, so a model can't invent targets.
 - [ ] **R-TOOL-11** (R1) Write tool descriptions say: call only when the user asks to save; if only suspected, ask first (Q13).
@@ -96,7 +97,7 @@ Tool descriptions must describe exactly what the code does (no promises of atomi
 
 - [ ] **R-AUTH-01** (R1) A static bearer token (from env, compared in constant time) works for CLI clients and carries `write` scope. *Check:* Claude Code and Codex connect.
 - [ ] **R-AUTH-02** (R1) Protected Resource Metadata (RFC 9728) and a 401 with `WWW-Authenticate` pointing to it; tokens are checked for audience (RFC 8707). *Check:* MCP Inspector auth flow.
-- [ ] **R-AUTH-03** (R1) Embedded authorization server: RFC 8414 metadata, PKCE S256 required, `iss` in the authorization response (RFC 9207), short-lived access tokens, rotating refresh tokens, signing key separate from the login password. *Check:* auth flow tests.
+- [ ] **R-AUTH-03** (R1) Embedded authorization server **built on a maintained library** (Q43): RFC 8414 metadata, PKCE S256 required, `iss` in the authorization response (RFC 9207), short-lived access tokens, rotating refresh tokens, signing key separate from the login password. *Check:* auth flow tests.
 - [ ] **R-AUTH-04** (R1) Client registration via CIMD (preferred) and DCR (fallback). DCR is lenient: missing fields get defaults, loopback redirect URIs on any port are allowed. *Check:* registration tests from the client matrix.
 - [ ] **R-AUTH-05** (R1) The token endpoint accepts form-encoded and JSON bodies; `/register`, `/token` and the metadata endpoints answer CORS preflight. *Check:* tests for both body types and OPTIONS.
 - [ ] **R-AUTH-06** (R1) A login page with a password (hash in env) and a consent page where the user picks `read` or `write`; **the chosen scope is stored on the grant, not the client's requested scope.** *Check:* a client requesting `read` gets `write` when the user picks write, and vice versa.
@@ -106,30 +107,32 @@ Tool descriptions must describe exactly what the code does (no promises of atomi
 - [ ] **R-AUTH-10** (R1) Tested against: claude.ai web, Claude mobile, Claude Code, Codex, MCP Inspector; ChatGPT developer mode tried and the result recorded. *Check:* client matrix in the ticket filled in.
 - [ ] **R-AUTH-11** (R2) `propose` scope: writes go to the approval inbox.
 
-## Gemini relay (Q19–Q23)
+## Gemini relay (Q19–Q23, release 2 by Q60)
 
-- [ ] **R-GEM-01** (R1) Google OAuth app in Personal mode (fallback: External, In production), `tasks` scope only; the refresh token comes from env. *Check:* token still works after day 8.
-- [ ] **R-GEM-02** (R1) Poll every 60 s: `tasks.list` on all lists, `showCompleted=false`, paged, no `updatedMin`; skip `capture failed:` titles; dedupe on `task.id` via the receipts log. *Check:* unit tests with recorded responses.
-- [ ] **R-GEM-03** (R1) Only titles with a capture cue are processed; `route()` maps aliases to a destination, default the personal inbox; `route()` is one swappable function. *Check:* routing unit tests.
-- [ ] **R-GEM-04** (R1) Success: task completed, receipt in its notes. Failure: task stays open, title becomes `capture failed: <reason> | <text>`. *Check:* tests.
-- [ ] **R-GEM-05** (R1) A Gemini capture skill and an Instructions-for-Gemini rule are documented in the setup docs. *Check:* acceptance gate: ≥9/10 on web and on the Pixel.
+- [ ] **R-GEM-01** (R2) Google OAuth app in Personal mode (fallback: External, In production), `tasks` scope only; the refresh token comes from env. *Check:* token still works after day 8.
+- [ ] **R-GEM-02** (R2) Poll every 60 s: `tasks.list` on all lists, `showCompleted=false`, paged, no `updatedMin`; skip `capture failed:` titles; dedupe on `task.id` via the receipts log. *Check:* unit tests with recorded responses.
+- [ ] **R-GEM-03** (R2) Only titles with a capture cue are processed; `route()` maps aliases to a destination, default the personal inbox; `route()` is one swappable function. *Check:* routing unit tests.
+- [ ] **R-GEM-04** (R2) Success: task completed, receipt in its notes. Failure: task stays open, title becomes `capture failed: <reason> | <text>`. *Check:* tests.
+- [ ] **R-GEM-05** (R2) A Gemini capture skill and an Instructions-for-Gemini rule are documented in the setup docs. *Check:* acceptance gate: ≥9/10 on web and on the Pixel.
 
-## Deploy and operations (Q31, Q42, Q44)
+## Deploy and operations (Q31, Q42, Q44, Q63)
 
 - [ ] **R-DEP-01** (R1) One Docker image (Debian-slim, Node LTS) containing Sagwan and `obsidian-headless`. *Check:* builds for amd64 and arm64.
-- [ ] **R-DEP-02** (R1) `compose.yaml` with services `app`, `sync` (`ob sync --continuous`, same image) and `caddy` (HTTPS); a `home` profile using `cloudflared` instead of Caddy. Memory limits on each service. *Check:* `docker compose up` on a fresh VPS.
-- [ ] **R-DEP-03** (R1) `npx sagwan init`: asks for the domain, sources and destinations, generates secrets and the signing key, writes `.env` and `sagwan.yaml`, prints the remaining manual steps (Obsidian login, PAT, Google token). *Check:* fresh run produces a working setup.
+- [ ] **R-DEP-02** (R1) `compose.yaml` with services `app`, `sync` (`ob sync --continuous`, same image) and `caddy` (HTTPS), with memory limits on each service. *Check:* `docker compose up` on a fresh VPS.
+- [ ] **R-DEP-03** (R2) `npx sagwan init`: asks for the domain, sources and destinations, generates secrets and the signing key, writes `.env` and `sagwan.yaml`, prints the remaining manual steps. *Check:* fresh run produces a working setup.
 - [ ] **R-DEP-04** (R1) `/healthz` reports app, index and sync state. *Check:* curl.
-- [ ] **R-DEP-05** (R1) Data volume layout: vault folder, index, receipts log, auth state. Only the index is disposable. *Check:* documented; rebuild test.
+- [ ] **R-DEP-05** (R1) Data volume layout: vault folder, GitHub clones, index, receipts log, auth state. Only the index is disposable. *Check:* documented; rebuild test.
 - [ ] **R-DEP-06** (R1) Headless Sync conflict strategy chosen by test (`merge` vs `conflict`) and set in config. *Check:* phone edit during a write loses neither change.
+- [ ] **R-DEP-07** (R1) Headless Sync uses selective sync: only the folders Sagwan reads or writes are on the server (Q63). *Check:* a folder outside the list never appears on the server.
+- [ ] **R-DEP-08** (R2) A Compose `home` profile using `cloudflared` instead of Caddy, for a home server. *Check:* tested on a Linux machine at home.
 
 ## Documentation and project
 
-- [ ] **R-DOC-01** (R1) README: what Sagwan is, setup on a VPS and on a home server, connecting each client, configuration reference. *Check:* a fresh setup by following only the README.
-- [ ] **R-DOC-02** (R1) `LICENSE` with AGPL-3.0 before the repo goes public. *Check:* file present.
+- [ ] **R-DOC-01** (R1) README: what Sagwan is, setup on a VPS, connecting each release 1 client, configuration reference. *Check:* a fresh setup by following only the README.
+- [ ] **R-DOC-02** (R2) `LICENSE` with AGPL-3.0 before the repo goes public, if it does (Q58). *Check:* file present.
 - [ ] **R-DOC-03** (R1) Tool descriptions and the README make no claim the code does not meet. *Check:* review before release.
 
-## Release 2
+## Release 2 only
 
 - [ ] **R-R2-01** (R2) Approval inbox: writes with `propose` scope are staged; the user approves or rejects them.
 - [ ] **R-R2-02** (R2) ChatGPT `search`/`fetch` tools in the shape ChatGPT Deep Research expects.

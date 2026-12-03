@@ -1,54 +1,8 @@
-# Market, stack and CV research: 3 Dec 2026
+# Market and stack research: 3 Dec 2026
 
-These are research notes for deciding v2 (the CV-oriented layer). Nothing in this file is decided yet.
-Three research passes produced them: the résumé repo, the competitor landscape and the current LLM-engineering stack. I checked the main competitor, Vault Cortex, directly.
+Background notes behind the decisions in [DECISIONS.md](../DECISIONS.md). The decisions win where they differ.
 
-## 1. CV: what this project must prove
-
-**Already claimable**, per `resume-portfolio`:
-
-- Retrieval engineering from the MSc course project: BM25, dense TCT-ColBERT, weighted hybrid, BM25→MonoT5 reranking, nDCG@5 and Recall@100 (`evidence/public-projects/github-argument-retrieval.md:63-70`). This is retrieval only, with no generation.
-- A typed async Python LLM/video API library. It was agent-written, so it can only be described as "designed, specified, validated" (`github-video-context-pipeline.md:46,61`).
-- MLOps: DVC, MLflow, Docker.
-
-**Recorded gaps** (`career-planning/context.md:45`):
-
-- never built anything with MCP;
-- never used LangChain, LangGraph or a similar framework;
-- never written prompts or evaluations for an LLM application;
-- RAG only from reading papers.
-
-"Owning a production RAG system" is marked as a stretch to avoid claiming (`context.md:37`).
-
-**Honesty rule:** agent-written code cannot be claimed as "implemented" (rule C8). Whatever is meant as CV evidence has to be written by you.
-
-**Demand across 94 postings.** The counts are approximate, from a keyword scan.
-
-| Skill | Postings | Notes |
-|---|---|---|
-| Python | 72 | |
-| LLM / GenAI | ~25 | |
-| Agents / agentic | ~17 | job-45 is at interview |
-| Docker/K8s, MLOps | 26, 22 | |
-| RAG | 11 | |
-| Prompt engineering | 7 | |
-| Fine-tuning / LoRA | ~7 | |
-| Vector DB / semantic search | 5 | |
-| LangChain (LangGraph 2) | 5 | job-33 asks for LangChain/LangGraph |
-| LLM evaluation | 4 | job-85 and job-21 |
-| Observability / tracing | 2 | |
-| MCP | 1 | job-33, as a plus, next to A2A |
-| TypeScript | 6 | |
-
-**Corrections to the earlier analysis:**
-
-- You declined job-31 (AQUACORP).
-- job-82 (Mech-Mind) has no LLM content.
-- job-85, job-33 and job-87 are applied and correctly described.
-
-**Constraints:** Python is primary; about 16 hours a week of study; start date early January 2027; English-speaking teams preferred.
-
-## 2. Market: what already exists
+## 1. Market: what already exists
 
 | Project | Status | Overlap with ours |
 |---|---|---|
@@ -75,7 +29,6 @@ Three research passes produced them: the résumé repo, the competitor landscape
 - Request-id idempotency.
 - A Gemini path from the EU.
 - A deterministic server: no LLM, append-only.
-- Runs on a Pi 3B.
 
 **Where ours is worse:**
 
@@ -85,15 +38,10 @@ Three research passes produced them: the résumé repo, the competitor landscape
 - No installer.
 - Nobody else uses it.
 
-**Niche verdict:** the core idea (an MCP server over a synced Obsidian vault, reachable from mobile) is not novel. What is still uncovered is narrow: multi-destination writes with receipts and idempotency. That is a small group of self-hosters who care about auditability, not a product market. **The most defensible contribution is a reproducible evaluation.** None of the projects publishes one: Vault Cortex quotes a single informal number, and the paper has no metrics.
+**Niche verdict:** the core idea (an MCP server over a synced Obsidian vault, reachable from mobile) is not novel. What is still uncovered is narrow: multi-destination writes with receipts and idempotency. That is a small group of self-hosters who care about auditability, not a product market.
 
-## 3. Current stack (late 2026)
+## 2. Current stack (late 2026)
 
-- **Frameworks:**
-  - LangChain and LangGraph 1.0 (Oct 2025) are stable. Old LangChain "chains" (LLMChain/LCEL, `initialize_agent`) look dated.
-  - Common default: a plain SDK and tool calls for the core loop. A framework only where it earns its place: durable pause and resume (a LangGraph `interrupt` with a checkpointer, or Pydantic AI deferred tools).
-  - AutoGen and Semantic Kernel became Microsoft Agent Framework 1.0, so don't start anything new on AutoGen.
-  - Rising: Pydantic AI, the OpenAI Agents SDK, the Claude Agent SDK, Google ADK.
 - **MCP 2026-07-28:**
   - The protocol is stateless.
   - Multi-round-trip requests (`input_required`) replace server-initiated requests.
@@ -106,19 +54,8 @@ Three research passes produced them: the résumé repo, the competitor landscape
   - Credible small-corpus design: hybrid retrieval exposed as agent tools. That means SQLite FTS5 (BM25) + sqlite-vec, fused with RRF, a cross-encoder reranker, a grep/read tool, and contextual chunk prefixes.
   - Embedding models that run on CPU: EmbeddingGemma-308M, Qwen3-Embedding-0.6B. Rerankers: bge-reranker-v2-m3, MiniLM.
   - **None of it runs on the Pi 3B.** Index on the laptop or in CI.
-- **Evaluation and observability:**
-  - A versioned, hand-labelled golden set of 50–150 queries.
-  - Retrieval metrics (recall@k, nDCG, MRR) kept separate from answer metrics (faithfulness, citation precision).
-  - An LLM judge validated against human labels.
-  - Ablations with confidence intervals, plus cost and latency tables.
-  - Failure analysis.
-  - A CI regression gate (promptfoo or DeepEval).
-  - Traces with OpenTelemetry GenAI conventions (still experimental) in Langfuse or Phoenix.
-  - Prompt-injection tests on the MCP tools.
-  - Promptfoo now belongs to OpenAI and Langfuse to ClickHouse; both remain open source.
-- **Looks dated:** vector-only RAG with no BM25 or reranker, a notebook demo, multi-agent theatre, no evals or only eyeballed ones, no cost or latency numbers, MCP SSE, Sampling or Roots.
 
-## 4. Memory projects in depth (second pass)
+## 3. Memory projects in depth (second pass)
 
 Vault Cortex and Basic Memory were read at code level.
 
@@ -145,7 +82,7 @@ Vault Cortex and Basic Memory were read at code level.
 - Cross-vendor provenance and a guard against feedback loops.
 - Gemini support.
 
-## 5. Auth, deploy, hosting
+## 4. Auth, deploy, hosting
 
 **OAuth for MCP (2026-07-28):**
 
