@@ -56,6 +56,7 @@ Status: ✅ decided · ↪ superseded (see the newer item) · ❓ open
 | Q37 | Provenance on every write (bot author on commits, marker on vault entries). | ✅ |
 | Q63 | Obsidian Headless Sync uses **selective sync**: only the folders Sagwan reads or writes are on the server. If the vault uses end-to-end encryption, its password is stored on the server (accepted). | ↪ Q76 for which folders sync |
 | Q76 | The Headless Sync CLI (`ob` 0.0.14) can only **exclude** folders (`--excluded-folders`); it cannot select folders, and notes at the vault root cannot be excluded. Release 1: Headless Sync on this PC **syncs the whole vault**; Sagwan writes only to the destinations in `sagwan.yaml` (Q62), `Sagwan-test/` for now. Later setup (the `init` wizard, R2.8) offers both: an **exclude list** of root folders, with a warning that a new root folder syncs until it is added, and the **list of folders and notes Sagwan tracks**. | ✅ |
+| Q77 | Headless Sync conflict strategy is **`merge`** (R-DEP-06). Tested on 3 Dec 2026 with a phone edit during a paused server write: `merge` kept both lines in the same note (plus a stray blank line); `conflict` kept the phone's version and moved the server's line into a "Conflicted copy" file, which would break receipts and undo. Sagwan appends whole lines, so text-level merges rarely touch the same line; 2.8 checks that a written line survives the sync. | ✅ |
 
 ## Features adopted from other projects (Q45)
 
@@ -138,4 +139,4 @@ Status: ✅ decided · ↪ superseded (see the newer item) · ❓ open
 
 ## Open
 
-None. New questions get the next free number (Q77).
+None. New questions get the next free number (Q78).
