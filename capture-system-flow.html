@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Personal capture system · Architecture v2</title>
+<style>
+  :root {
+    --bg: #fbfaf7; --fg: #1d1d1b; --muted: #66645e; --line: #d9d6cd;
+    --card: #ffffff; --accent: #2f5d8a; --accent-soft: #e6eef6;
+    --ok: #2e7d4f; --ok-soft: #e4f2e9; --warn: #9a6a00; --warn-soft: #fbf1d9;
+    --no: #a33b3b; --no-soft: #f8e3e3; --code: #f1efe9;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161614; --fg: #ecebe6; --muted: #a29f97; --line: #3a3934;
+      --card: #1f1e1b; --accent: #8cb4dd; --accent-soft: #22303d;
+      --ok: #7cc79a; --ok-soft: #1d2e24; --warn: #e0b453; --warn-soft: #33291a;
+      --no: #e48c8c; --no-soft: #362020; --code: #26251f;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1040px; margin: 0 auto; padding: 40px 24px 80px; }
+  header .eyebrow { color: var(--muted); font-size: 13px; letter-spacing: .04em; text-transform: uppercase; }
+  h1 { font-size: 34px; line-height: 1.15; margin: 6px 0 12px; }
+  h2 { font-size: 22px; margin: 48px 0 6px; padding-top: 8px; border-top: 1px solid var(--line); }
+  h3 { font-size: 16px; margin: 22px 0 6px; }
+  p.lede { font-size: 18px; max-width: 760px; margin: 0; }
+  .sub { color: var(--muted); margin: 0 0 16px; max-width: 760px; }
+  code { background: var(--code); padding: 1px 5px; border-radius: 4px; font-size: .9em; }
+  pre { background: var(--code); padding: 14px 16px; border-radius: 8px; overflow-x: auto; font-size: 13.5px; line-height: 1.5; }
+  a { color: var(--accent); }
+  .pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+  .ok { background: var(--ok-soft); color: var(--ok); }
+  .warn { background: var(--warn-soft); color: var(--warn); }
+  .no { background: var(--no-soft); color: var(--no); }
+  .meta { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+
+  .diagram { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; overflow-x: auto; margin-top: 16px; }
+  .diagram svg { display: block; min-width: 820px; width: 100%; height: auto; }
+  svg text { fill: var(--fg); font: 13px system-ui, sans-serif; }
+  svg .small { fill: var(--muted); font-size: 11.5px; }
+  svg .title { font-weight: 650; }
+  svg .box { fill: var(--card); stroke: var(--line); stroke-width: 1.2; }
+  svg .client { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1; }
+  svg .relay { fill: var(--warn-soft); stroke: var(--warn); stroke-width: 1; stroke-dasharray: 5 4; }
+  svg .pi { fill: none; stroke: var(--fg); stroke-width: 1.4; }
+  svg .core { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 1.2; }
+  svg .arrow { stroke: var(--muted); stroke-width: 1.4; fill: none; marker-end: url(#ah); }
+  svg .arrow.dash { stroke-dasharray: 5 4; }
+  svg #ah path { fill: var(--muted); }
+  .legend { display: flex; gap: 18px; flex-wrap: wrap; color: var(--muted); font-size: 13px; margin-top: 10px; }
+  .legend span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -2px; }
+  .lg-client::before { background: var(--accent-soft); border: 1px solid var(--accent); }
+  .lg-core::before { background: var(--ok-soft); border: 1px solid var(--ok); }
+  .lg-relay::before { background: var(--warn-soft); border: 1px dashed var(--warn); }
+
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14.5px; }
+  th, td { text-align: left; vertical-align: top; padding: 9px 10px; border-bottom: 1px solid var(--line); }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; }
+  .tablewrap { overflow-x: auto; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-top: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .grid.code { grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); }
+  .grid.code pre { font-size: 12.5px; }
+  .card h3 { margin-top: 0; }
+  .card p, .card ul { margin: 6px 0 0; font-size: 14.5px; }
+  .card ul { padding-left: 18px; }
+  ul.checks { list-style: none; padding-left: 0; }
+  ul.checks li { padding: 6px 0 6px 28px; position: relative; border-bottom: 1px solid var(--line); }
+  ul.checks li::before { content: "☐"; position: absolute; left: 4px; color: var(--muted); }
+  .removed li { color: var(--muted); }
+  .removed li s { color: var(--fg); }
+  footer { margin-top: 56px; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <div class="eyebrow">Architecture v2 · 2 Dec 2026 · Italy</div>
+  <h1>Personal capture system</h1>
+  <p class="lede">Ask an AI chat to save something, from any device, and it lands in your Obsidian note or your résumé repo. The confirmation comes back in the same reply. A single Raspberry Pi runs it all, with no queue, no receipt store and no LLM on the server.</p>
+  <div class="meta">
+    <span class="pill ok">Design agreed</span>
+    <span class="pill warn">Not built yet</span>
+    <span class="pill warn">5 launch tests open</span>
+    <span class="pill ok">External review applied</span>
+  </div>
+</header>
+
+<h2>System at a glance</h2>
+<p class="sub">Two ways in, one write function, two destinations. Every client that can call MCP goes straight to the Pi. Gemini can't, so it leaves a Google Task that the Pi polls.</p>
+
+<div class="diagram" role="img" aria-label="Architecture diagram: clients connect through Cloudflare Tunnel to an MCP endpoint on a Raspberry Pi; Gemini writes Google Tasks that a poller reads; both feed one capture function that writes to an Obsidian vault synced by Obsidian Sync, and to a GitHub repository.">
+<svg viewBox="0 0 1000 480" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z"/>
+    </marker>
+  </defs>
+
+  <!-- Clients -->
+  <text x="20" y="22" class="small">CLIENTS</text>
+  <rect x="20" y="40" width="200" height="54" rx="8" class="client"/>
+  <text x="32" y="62" class="title">Claude</text>
+  <text x="32" y="81" class="small">desktop + mobile · connector</text>
+
+  <rect x="20" y="110" width="200" height="54" rx="8" class="client"/>
+  <text x="32" y="132" class="title">Claude Code</text>
+  <text x="32" y="151" class="small">CLI · phone via Remote Control</text>
+
+  <rect x="20" y="180" width="200" height="54" rx="8" class="client"/>
+  <text x="32" y="202" class="title">Codex</text>
+  <text x="32" y="221" class="small">CLI on Ubuntu</text>
+
+  <rect x="20" y="396" width="200" height="54" rx="8" class="relay"/>
+  <text x="32" y="418" class="title">Gemini</text>
+  <text x="32" y="437" class="small">web + Pixel · @Google Tasks</text>
+
+  <!-- Edge -->
+  <rect x="255" y="40" width="165" height="194" rx="8" class="box"/>
+  <text x="268" y="64" class="title">Cloudflare Tunnel</text>
+  <text x="268" y="84" class="small">HTTPS on 443</text>
+  <text x="268" y="102" class="small">no open ports on the Pi</text>
+  <text x="268" y="128" class="small">one shared secret, in the</text>
+  <text x="268" y="146" class="small">URL path or a header</text>
+
+  <rect x="255" y="396" width="165" height="54" rx="8" class="relay"/>
+  <text x="268" y="418" class="title">Google Tasks</text>
+  <text x="268" y="437" class="small">task title = request</text>
+
+  <line x1="220" y1="67" x2="253" y2="67" class="arrow"/>
+  <line x1="220" y1="137" x2="253" y2="137" class="arrow"/>
+  <line x1="220" y1="207" x2="253" y2="207" class="arrow"/>
+  <line x1="220" y1="423" x2="253" y2="423" class="arrow"/>
+
+  <!-- Pi -->
+  <rect x="455" y="14" width="315" height="452" rx="12" class="pi"/>
+  <text x="470" y="34" class="small">RASPBERRY PI 3B · one Node process · systemd</text>
+
+  <rect x="475" y="46" width="275" height="54" rx="8" class="box"/>
+  <text x="488" y="68" class="title">MCP endpoint  /mcp/&lt;secret&gt;</text>
+  <text x="488" y="87" class="small">tools: add_items · list_items</text>
+
+  <rect x="475" y="140" width="275" height="200" rx="8" class="core"/>
+  <text x="488" y="163" class="title">capture(destination, section, items, source)</text>
+  <text x="488" y="186" class="small">destinations.yaml → fixed list (enum)</text>
+  <text x="488" y="204" class="small">one lock per destination</text>
+  <text x="488" y="222" class="small">skip items already under the heading</text>
+  <text x="488" y="240" class="small">append to JSONL log</text>
+  <line x1="488" y1="254" x2="737" y2="254" stroke="var(--ok)" stroke-width=".8"/>
+  <text x="488" y="275" class="title">Obsidian writer</text>
+  <text x="488" y="292" class="small">append under heading in the local vault</text>
+  <text x="488" y="314" class="title">GitHub writer</text>
+  <text x="488" y="331" class="small">contents API · sha lock · retry ×3</text>
+
+  <rect x="475" y="396" width="275" height="54" rx="8" class="relay"/>
+  <text x="488" y="418" class="title">Tasks poller · every 60 s</text>
+  <text x="488" y="437" class="small">cue filter → keyword router</text>
+
+  <line x1="612" y1="100" x2="612" y2="138" class="arrow"/>
+  <line x1="612" y1="396" x2="612" y2="342" class="arrow"/>
+  <line x1="420" y1="67" x2="473" y2="67" class="arrow"/>
+  <line x1="473" y1="423" x2="422" y2="423" class="arrow dash"/>
+  <text x="428" y="413" class="small">poll</text>
+
+  <!-- Destinations -->
+  <text x="808" y="22" class="small">DESTINATIONS</text>
+  <rect x="808" y="46" width="175" height="54" rx="8" class="box"/>
+  <text x="820" y="68" class="title">ob sync --continuous</text>
+  <text x="820" y="87" class="small">Obsidian Headless (beta)</text>
+
+  <rect x="808" y="130" width="175" height="54" rx="8" class="box"/>
+  <text x="820" y="152" class="title">Obsidian Sync</text>
+  <text x="820" y="171" class="small">desktop + phone vault</text>
+
+  <rect x="808" y="290" width="175" height="54" rx="8" class="box"/>
+  <text x="820" y="312" class="title">GitHub API</text>
+  <text x="820" y="331" class="small">fine-grained PAT, 1 repo</text>
+
+  <rect x="808" y="374" width="175" height="54" rx="8" class="box"/>
+  <text x="820" y="396" class="title">résumé repo · main</text>
+  <text x="820" y="415" class="small">OpenWorks.md</text>
+
+  <path d="M750 280 C 785 280, 780 73, 806 73" class="arrow"/>
+  <line x1="895" y1="100" x2="895" y2="128" class="arrow"/>
+  <line x1="750" y1="320" x2="806" y2="317" class="arrow"/>
+  <line x1="895" y1="344" x2="895" y2="372" class="arrow"/>
+</svg>
+</div>
+<div class="legend">
+  <span class="lg-client">Direct MCP client, receipt in the same reply</span>
+  <span class="lg-relay">Gemini relay: asynchronous, about 1 min</span>
+  <span class="lg-core">Shared core, the only write path</span>
+</div>
+
+<h2>Which clients can capture</h2>
+<p class="sub">Checked against vendor docs on 2 Dec 2026, for a user in Italy on Claude Pro, ChatGPT Plus and Google AI Plus.</p>
+<div class="tablewrap">
+<table>
+  <thead><tr><th>Client</th><th>Desktop</th><th>Mobile</th><th>How</th></tr></thead>
+  <tbody>
+    <tr><td>Claude</td><td><span class="pill ok">Yes</span></td><td><span class="pill warn">Test write</span></td><td>Custom remote MCP connector, added on web and synced to mobile, with "No sign in". The secret is in the URL path, because Request headers is a limited beta that your Pro account doesn't have.</td></tr>
+    <tr><td>Claude Code</td><td><span class="pill ok">Yes</span></td><td><span class="pill ok">Yes</span></td><td>CLI MCP config with a bearer token. On the phone, Remote Control steers a session on an always-on host.</td></tr>
+    <tr><td>Codex</td><td><span class="pill ok">Yes</span></td><td><span class="pill no">Not in v1</span></td><td>CLI MCP config with a bearer token. Mobile Remote needs a Mac or Windows host, which you don't have.</td></tr>
+    <tr><td>Gemini</td><td><span class="pill warn">Relay</span></td><td><span class="pill warn">Relay</span></td><td>Custom MCP is US-only. Uses Google Tasks plus the Pi poller instead.</td></tr>
+    <tr><td>ChatGPT</td><td><span class="pill no">No</span></td><td><span class="pill no">No</span></td><td>Plus can't add a write-capable MCP, and Sites likely isn't available in the EEA. Ask it for a capture line and paste that into Claude.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>The MCP interface</h2>
+<p class="sub">Two tools are generated from <code>destinations.yaml</code>. The model works out the destination and section from how you phrased the request. The server only accepts names from the list.</p>
+<div class="grid code">
+  <div class="card">
+    <h3><code>add_items</code></h3>
+<pre>{
+  destination: "personal" | "resume",
+  section?:    "Inbox" | "Project ideas",
+  items:       string[]          // one line each
+}</pre>
+    <p>Call it when the user asks to capture, save or add something, for example "capture: …", "add this to OpenWorks" or "save that idea". Wording is flexible, not a fixed syntax. If you only suggested saving something, ask first.</p>
+  </div>
+  <div class="card">
+    <h3><code>list_items</code></h3>
+<pre>{ destination: "personal" | "resume",
+  section?: string }</pre>
+    <p>Read-only. Use it to check for duplicates before adding and to answer "what's in my backlog?". It also reports sync health.</p>
+  </div>
+  <div class="card">
+    <h3><code>destinations.yaml</code></h3>
+<pre>personal:
+  kind: obsidian
+  note: &lt;vault path&gt;.md
+  sections: [Inbox, Project ideas]
+  default: Inbox
+  aliases: [idea, personal, inbox]
+resume:
+  kind: github
+  repo: &lt;owner&gt;/&lt;repo&gt;
+  branch: main
+  file: OpenWorks.md
+  default: &lt;heading&gt;
+  aliases: [résumé, resume, cv, openworks]</pre>
+  </div>
+</div>
+
+<h2>Write path and conflicts</h2>
+<p class="sub">Each write is an intent that can be re-applied ("append X under heading H"), not a file diff. Every conflict therefore comes down to reloading and appending again. The write runs inside the request, so the result comes back in the same reply.</p>
+<div class="tablewrap">
+<table>
+  <thead><tr><th>Situation</th><th>Handling</th></tr></thead>
+  <tbody>
+    <tr><td>Two captures to the same destination at once</td><td>An in-process lock per destination makes them run one after another. GitHub also requires writes to the same repo to run one at a time.</td></tr>
+    <tr><td>GitHub file changed since it was read (sha mismatch)</td><td>Fetch the file again, append again, and retry up to 3 times. After that, return <code>failed: conflict</code>.</td></tr>
+    <tr><td>Client timed out, but the write succeeded, so the client retries</td><td>Dedupe on the request: an MCP request id or Gemini <code>task.id</code> already in the log returns the earlier receipt. As a second guard, an identical <em>unchecked</em> line added in the last 10 minutes is skipped. Items you capture again after marking them done are added normally.</td></tr>
+    <tr><td>You edit the note on your phone while the Pi writes</td><td>Obsidian Sync reconciles the two edits. The conflict strategy is <code>merge</code> or <code>conflict</code>; which one to use is a launch test.</td></tr>
+    <tr><td>GitHub or the network is down</td><td>Fail fast with the reason. You retry from chat. Nothing is queued, so nothing is ever silently "pending".</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>Receipts</h2>
+<p class="sub">The tool result is the receipt. There's no status API to poll, only a local JSONL log for auditing.</p>
+<div class="grid">
+  <div class="card"><h3><span class="pill ok">Obsidian</span></h3><p><code>Written to Backlog.md › Inbox (2 items) · sync: ok</code></p><p>The tool waits up to 5 s for <code>ob sync-status</code> to go idle. If it doesn't, the receipt says <code>sync: pending</code>, or <code>stalled 2h</code> when the sync service has stopped.</p></div>
+  <div class="card"><h3><span class="pill ok">GitHub</span></h3><p><code>Committed a1b2c3d to main · &lt;commit link&gt;</code></p></div>
+  <div class="card"><h3><span class="pill no">Failure</span></h3><p><code>Failed: GitHub conflict after 3 retries</code>. Nothing was written. Safe to retry.</p></div>
+</div>
+
+<h2>Gemini relay</h2>
+<p class="sub">The only asynchronous part. It feeds the same <code>capture()</code> function, so the write logic is not duplicated.</p>
+<div class="grid">
+  <div class="card">
+    <h3>1 · Capture in chat</h3>
+    <p>You phrase it freely. A Gemini <strong>capture skill</strong> is applied automatically when relevant, or invoked with <code>/</code>. It has formatting examples and creates a task titled <code>capture: &lt;résumé|personal&gt; – &lt;text&gt;</code>. The same rule in <em>Instructions for Gemini</em> is the backup. Both help, but the relay doesn't depend on either.</p>
+  </div>
+  <div class="card">
+    <h3>2 · Poll and route</h3>
+    <ul>
+      <li>Every 60 s, call <code>tasks.list</code> on all lists with <code>showCompleted=false</code>, paging through results (max 100 per page). No <code>updatedMin</code> and no stored timestamp, so nothing can be skipped after a crash or reboot.</li>
+      <li>Skip <code>capture failed:</code> titles so they aren't retried forever. Tasks already processed are completed, so they drop out of the list. The log's <code>task.id</code> record covers a crash between writing and marking complete.</li>
+      <li>Keep only titles with a capture cue (“capture”, “save”, 📥), so normal reminders are left alone.</li>
+      <li><code>route(title)</code> picks the destination from aliases, falling back to personal › Inbox.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>3 · Report back</h3>
+    <ul>
+      <li><strong>Success:</strong> the task is marked completed and the receipt goes in its notes.</li>
+      <li><strong>Failure:</strong> the task stays open and its title becomes <code>capture failed: &lt;reason&gt; | &lt;text&gt;</code>, which shows when you ask Gemini for your to-dos.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Auth and upgrade path</h3>
+    <p>A Google Cloud OAuth app in <strong>Personal mode</strong> (owner-only, no verification) with only the <code>tasks</code> scope. If the console doesn't offer Personal mode, use External and then Publish app to "In production". Never leave it in "Testing", because those refresh tokens expire after 7 days. <code>route()</code> is one swappable function. If routing errors show up in testing, replace it with a small LLM call; that's a few cents a month.</p>
+  </div>
+</div>
+
+<h2>Running it on the Pi</h2>
+<div class="grid">
+  <div class="card">
+    <h3>Host</h3>
+    <ul>
+      <li>Raspberry Pi 3B, 64-bit Raspberry Pi OS, Node LTS (arm64).</li>
+      <li>Expected memory use is about 150–250 MB of the 1 GB. Enable <strong>zram</strong> (compressed swap) for headroom.</li>
+      <li>A USB SSD or a high-endurance SD card.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>systemd units (Restart=always)</h3>
+    <ul>
+      <li><code>capture</code>: MCP server and Tasks poller, with <code>MemoryHigh</code>/<code>MemoryMax</code></li>
+      <li><code>obsidian-sync</code>: <code>ob sync --continuous</code>, with <code>MemoryHigh</code>/<code>MemoryMax</code></li>
+      <li><code>cloudflared</code>: the tunnel to <code>/mcp</code></li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Secrets</h3>
+    <p>Root-only <code>EnvironmentFile</code>:</p>
+    <ul>
+      <li>One shared MCP secret: the URL path for Claude, a bearer header for the CLIs</li>
+      <li>GitHub fine-grained PAT (Contents: write, résumé repo only)</li>
+      <li>Google refresh token</li>
+      <li>Obsidian credentials and the E2EE password, if one is set</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Recovery</h3>
+    <p>The Pi can be rebuilt from a setup script and README. Your data is already backed up by Obsidian Sync history, git and your devices. Only the JSONL log lives only on the Pi, and it isn't critical.</p>
+  </div>
+</div>
+
+<h2>Write only on request</h2>
+<div class="card">
+  <ul>
+    <li><strong>Intent:</strong> expressed in the tool description and in Instructions for Gemini. You can phrase requests naturally; "capture:" is a reliable cue but not required. When the assistant only suspects something is worth saving, it asks once.</li>
+    <li><strong>Permissions:</strong> both tools are set to "always allow", so capturing needs no extra approval click.</li>
+    <li><strong>Enforcement:</strong> the server, not the prompt, enforces the shared secret (path or header, compared in constant time), the fixed destination list, append-only writes and the one-repo token. The secret path is redacted from every log, and the URL is never committed to a repo.</li>
+    <li><strong>If the secret leaks:</strong> someone could append lines to your two destinations and read your backlog. Nothing can be deleted, and every write is logged and reversible. You accepted this risk for a single-user tool, with no per-client secrets, rate limits or rotation.</li>
+    <li><strong>Reversible:</strong> every write is logged, and Obsidian version history and git history can undo it.</li>
+  </ul>
+</div>
+
+<h2>What changed from v1</h2>
+<div class="grid">
+  <div class="card removed">
+    <h3>Removed</h3>
+    <ul>
+      <li><s>Async queue, receipt store, 8-state status machine</s>: writes take about 1–2 s, so they run inside the request.</li>
+      <li><s>REST capture API and per-provider adapters</s>: every working client already speaks MCP.</li>
+      <li><s>PR and auto-merge paths</s>: direct commit to main with a sha lock.</li>
+      <li><s>Marking tasks done and matching items</s>: v1 is append-only. You mark items done yourself.</li>
+      <li><s>ChatGPT Sites plugin</s>: not usable on Plus or in the EEA.</li>
+      <li><s>Codex mobile Remote</s>: needs a Mac or Windows host.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Kept</h3>
+    <ul>
+      <li>One write path, holding all destination credentials.</li>
+      <li>Obsidian Sync for the vault; GitHub owns the résumé tasks.</li>
+      <li>A receipt for every capture.</li>
+      <li>Writes only on an explicit request, with flexible wording.</li>
+      <li>Gemini support, through the Tasks relay.</li>
+    </ul>
+  </div>
+</div>
+
+<h2>Launch tests</h2>
+<ul class="checks">
+  <li><strong>Claude mobile</strong> actually runs <code>add_items</code> and shows the receipt.</li>
+  <li><strong>Headless Sync:</strong> an edit on the phone during a Pi write doesn't lose either change. Pick <code>merge</code> or <code>conflict</code> based on the result, since the docs don't describe either. Confirm it runs unattended with the E2EE password. Check that <code>ob sync-status</code> works while <code>--continuous</code> is running, and measure memory use on the Pi.</li>
+  <li><strong>Gemini:</strong> 10 captures on the web and 10 on the Pixel, with at least 9/10 landing in the right destination. Check that the capture skill is available in Italy and fires automatically, with the Instructions rule as the backup. Confirm the Google refresh token still works after day 8.</li>
+  <li><strong>GitHub:</strong> a concurrent commit during a capture leads to a retry that succeeds.</li>
+  <li><strong>Idempotency:</strong> a forced timeout followed by a retry doesn't create a duplicate entry.</li>
+</ul>
+
+<h2>Recheck in about 3 months</h2>
+<ul>
+  <li>ChatGPT Plus: write-capable custom MCP, and Sites availability in the EEA.</li>
+  <li>Gemini: custom MCP and connected apps outside the US.</li>
+  <li>Claude: Request headers for custom connectors on Pro. If it arrives, move the secret from the URL path to a header.</li>
+  <li>Obsidian Headless: leaving beta, and documentation for the conflict strategies.</li>
+</ul>
+
+<h2>Sources</h2>
+<ul>
+  <li><a href="https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp">Claude custom connectors (remote MCP)</a> · <a href="https://claude.com/docs/connectors/custom/add-unlisted">Adding custom connectors (request headers beta)</a></li>
+  <li><a href="https://code.claude.com/docs/en/mcp">Claude Code MCP</a> · <a href="https://code.claude.com/docs/en/remote-control">Claude Code Remote Control</a></li>
+  <li><a href="https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt">ChatGPT custom MCP plans</a> · <a href="https://help.openai.com/en/articles/20001547-hosting-a-plugin-with-chatgpt-sites">ChatGPT Sites plugins</a></li>
+  <li><a href="https://developers.openai.com/codex/mcp">Codex MCP</a> · <a href="https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan">Codex on ChatGPT plans</a></li>
+  <li><a href="https://support.google.com/gemini/answer/17209137">Gemini custom MCP (US only)</a> · <a href="https://support.google.com/gemini/answer/15230285">Google Tasks in Gemini</a> · <a href="https://support.google.com/gemini/answer/16598625">Instructions for Gemini</a> · <a href="https://support.google.com/gemini/answer/18560919">Gemini skills</a></li>
+  <li><a href="https://developers.google.com/workspace/tasks/reference/rest/v1/tasks/list">Google Tasks API tasks.list</a> · <a href="https://developers.google.com/identity/protocols/oauth2">Google OAuth refresh-token expiry</a> · <a href="https://support.google.com/cloud/answer/13464323">OAuth verification and Personal mode</a></li>
+  <li><a href="https://obsidian.md/help/sync/headless">Obsidian Headless Sync</a></li>
+  <li><a href="https://docs.github.com/en/rest/repos/contents#create-or-update-file-contents">GitHub create or update file contents</a></li>
+  <li><a href="https://modelcontextprotocol.io/specification/latest/changelog">MCP specification changelog (2026-07-28)</a></li>
+</ul>
+
+<footer>v2 replaces the original multi-provider design. The previous page is kept as <code>capture-system-flow.v1-original.html</code>.</footer>
+</main>
+</body>
+</html>
