@@ -79,10 +79,12 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 - **Done when:** kinds are removed from the config (Q114); each written line ends with `^sg-<ulid>-<n>` from one receipt id per call (Q109, Q111); the duplicate check skips open items already in the file and repeats within the call, and reports them with heading and line (Q83, Q110); each with tests.
 - **Notes:** ids in `src/memory/ids.ts`; markers and the duplicate check in `appendItems` (`receiptId`, `skipped`). If every item is a duplicate, the file is unchanged and no heading is created. R-MEM-01 stays open until the `save` schema exists (2.9). The `ulid` edge cases (secure random, carry, overflow, clock going back) are pinned by tests.
 
-### 2.4 Vault writer · `todo`
+### 2.4 Vault writer · `done`
 - **Requirements:** R-WRT-03
 - **Needs:** 2.1, 2.2
+- **Questions:** Q115, Q116, Q117, Q118, Q119
 - **Done when:** atomic writes with a per-file lock; a parallel-writes test passes.
+- **Notes:** `VaultWriter.update(root, file, transform)` in `src/writers/vault.ts`, with `KeyedLock` (in-process, Q116; 2.5 reuses it per repository) and `prepareTmpDir` (startup: creates `$SAGWAN_DATA_DIR/tmp`, removes crash leftovers, refuses a vault on another filesystem, Q115). Each attempt: quiet-period check (Q119), read, build, temp file with the note's mode and fsync, read again and compare bytes (Q117), rename, fsync the folder (Q118); 3 attempts, then `CONFLICT`. Errors: `FILE_MISSING` (never created, Q87), `FILE_UNREADABLE` (not UTF-8), `CONFLICT`, `CROSS_DEVICE`. A byte-order mark is kept in the file but hidden from the Markdown layer, whose parser otherwise read it into the first heading. Traced with `strace`: `ob` 0.0.14 writes downloads in place (`O_TRUNC`, one write, close), hence Q119. Not wired into a running server yet (2.9); receipts use `before`, `after`, `attempts`, `lockWaitMs`, `durationMs` (2.6, Q96). R-DEP-07 is checked in the 2.11 demo.
 
 ### 2.5 GitHub writer on a local clone · `todo`
 - **Requirements:** R-GH-01, R-GH-02, R-GH-03, R-GH-05
@@ -103,7 +105,7 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 - **Requirements:** R-RCP-05, R-WRT-09
 - **Needs:** 1.4, 2.6
 - **Done when:** a watcher on `sync.log` gives the sync state without polling; calls answer "starting" until the first `Fully synced`; a missing target during a sync gives `SYNC_PENDING` (Q93–Q95); receipts show `ok`, `pending` or `stalled <duration>`; tested with the sync service stopped.
-- **Notes:** from 1.4: read sync state from `sync.log` and `state.db` (`pending_files`) in the `ob` config folder. After a write syncs, check the written line is still in the file (a `merge` can add a blank line; a same-line edit could mix text) and say so in the receipt (Q77).
+- **Notes:** from 2.4: add the `sync.log` half of the quiet period (Q119): no download of the target note in progress (`Downloading <file>` without its `Downloaded`). From 1.4: read sync state from `sync.log` and `state.db` (`pending_files`) in the `ob` config folder. After a write syncs, check the written line is still in the file (a `merge` can add a blank line; a same-line edit could mix text) and say so in the receipt (Q77).
 
 ### 2.9 MCP server and tools · `todo`
 - **Requirements:** R-MCP-01, R-MCP-02, R-AUTH-01, R-TOOL-01, R-TOOL-04, R-TOOL-05, R-TOOL-09, R-TOOL-10, R-TOOL-11, R-WRT-07
