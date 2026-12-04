@@ -61,18 +61,18 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 ### 2.1 Configuration · `todo`
 - **Requirements:** R-CFG-01, R-CFG-02, R-WRT-04
 - **Needs:** 1.1
-- **Done when:** `sagwan.yaml` + env load and validate with readable errors; secrets are redacted from logs; reads and writes outside configured destinations and folders are rejected, including `../`, absolute paths and symlinks.
+- **Done when:** `sagwan.yaml` (sources, destinations with their kinds, a default file per kind) and env load and validate with `yaml` + `zod`, and errors name the field and its line (Q78); secrets are redacted from logs; the path guard rejects anything outside configured destinations: `../`, absolute paths, a symlink in any path component, opened with `O_NOFOLLOW` (Q82).
 
 ### 2.2 Markdown heading operations · `todo`
 - **Requirements:** R-WRT-01, R-WRT-02, R-CFG-03, R-MEM-02
 - **Needs:** 1.1
-- **Done when:** pure functions for append/prepend/replace under a heading, checksums and line templates; unit tests for nested headings, last section, missing heading, CRLF, no trailing newline.
+- **Done when:** pure functions that parse a file's heading outline (with each section's item format, for the map); resolve a heading path exactly, with a first-match warning on duplicates and `HEADING_NOT_FOUND` with the outline; create missing headings like `mkdir -p`; append/prepend/replace under a heading (append above the first sub-heading); render `bullet`/`checkbox` lines, copying the item above when no format is given; `sha256:` checksum of the whole file (Q79, Q80). Unit tests for nested headings, last section, duplicate heading, missing heading, several missing levels, CRLF, no trailing newline.
 - **Notes:** from 1.4: Obsidian on the phone saves notes **without a final newline**; appending without adding one glued two lines together.
 
 ### 2.3 Memory shapes · `todo`
-- **Requirements:** R-MEM-01, R-MEM-03, R-MEM-04, R-MEM-05, R-PRV-03
+- **Requirements:** R-MEM-01, R-MEM-03, R-MEM-04, R-PRV-03, R-WRT-08
 - **Needs:** 2.2
-- **Done when:** line kinds (`task`, `idea`, `fact`, `preference`), log-note entries, entity notes with frontmatter, and superseding work as specified, each with tests.
+- **Done when:** line kinds (`task`, `idea`, `fact`, `preference`), log-note entries and entity notes with frontmatter work as specified; lines end with `^sg-<ulid>` (Q81); the exact-duplicate check skips items already in the file and reports them (Q83); each with tests.
 
 ### 2.4 Vault writer · `todo`
 - **Requirements:** R-WRT-03
@@ -82,7 +82,7 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 ### 2.5 GitHub writer on a local clone · `todo`
 - **Requirements:** R-GH-01, R-GH-02, R-GH-03, R-GH-05
 - **Needs:** 2.1, 2.2, 1.3
-- **Done when:** one clone per configured repo; a write commits and pushes with the bot author/trailer; a rejected push leads to `pull --rebase`, re-apply and retry ×3, then `CONFLICT` with the clone left clean; writes per repo run one at a time; tested against the scratch repo with a commit pushed from elsewhere.
+- **Done when:** one clone per configured repo, cloned with `core.symlinks=false`, and paths git records as links (mode `120000`) are refused (Q82); a write commits and pushes with the bot author/trailer; a rejected push leads to `pull --rebase`, re-apply and retry ×3, then `CONFLICT` with the clone left clean; writes per repo run one at a time; tested against the scratch repo with a commit pushed from elsewhere.
 
 ### 2.6 Receipts and provenance · `todo`
 - **Requirements:** R-RCP-01, R-RCP-02, R-RCP-03, R-PRV-01, R-PRV-02
@@ -103,7 +103,7 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 ### 2.9 MCP server and tools · `todo`
 - **Requirements:** R-MCP-01, R-MCP-02, R-AUTH-01, R-TOOL-01, R-TOOL-02, R-TOOL-04, R-TOOL-05, R-TOOL-09, R-TOOL-10, R-TOOL-11, R-WRT-07
 - **Needs:** 1.2, 2.3, 2.7
-- **Done when:** `save`, `read`, `list_items`, `undo` and `receipts` work over `/mcp` with the bearer token; tool descriptions match the code; read-only mode hides write tools; MCP Inspector lists and calls them.
+- **Done when:** `save`, `read`, `list_items`, `undo` and `receipts` work over `/mcp` with the bearer token; `read` with no path returns the map, and its description tells the agent to fetch it once per conversation; `HEADING_NOT_FOUND` and a wrong `file` return what the agent needs to retry without another call (Q79); tool descriptions match the code; read-only mode hides write tools; MCP Inspector lists and calls them.
 
 ### 2.10 Docker image and Compose · `todo`
 - **Requirements:** R-DEP-01, R-DEP-02, R-DEP-04, R-DEP-05
@@ -241,5 +241,9 @@ Not ordered yet. Planned after release 1 works.
 - **Requirements:** R-DOC-02
 - **Done when:** the user decides to go public; AGPL-3.0 `LICENSE` added; no secrets or personal material in the history; GitHub Pages serves `docs/` (plan and architecture pages) from `main`, and the saved `main` ruleset is now enforced (Q75).
 
-### R2.13 Template proposal when adding a destination · `todo`
-- **Requirements:** R-CFG-04
+### R2.13 Templates and writing guidelines for destinations · `todo`
+- **Requirements:** R-CFG-04, R-CFG-06
+
+### R2.14 Superseding · `todo`
+- **Requirements:** R-MEM-05
+- **Done when:** with vector search (R2.1), `save` can mark an older entry superseded and link both ways, and related entries are suggested so the agent can decide (Q81).

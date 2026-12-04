@@ -13,10 +13,10 @@ Status: ✅ decided · ↪ superseded (see the newer item) · ❓ open
 | Q38 | Sagwan is a **cross-agent memory layer over sources the user owns**, where every write is accountable (receipts, provenance). Capturing tasks is its first feature. | ✅ |
 | Q39 | Memory types in release 1: tasks and backlog items, decisions, facts and preferences, project notes and ideas. **No automatic session summaries.** | ✅ |
 | Q40 | **Markdown files are the source of truth.** The SQLite index is derived from them and can be deleted and rebuilt at any time. | ✅ |
-| Q41 | Memory entries are **append-only and dated**. A change is a new entry; the old one gets a small checksum-guarded `superseded` marker. Section replacement is allowed only with a checksum guard and a receipt. **No LLM rewriting.** | ✅ |
+| Q41 | Memory entries are **append-only and dated**. A change is a new entry; the old one gets a small checksum-guarded `superseded` marker (release 2, Q81). Section replacement is allowed only with a checksum guard and a receipt. **No LLM rewriting.** | ✅ |
 | Q2 | The server is deterministic and has **no LLM**. The calling agent does the understanding (it is the "extractor"). Marking tasks done is done by the user for now. | ✅ |
 | Q13 | Writes happen **only on explicit request**, with flexible wording ("capture", "save this", "add to my backlog"…), enforced by tool descriptions and the client's approval setting. If the agent only suspects something is worth saving, it asks first. | ✅ |
-| Q54 | File shapes: **checkbox lines** for tasks; **dated log notes** for facts and preferences; **entity notes with frontmatter** for decisions and projects. | ✅ |
+| Q54 | File shapes: **checkbox lines** for tasks; **dated log notes** for facts and preferences; **entity notes with frontmatter** for decisions and projects. | ↪ Q79 for the line format |
 | Q35 | Sagwan is the user's own project. No contributing to Vault Cortex; ideas are taken from other projects. | ✅ |
 | Q36 | No benchmark or evaluation for now (postponed). | ✅ |
 | Q32 | No public demo corpus. Setup instructions go in the README and docs. | ✅ |
@@ -35,12 +35,12 @@ Status: ✅ decided · ↪ superseded (see the newer item) · ❓ open
 | Q1 | Writes are **synchronous**: done inside the tool call, result returned in the same reply. No queue, no status polling. | ✅ |
 | Q7 | **One MCP endpoint** (Streamable HTTP, stateless, spec 2026-07-28). No REST API. | ✅ |
 | Q14 | **One core, several entry points**: one internal write pipeline; the MCP server and the Gemini relay are thin callers of it. | ✅ |
-| Q10 | Tools generated from config; the destination is an enum, so the model can't invent a path. Extended by the R1 tool surface in REQUIREMENTS.md. | ✅ |
+| Q10 | Tools generated from config; the destination is an enum, so the model can't invent a path. Extended by the R1 tool surface in REQUIREMENTS.md. | ↪ Q79 for targets |
 | Q62 | Tool scope: `read` (and later `edit_section`) only reach **configured destinations and folders**, not any vault path. `edit_section` is release 2. `add_items` stays the one tool for tasks; `remember` handles every other kind. | ↪ Q68 for the write tools |
-| Q68 | **One write tool, `save`**, replacing `add_items` and `remember`. The kind says what an entry is. Line kinds (`task`, `idea`, `fact`, `preference`) take `items[]` and go to the kind's default destination in `sagwan.yaml`, unless the agent names a destination. Note kinds (`decision`, `project`, `note`) take `title` + `body` and become a new note. | ✅ |
+| Q68 | **One write tool, `save`**, replacing `add_items` and `remember`. The kind says what an entry is. Line kinds (`task`, `idea`, `fact`, `preference`) take `items[]` and go to the kind's default destination in `sagwan.yaml`, unless the agent names a destination. Note kinds (`decision`, `project`, `note`) take `title` + `body` and become a new note. | ↪ Q79 for where line kinds go |
 | Q57 | Release 1 tools: `save`, `undo`, `read`, `list_items`, `search`, `get_context`, `receipts` (seven). | ✅ |
-| Q26 | If the target heading is missing, Sagwan **creates it at the end of the file**, writes there, and says so in the receipt. | ✅ |
-| Q27 | Line format: release 1 writes a **plain bullet** `- {text}` (plus the receipt marker). Release 2: when a destination is added, Sagwan reads the file and **proposes a template** matching its style (checkbox, bullet, numbering, date prefix, tags); the user confirms or edits it. A hand-written template in `sagwan.yaml` stays possible. | ✅ |
+| Q26 | If the target heading is missing, Sagwan **creates it at the end of the file**, writes there, and says so in the receipt. | ↪ Q79 |
+| Q27 | Line format: release 1 writes a **plain bullet** `- {text}` (plus the receipt marker). Release 2: when a destination is added, Sagwan reads the file and **proposes a template** matching its style (checkbox, bullet, numbering, date prefix, tags); the user confirms or edits it. A hand-written template in `sagwan.yaml` stays possible. | ↪ Q79 for release 1 formats |
 | Q4 | GitHub writes are **direct commits** through the contents API, using the file's `sha` as an optimistic lock, retried up to 3 times. No PRs. | ↪ Q61 |
 | Q61 | GitHub sources use **one local clone per repository** for both reading and writing: commit locally, push; if the push is rejected, `pull --rebase`, re-apply and retry up to 3 times. Direct commits to the configured branch, no PRs. | ✅ |
 | Q5 | The vault stays on **Obsidian Sync** (already paid). No git for the vault. | ✅ |
@@ -57,6 +57,11 @@ Status: ✅ decided · ↪ superseded (see the newer item) · ❓ open
 | Q63 | Obsidian Headless Sync uses **selective sync**: only the folders Sagwan reads or writes are on the server. If the vault uses end-to-end encryption, its password is stored on the server (accepted). | ↪ Q76 for which folders sync |
 | Q76 | The Headless Sync CLI (`ob` 0.0.14) can only **exclude** folders (`--excluded-folders`); it cannot select folders, and notes at the vault root cannot be excluded. Release 1: Headless Sync on this PC **syncs the whole vault**; Sagwan writes only to the destinations in `sagwan.yaml` (Q62), `Sagwan-test/` for now. Later setup (the `init` wizard, R2.8) offers both: an **exclude list** of root folders, with a warning that a new root folder syncs until it is added, and the **list of folders and notes Sagwan tracks**. | ✅ |
 | Q77 | Headless Sync conflict strategy is **`merge`** (R-DEP-06). Tested on 3 Dec 2026 with a phone edit during a paused server write: `merge` kept both lines in the same note (plus a stray blank line); `conflict` kept the phone's version and moved the server's line into a "Conflicted copy" file, which would break receipts and undo. Sagwan appends whole lines, so text-level merges rarely touch the same line; 2.8 checks that a written line survives the sync. | ✅ |
+| Q79 | **The calling agent chooses where a line goes; Sagwan resolves it deterministically.** `sagwan.yaml` lists only destinations (folders or files inside a source, with the kinds each accepts) and a default file per kind: no headings, aliases or templates. Flow: (1) the agent calls `read` with no path once per conversation and gets the **map** (files, heading outline, each section's item format, no item text), parsed from the files on demand, so nothing goes stale; (2) it reads a file only if it needs more context; (3) it calls `save` with `file`, a heading path (`Work/Sagwan`) and `format`; (4) Sagwan matches the heading path **exactly** (case and spacing ignored, no fuzzy matching). A duplicated heading: the first match is used and the receipt warns. No match: `HEADING_NOT_FOUND` with the file's real outline, so the agent retries without calling the map again. `create_heading: true` creates every missing part of the path like `mkdir -p`, and the receipt lists each created heading. No heading: items go at the end of the file; no file: the kind's default file. Line kinds never create files. `format` is `bullet` (`- text`) or `checkbox` (`- [ ] text`) in any section; omitted, it copies the item directly above, else `bullet`. Per-destination hints are **not** in release 1; they come in release 2 as writing guidelines. | ✅ |
+| Q80 | The content checksum is **SHA-256 of the whole file**, written `sha256:<hex>`. | ✅ |
+| Q81 | Lines written by Sagwan end with the block ID **`^sg-<ulid>`** (ULID in lowercase), which is also the receipt id; undo, the sync check and provenance use it. **Superseding moves to release 2**: deciding which entry a new one replaces needs a recall step on every save, and keyword matching misses most contradictions; it comes with vector search (and an LLM-side judgement by the agent). | ✅ |
+| Q82 | **Symlinks are refused** anywhere in a path (every component, not only the last), for reads and writes, in every source. Files are opened with `O_NOFOLLOW`; vault writes go to a temp file and are renamed (a rename replaces a link, never follows it). GitHub clones use `core.symlinks=false`, and paths git records as links (mode `120000`) are refused, so a committed link can neither escape the clone nor be rewritten. The remaining race (a parent folder swapped during a write) is accepted: Node has no `openat2`, git pulls run under the per-repo lock, and the container mounts only its volumes. | ✅ |
+| Q83 | Every `save` of a line kind checks the **whole target file for exact duplicates** (same text after ignoring case, spacing, the bullet or checkbox and the `^sg-` marker). A duplicate is skipped and listed in the receipt; the other items are written. **No override flag**: if a duplicate ever needs writing, the rule is revisited (section-only, or whole file keyed by section). Near-duplicates need vectors (release 2). | ✅ |
 
 ## Features adopted from other projects (Q45)
 
@@ -122,6 +127,7 @@ Status: ✅ decided · ↪ superseded (see the newer item) · ❓ open
 | Q74 | The Obsidian plan allows **one remote vault**, so there is no separate test vault: Headless Sync on this PC connects to the **real vault** with selective sync limited to **one test folder**, until step 5 widens the folder list. A folder outside the list must never appear on this PC (R-DEP-07). | ✅ |
 | Q44 | One-click deploy = **Docker Compose + `npx sagwan init`** on any Linux home server or VPS. No Railway or Render templates. Release 1 ships Compose with a hand-written `.env`; the `init` wizard and the home (`cloudflared`) profile are release 2 (Q60). | ✅ |
 | Q28 | Pi pulls a `dist/` release branch. | ↪ Q31b, Q44 |
+| Q78 | `sagwan.yaml` is parsed with the **`yaml`** library (it keeps source positions, so errors can name the line; types built in; no dependencies) and validated with **`zod`** (already used by the MCP SDK for tool inputs, so config and tools share one validator; errors give the field path). | ✅ |
 
 ## Process
 
@@ -139,4 +145,4 @@ Status: ✅ decided · ↪ superseded (see the newer item) · ❓ open
 
 ## Open
 
-None. New questions get the next free number (Q78).
+None. New questions get the next free number (Q84).
