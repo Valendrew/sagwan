@@ -27,7 +27,7 @@ const logger: Logger = {
 beforeEach(async () => {
   logs.length = 0;
   dir = await mkdtemp(path.join(tmpdir(), "sagwan-state-"));
-  vault = path.join(dir, "vault");
+  vault = path.join(dir, "data", "sources", "vault");
   await mkdir(path.join(vault, "Sagwan-test"), { recursive: true });
   await mkdir(path.join(dir, "config"));
   configPath = path.join(dir, "config", "sagwan.yaml");
@@ -42,7 +42,7 @@ afterEach(async () => {
 function create(): ConfigState {
   state = new ConfigState({
     configPath,
-    env: parseEnv({ SAGWAN_VAULT_DIR: vault }),
+    env: parseEnv({ SAGWAN_DATA_DIR: path.join(dir, "data") }),
     logger,
     debounceMs: 20,
   });
@@ -77,6 +77,40 @@ describe("ConfigState (R-CFG-07, Q87)", () => {
     await writeFile(path.join(vault, "Sagwan-test", "Tasks.md"), "");
     await vi.waitFor(() => {
       expect(s.status).toEqual({ state: "ready" });
+    });
+  });
+
+  it("checks every vault, and one missing file blocks everything (Q97, Q100)", async () => {
+    const notes = path.join(dir, "data", "sources", "notes");
+    await mkdir(notes, { recursive: true });
+    await writeFile(
+      configPath,
+      `sources:
+  vault: { type: obsidian }
+  notes: { type: obsidian }
+  scratch: { type: github, owner: o, repo: r, branch: main }
+destinations:
+  - { source: vault, file: Sagwan-test/Tasks.md, kinds: [task] }
+  - { source: notes, file: Ideas.md, kinds: [idea] }
+  - { source: scratch, file: backlog.md, kinds: [task] }
+`,
+    );
+    await writeFile(path.join(vault, "Sagwan-test", "Tasks.md"), "");
+    state = new ConfigState({
+      configPath,
+      env: parseEnv({ SAGWAN_DATA_DIR: path.join(dir, "data"), SAGWAN_GITHUB_TOKEN: "ghp_x" }),
+      logger,
+      debounceMs: 20,
+    });
+    await state.start();
+    // The GitHub clone doesn't exist until ticket 2.5, so only notes:Ideas.md is reported.
+    expect(state.status).toEqual({
+      state: "blocked",
+      reasons: ["notes:Ideas.md is missing; create it, or remove it from sagwan.yaml"],
+    });
+    await writeFile(path.join(notes, "Ideas.md"), "");
+    await vi.waitFor(() => {
+      expect(state?.status).toEqual({ state: "ready" });
     });
   });
 

@@ -62,7 +62,7 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 - **Requirements:** R-CFG-01, R-CFG-02, R-CFG-07, R-WRT-04
 - **Needs:** 1.1
 - **Done when:** `sagwan.yaml` (sources; destinations as `.md` files with their kinds) and env load and validate with `yaml` + `zod`, errors naming the field and its line (Q78, Q84, Q85); duplicate entries merged or refused (Q88); secrets are redacted from logs; the path guard rejects anything outside configured destinations: `../`, absolute paths, a symlink in any path component, opened with `O_NOFOLLOW` (Q82); missing files are logged and put Sagwan in the blocked state, re-checked when the config or the vault changes (Q87).
-- **Notes:** tools name a file as `<source>:<file>` (`vault:Sagwan-test/Tasks.md`). Only one obsidian source is allowed (one `SAGWAN_VAULT_DIR`). The missing-file check skips GitHub sources until 2.5 creates the clones, and counts sync as settled until 2.8 reads `sync.log`. R-WRT-04 stays open: its git half (`core.symlinks=false`, refusing mode `120000`) is built in 2.5. `fs.watch` with `recursive: true` watches the vault for the blocked state; a very large vault may need a narrower watch later.
+- **Notes:** tools name a file as `<source>:<file>` (`vault:Sagwan-test/Tasks.md`). Every source lives in `$SAGWAN_DATA_DIR/sources/<name>` (Q98); several vaults are allowed (Q97). The missing-file check skips GitHub sources until 2.5 creates the clones, and counts sync as settled until 2.8 reads `sync.log`. R-WRT-04 stays open: its git half (`core.symlinks=false`, refusing mode `120000`) is built in 2.5. `fs.watch` with `recursive: true` watches `sources/` (ignoring `.git/`) for the blocked state; a very large vault may need a narrower watch later.
 
 ### 2.2 Markdown heading operations · `todo`
 - **Requirements:** R-WRT-01, R-WRT-02, R-CFG-03, R-MEM-02
@@ -109,7 +109,8 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 ### 2.10 Docker image and Compose · `todo`
 - **Requirements:** R-DEP-01, R-DEP-02, R-DEP-04, R-DEP-05
 - **Needs:** 2.9, 1.4
-- **Done when:** one image (amd64 + arm64) with Sagwan and `obsidian-headless`; `compose.yaml` with `app` and `sync` and memory limits; `/healthz`; running on this PC with the test vault.
+- **Done when:** the `sync` launcher runs one `ob` per vault (Q99); the vault on this PC moves to `sources/<name>`, with `ob sync-setup` run again for the new path (its `config.json` stores `vaultPath`); one image (amd64 + arm64) with Sagwan and `obsidian-headless`; `compose.yaml` with `app` and `sync` and memory limits; `/healthz`; running on this PC with the test vault.
+- **Notes:** several vaults are experimental (Q97): unit-tested, not tried on a real multi-vault setup.
 
 ### 2.11 👤 Step 2 demo · `todo`
 - **Requirements:** R-AUTH-01, R-WRT-05, R-GH-01
@@ -251,3 +252,7 @@ Not ordered yet. Planned after release 1 works.
 ### R2.16 Memory management · `todo`
 - **Requirements:** R-MEM-03, R-MEM-07, R-TOOL-07
 - **Done when:** memory management is designed first (Q91, Q92); then `fact` and `preference` and a start-of-chat context come back in the shape it decides.
+
+### R2.17 Several accounts · `todo`
+- **Requirements:** R-CFG-09
+- **Done when:** sources can name an Obsidian or GitHub account, each with its own token and `ob` config folder (Q101).

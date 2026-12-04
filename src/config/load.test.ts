@@ -97,14 +97,17 @@ describe("parseConfig (R-CFG-01)", () => {
     expect(p).toMatch(message);
   });
 
-  it("refuses a second obsidian source", () => {
-    const [p] = problems(
-      base.replace(
-        "    type: github\n    owner: someone\n    repo: sagwan-scratch\n    branch: main\n",
-        "    type: obsidian\n",
-      ),
+  it("allows several vaults and repositories (Q97)", () => {
+    const text = base.replace(
+      "sources:\n",
+      "sources:\n  notes:\n    type: obsidian\n  other:\n    type: github\n    owner: x\n    repo: y\n    branch: main\n",
     );
-    expect(p).toMatch(/only one obsidian source/);
+    expect(Object.keys(parseConfig(text).config.sources)).toEqual([
+      "notes",
+      "other",
+      "vault",
+      "scratch",
+    ]);
   });
 
   it("reports a YAML syntax error with its line", () => {

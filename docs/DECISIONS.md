@@ -64,15 +64,20 @@ Status: ✅ decided · ↪ superseded (see the newer item) · ❓ open
 | Q83 | Every `save` of a line kind checks the **whole target file for exact duplicates** (same text after ignoring case, spacing, the bullet or checkbox and the `^sg-` marker). A duplicate is skipped and listed in the receipt; the other items are written. **No override flag**: if a duplicate ever needs writing, the rule is revisited (section-only, or whole file keyed by section). Near-duplicates need vectors (release 2). | ✅ |
 | Q85 | Release 1 destinations are **single `.md` files** listed in `sagwan.yaml` with the kinds each accepts. **Folders** (and whether subfolders count) come later, after a separate discussion. | ✅ |
 | Q86 | **No defaults.** `file` is a required `save` parameter; `heading` is optional (without it, items go at the end of the file). The map is the expected first call (its description says so). Sagwan cannot check the agent fetched it, but a wrong `file` fails with the list of allowed files, so skipping the map costs a retry, never a wrong write. First save of a conversation: 2 calls; later saves: 1. | ✅ |
-| Q87 | A configured file **missing on disk** is never created by Sagwan. Startup logs the missing files. Once sync has settled, a missing file puts Sagwan in a **blocked** state: every call fails with the reason, GitHub calls too. The user fixes it outside MCP (creates the file in Obsidian, or removes the entry from `sagwan.yaml`); Sagwan watches both and unblocks without a restart. | ✅ |
+| Q87 | A configured file **missing on disk** is never created by Sagwan. Startup logs the missing files. Once sync has settled, a missing file puts Sagwan in a **blocked** state: every call fails with the reason, GitHub calls too. The user fixes it outside MCP (creates the file in Obsidian, or removes the entry from `sagwan.yaml`); Sagwan watches both and unblocks without a restart. | ✅ (several vaults: Q100) |
 | Q88 | The same file listed twice in `sagwan.yaml`: **identical entries are merged** with a warning naming both lines; entries with **different kinds are refused** at startup. A file accepting the kinds of two entries is avoided. | ✅ |
 | Q89 | **Note kinds** (`decision`, `project`, `note`) are **postponed**: they need folders, file naming and frontmatter, and the first demo doesn't use them. | ✅ |
 | Q91 | **`get_context` is dropped from release 1.** It would make Sagwan a second memory next to each agent's own, before memory management is designed. Release 1 has six tools: `save`, `undo`, `read`, `list_items`, `search`, `receipts`. | ✅ |
 | Q92 | Release 1 line kinds are **`task` and `idea` only**. `fact` and `preference` wait for the memory design. A wanted change ("move from npm to pnpm") is saved as a **task** in that project's open-work file; the agent working in that repository reads the file itself, outside MCP. | ✅ |
 | Q93 | While Sagwan is **starting** (first sync not settled) or **blocked** (Q87), `/mcp` still answers, and every call returns an error with the reason ("vault still syncing", "blocked: `X.md` is missing; create it or remove it from `sagwan.yaml`"). `/healthz` shows the same. | ✅ |
-| Q94 | If Obsidian can't be reached at startup, the first sync never settles and Sagwan stays in the starting state, GitHub included: **no sync, no Sagwan** (release 1). | ✅ |
+| Q94 | If Obsidian can't be reached at startup, the first sync never settles and Sagwan stays in the starting state, GitHub included: **no sync, no Sagwan** (release 1). | ✅ (several vaults: Q100) |
 | Q95 | After startup, Sagwan **never waits on sync**. Sync state is read by watching `ob`'s `sync.log` (inotify, no polling; `ob` has no API). A write to a file that exists goes ahead during a sync (`merge`, Q77; 2.8 checks the line survived). A target file **missing while a sync runs** is refused at once with `SYNC_PENDING`, nothing written; retrying is the agent's job. Missing while sync is idle: blocked (Q87). Concurrent writes are serialised by the per-file lock (vault) and per-repo lock (GitHub); no batching across calls, so receipts and undo stay one per call. | ✅ |
 | Q96 | Each receipt in the JSONL log records **how long the call took** and how long it waited for a lock. After the demo, the numbers decide whether a limit (for example a `BUSY` error) is needed. | ✅ |
+| Q97 | **Several vaults and several GitHub repositories** are supported from release 1. Sources are named, with no meaning attached to the names (no "personal"/"work"). Unit tests cover several sources with temp folders and scripted `sync.log` files; real use with several vaults is **experimental**: not tested by the user (one vault), documented for others to try. | ✅ |
+| Q98 | **One layout for every source:** a vault or a clone lives in `$SAGWAN_DATA_DIR/sources/<source name>`; `ob`'s own state (login, per-vault `sync.log`, `state.db`, `config.json` with the encryption key) lives in `$SAGWAN_DATA_DIR/obsidian-headless/`. The only host path is `SAGWAN_DATA_DIR` in `.env`. `SAGWAN_VAULT_DIR` is removed. | ✅ |
+| Q99 | **One `sync` service** runs one `ob sync --continuous --path <folder>` per vault, started by a small launcher that reads `sagwan.yaml`, restarts a process that dies and prefixes each line of output with the source name. Adding a vault never touches Compose. `ob` 0.0.14 supports this: it keeps one `sync/<vault id>/` folder per vault, each `config.json` stores its `vaultPath`, and `ob sync --path` picks the vault by folder, so Sagwan finds each vault's `sync.log` by matching `vaultPath`. | ✅ |
+| Q100 | With several sources the stop stays **all-or-nothing**: any vault still syncing at startup (Q94) or missing a file (Q87) stops every call, GitHub included. The service is either consistent or stopped. | ✅ |
+| Q101 | **One Obsidian account and one GitHub token** in release 1 (`OBSIDIAN_AUTH_TOKEN`, `SAGWAN_GITHUB_TOKEN`). Several accounts later: an optional `account` on each source, a token variable per account and an `ob` config folder per account. | ✅ |
 
 ## Features adopted from other projects (Q45)
 
@@ -139,7 +144,7 @@ Status: ✅ decided · ↪ superseded (see the newer item) · ❓ open
 | Q44 | One-click deploy = **Docker Compose + `npx sagwan init`** on any Linux home server or VPS. No Railway or Render templates. Release 1 ships Compose with a hand-written `.env`; the `init` wizard and the home (`cloudflared`) profile are release 2 (Q60). | ✅ |
 | Q28 | Pi pulls a `dist/` release branch. | ↪ Q31b, Q44 |
 | Q78 | `sagwan.yaml` is parsed with the **`yaml`** library (it keeps source positions, so errors can name the line; types built in; no dependencies) and validated with **`zod`** (already used by the MCP SDK for tool inputs, so config and tools share one validator; errors give the field path). | ✅ |
-| Q84 | The vault folder comes from `SAGWAN_VAULT_DIR` in `.env`, not from `sagwan.yaml`: host paths stay in `.env`, so `sagwan.yaml` is the same on every machine. | ✅ |
+| Q84 | The vault folder comes from `SAGWAN_VAULT_DIR` in `.env`, not from `sagwan.yaml`: host paths stay in `.env`, so `sagwan.yaml` is the same on every machine. | ↪ Q98 |
 
 ## Process
 
@@ -158,4 +163,4 @@ Status: ✅ decided · ↪ superseded (see the newer item) · ❓ open
 
 ## Open
 
-None. New questions get the next free number (Q97).
+None. New questions get the next free number (Q102).

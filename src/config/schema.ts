@@ -1,5 +1,5 @@
-// The shape of sagwan.yaml (R-CFG-01, Q79, Q84–Q86, Q88).
-// Release 1: sources are one Obsidian vault and any number of GitHub repositories;
+// The shape of sagwan.yaml (R-CFG-01, Q79, Q85, Q86, Q88, Q97).
+// Release 1: sources are any number of Obsidian vaults and GitHub repositories;
 // destinations are single `.md` files, each with the kinds it accepts. No defaults,
 // headings, aliases or templates live here: the agent picks the file and heading (Q79, Q86).
 import { z } from "zod";
@@ -14,7 +14,7 @@ const name = z
   .regex(/^[a-z][a-z0-9-]*$/, "must be lowercase letters, digits and '-', starting with a letter");
 
 const obsidianSource = z.strictObject({
-  // The folder is SAGWAN_VAULT_DIR, not set here (Q84).
+  // Like every source, it lives in $SAGWAN_DATA_DIR/sources/<name> (Q98).
   type: z.literal("obsidian"),
 });
 
@@ -45,14 +45,6 @@ export const configSchema = z
     destinations: z.array(destination).min(1),
   })
   .superRefine((config, ctx) => {
-    const obsidian = Object.entries(config.sources).filter(([, s]) => s.type === "obsidian");
-    if (obsidian.length > 1) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["sources", obsidian[1]?.[0] ?? ""],
-        message: "only one obsidian source is allowed (there is one SAGWAN_VAULT_DIR)",
-      });
-    }
     config.destinations.forEach((d, i) => {
       if (!(d.source in config.sources)) {
         ctx.addIssue({

@@ -13,4 +13,11 @@ export {
 } from "./paths.js";
 export { createRedactor, REDACTED, type Redactor } from "./redact.js";
 export { LINE_KINDS, type Config, type Destination, type LineKind } from "./schema.js";
-export { checkFiles, ConfigState, sourceRoots, type Status } from "./state.js";
+export {
+  checkFiles,
+  ConfigState,
+  sourceDir,
+  sourceRoots,
+  sourcesDir,
+  type Status,
+} from "./state.js";

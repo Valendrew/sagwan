@@ -42,9 +42,9 @@ describe("parseEnv (R-CFG-02)", () => {
   it("requires the variables the configured sources need", () => {
     expect(() => {
       checkEnvForConfig(parseEnv({}), config);
-    }).toThrow(/SAGWAN_VAULT_DIR: required[\s\S]*SAGWAN_GITHUB_TOKEN: required/);
+    }).toThrow("environment is invalid:\n  - SAGWAN_GITHUB_TOKEN: required");
     expect(() => {
-      checkEnvForConfig(parseEnv({ SAGWAN_VAULT_DIR: "/v", SAGWAN_GITHUB_TOKEN: "ghp_x" }), config);
+      checkEnvForConfig(parseEnv({ SAGWAN_GITHUB_TOKEN: "ghp_x" }), config);
     }).not.toThrow();
   });
 

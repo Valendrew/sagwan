@@ -24,13 +24,13 @@ const envSchema = z.object({
     (v) => (v === "" || v === undefined ? undefined : Number(v)),
     z.number().int().min(1).max(65535).default(3000),
   ),
+  // Sagwan's state, and every source in sources/<name> (Q98): the only host path.
   SAGWAN_DATA_DIR: z.string().min(1).default("/data/sagwan"),
   SAGWAN_CONFIG: z.string().min(1).default("/config/sagwan.yaml"),
   SAGWAN_READ_ONLY: z
     .enum(["true", "false"])
     .default("false")
     .transform((v) => v === "true"),
-  SAGWAN_VAULT_DIR: optional,
   SAGWAN_GITHUB_TOKEN: optional,
   // Required once the MCP server exists (ticket 2.9).
   SAGWAN_BEARER_TOKEN: optional,
@@ -54,12 +54,13 @@ export function parseEnv(source: Readonly<Record<string, string | undefined>>): 
   return parsed.data;
 }
 
-/** Variables that become required because of what sagwan.yaml configures. */
+/**
+ * Variables that become required because of what sagwan.yaml configures. Obsidian's login
+ * token is read by the `sync` service, not by the app, so it isn't checked here.
+ */
 export function checkEnvForConfig(env: Env, config: Config): void {
   const problems: string[] = [];
   const types = new Set(Object.values(config.sources).map((s) => s.type));
-  if (types.has("obsidian") && !env.SAGWAN_VAULT_DIR)
-    problems.push("SAGWAN_VAULT_DIR: required because sagwan.yaml has an obsidian source");
   if (types.has("github") && !env.SAGWAN_GITHUB_TOKEN)
     problems.push("SAGWAN_GITHUB_TOKEN: required because sagwan.yaml has a github source");
   if (problems.length > 0) throw new EnvError(problems);

@@ -26,7 +26,7 @@ When a requirement is met, change its box to `[x]` and run `node scripts/build-p
 
 ## Sources and configuration
 
-- [x] **R-CFG-01** (R1) `sagwan.yaml` defines sources (an Obsidian vault, whose folder comes from `SAGWAN_VAULT_DIR`; GitHub repos with owner, repo, branch) and destinations (`.md` files inside a source, each with the kinds it accepts). No defaults, headings, aliases or templates (Q79, Q84–Q86). The same file listed twice is merged if identical and refused if the kinds differ (Q88). Parsed with `yaml`, validated with `zod` at startup (Q78). *Check:* invalid config fails at startup with the field and its line named.
+- [x] **R-CFG-01** (R1) `sagwan.yaml` defines sources (any number of Obsidian vaults and GitHub repos with owner, repo, branch; each source's folder is `$SAGWAN_DATA_DIR/sources/<name>`) and destinations (`.md` files inside a source, each with the kinds it accepts). No defaults, headings, aliases or templates (Q79, Q85, Q86, Q97, Q98). The same file listed twice is merged if identical and refused if the kinds differ (Q88). Parsed with `yaml`, validated with `zod` at startup (Q78). *Check:* invalid config fails at startup with the field and its line named.
 - [x] **R-CFG-02** (R1) Secrets come only from environment variables / `.env`, never from `sagwan.yaml` and never logged. *Check:* log redaction test.
 - [ ] **R-CFG-03** (R1) Heading resolution (Q79): a heading path (`Work/Sagwan`) must match existing headings exactly, ignoring case and spacing. If a heading appears twice, the first match is used and the receipt warns. No match fails with `HEADING_NOT_FOUND` and the file's real outline. With `create_heading: true`, every missing part of the path is created at the right level like `mkdir -p` (a top-level heading at the end of the file, a child at the end of its parent's section), and the receipt lists each created heading. *Check:* unit tests for exact match, duplicate, not found, one missing level and several missing levels.
 - [ ] **R-CFG-04** (R2) When a destination is added, Sagwan reads the file and proposes a line template matching its existing style (checkbox, bullet, numbering, date prefix, tags); the user confirms or edits it before it is saved (Q27). *Check:* proposals for sample files in each style.
@@ -34,6 +34,7 @@ When a requirement is met, change its box to `[x]` and run `node scripts/build-p
 - [ ] **R-CFG-06** (R2) Writing guidelines per destination that agents read before placing an entry (for example "one file per project", "Inbox.md for anything unsorted", "new files allowed here") (Q79). *Check:* an agent following the guidelines places sample entries as described.
 - [x] **R-CFG-07** (R1) Sagwan never creates a configured file. Startup logs missing ones. Once sync has settled, a missing file puts Sagwan in a blocked state where every call fails with the reason; it re-checks when `sagwan.yaml` or the vault changes and unblocks without a restart (Q87, Q93). *Check:* delete a configured file → blocked with the file named; create it → unblocked.
 - [ ] **R-CFG-08** (R2) Destinations can be folders, after a separate discussion of how subfolders count (Q85). *Check:* map and path guard tests with a folder destination.
+- [ ] **R-CFG-09** (R2) Several Obsidian or GitHub accounts: an optional `account` on each source, one token variable per account, one `ob` config folder per account (Q101). *Check:* two accounts sync and push side by side.
 
 ## Writing files (Q41, Q45)
 
@@ -128,10 +129,10 @@ Tool descriptions must describe exactly what the code does (no promises of atomi
 ## Deploy and operations (Q25, Q29, Q31, Q44, Q63, Q67)
 
 - [ ] **R-DEP-01** (R1) One Docker image (Debian-slim, Node LTS) containing Sagwan and `obsidian-headless`. *Check:* builds for amd64 and arm64.
-- [ ] **R-DEP-02** (R1) `compose.yaml` with services `app` and `sync` (`ob sync --continuous`, same image), with memory limits on each. *Check:* `docker compose up` on this PC from a clean checkout.
+- [ ] **R-DEP-02** (R1) `compose.yaml` with services `app` and `sync` (same image), with memory limits on each. `sync` runs a launcher that starts one `ob sync --continuous --path` per vault in `sagwan.yaml`, restarts a process that dies and prefixes output with the source name (Q99); about 100 MB of limit per vault (1.4). *Check:* `docker compose up` on this PC from a clean checkout.
 - [ ] **R-DEP-03** (R2) `npx sagwan init`: asks for the domain, sources and destinations, generates secrets and the signing key, writes `.env` and `sagwan.yaml`, prints the remaining manual steps. *Check:* fresh run produces a working setup.
 - [ ] **R-DEP-04** (R1) `/healthz` reports app, index and sync state, including starting and blocked with the reason (Q93). *Check:* curl.
-- [ ] **R-DEP-05** (R1) Data volume layout: vault folder, GitHub clones, index, receipts log, auth state. Only the index is disposable. *Check:* documented; rebuild test.
+- [ ] **R-DEP-05** (R1) Data volume layout (Q98): `sources/<name>` (vaults and clones), `obsidian-headless/` (`ob` state, including encryption keys: secret), index, receipts log, auth state. Only the index is disposable. *Check:* documented; rebuild test.
 - [x] **R-DEP-06** (R1) Headless Sync conflict strategy chosen by test (`merge` vs `conflict`) and set in config. *Check:* phone edit during a write loses neither change.
 - [ ] **R-DEP-07** (R1) Sagwan writes only inside the configured destinations of the synced vault, even though Headless Sync downloads the whole vault (Q76). *Check:* after a write, `ob` uploads changes only to files under a configured destination.
 - [ ] **R-DEP-08** (R2) Compose profiles for other hosts: `caddy` for HTTPS on a VPS with a domain, `cloudflared` for a home server. *Check:* each profile tested on its host.

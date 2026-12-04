@@ -7,6 +7,7 @@
 // Q87 applies once sync has settled. Until ticket 2.8 reads `ob`'s sync.log, sync counts as
 // settled from the start; 2.8 adds the "starting" state and SYNC_PENDING (Q93–Q95).
 import { watch, type FSWatcher } from "node:fs";
+import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import type { Logger } from "../log.js";
 import { checkEnvForConfig, type Env } from "./env.js";
@@ -17,15 +18,25 @@ import type { Config } from "./schema.js";
 export type Status =
   { readonly state: "ready" } | { readonly state: "blocked"; readonly reasons: readonly string[] };
 
+/** The folder holding every source: vaults (kept by `ob`) and clones (kept by git) (Q98). */
+export function sourcesDir(env: Env): string {
+  return path.join(env.SAGWAN_DATA_DIR, "sources");
+}
+
+/** Where a source lives on disk: `$SAGWAN_DATA_DIR/sources/<name>`, whatever its type. */
+export function sourceDir(env: Env, name: string): string {
+  return path.join(sourcesDir(env), name);
+}
+
 /**
- * Where each source lives on disk. A source without a root is skipped by the check:
+ * The folders the missing-file check looks in. A source without one is skipped:
  * GitHub clones only exist once ticket 2.5 creates them.
  */
 export function sourceRoots(config: Config, env: Env): Record<string, string | undefined> {
   return Object.fromEntries(
     Object.entries(config.sources).map(([name, s]) => [
       name,
-      s.type === "obsidian" ? env.SAGWAN_VAULT_DIR : undefined,
+      s.type === "obsidian" ? sourceDir(env, name) : undefined,
     ]),
   );
 }
@@ -90,6 +101,8 @@ export class ConfigState {
     for (const w of warnings) this.#opts.logger.warn(w);
     this.#config = config;
     await this.#checkFiles();
+    // sources/ is Sagwan's own folder, so creating it is fine; the sources inside are not.
+    await mkdir(sourcesDir(this.#opts.env), { recursive: true });
     this.#watch();
   }
 
@@ -148,9 +161,12 @@ export class ConfigState {
         if (name === configName) schedule();
       }),
     );
-    if (this.#opts.env.SAGWAN_VAULT_DIR) {
-      this.#watchers.push(watch(this.#opts.env.SAGWAN_VAULT_DIR, { recursive: true }, schedule));
-    }
+    // One recursive watch covers every source; changes inside a clone's .git are noise.
+    this.#watchers.push(
+      watch(sourcesDir(this.#opts.env), { recursive: true }, (_event, name) => {
+        if (!name?.split(path.sep).includes(".git")) schedule();
+      }),
+    );
     for (const w of this.#watchers) {
       w.on("error", (err) => {
         this.#opts.logger.error("file watcher failed", { error: err });
