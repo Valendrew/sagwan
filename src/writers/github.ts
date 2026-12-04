@@ -48,6 +48,8 @@ export interface CommitInfo {
   readonly subject: string;
   /** Becomes the `Sagwan-Receipt` trailer (Q121). */
   readonly receiptId: string;
+  /** Becomes the `Sagwan-Client` trailer (Q126); single-line, already cleaned. */
+  readonly client?: string;
 }
 
 export interface GitWriteOutcome<T> extends WriteOutcome<T> {
@@ -129,6 +131,7 @@ export class GitHubWriter {
 
   /**
    * Replaces `rel` in the clone with `transform(current text)`, commits and pushes.
+   * `commit` gives the commit's subject and trailers from the transform's result.
    * `transform` may run more than once (Q122); it must be pure and give the same block IDs
    * each time. Errors it throws pass through, with the clone reset and nothing pushed.
    */
@@ -136,7 +139,7 @@ export class GitHubWriter {
     source: GitSource,
     rel: string,
     transform: (text: string) => Transformed<T>,
-    commit: CommitInfo,
+    commit: (result: T) => CommitInfo,
   ): Promise<GitWriteOutcome<T>> {
     const start = performance.now();
     const locked = await this.#locks.run(source.name, async () => {
@@ -164,7 +167,7 @@ export class GitHubWriter {
     source: GitSource,
     rel: string,
     transform: (text: string) => Transformed<T>,
-    commit: CommitInfo,
+    commit: (result: T) => CommitInfo,
   ): Promise<
     { result: T; before: string; after: string; changed: boolean; commit?: string } | undefined
   > {
@@ -187,7 +190,9 @@ export class GitHubWriter {
     }
 
     await this.#git(source.dir, ["add", "--", rel]);
-    const message = `${commit.subject}\n\nSagwan-Receipt: ${commit.receiptId}\n`;
+    const info = commit(result);
+    const client = info.client ? `Sagwan-Client: ${info.client}\n` : "";
+    const message = `${info.subject}\n\nSagwan-Receipt: ${info.receiptId}\n${client}`;
     await this.#git(source.dir, ["commit", "-q", "--no-verify", "-F", "-"], message);
     await this.#beforePush?.(source);
 
