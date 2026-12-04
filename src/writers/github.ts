@@ -322,15 +322,30 @@ export function runGit(
   input?: string,
 ): Promise<GitResult> {
   return new Promise((resolve, reject) => {
-    const child = spawn("git", args, { cwd, env, stdio: ["pipe", "pipe", "pipe"] });
+    // No input: git gets no stdin at all. With input, git may exit without reading it
+    // (an error, or a command that ignores stdin); writing then fails with EPIPE, which
+    // would be an unhandled error event and take the process down. The exit code already
+    // says whether git succeeded, so a failed write to its stdin is ignored.
+    const child = spawn("git", args, {
+      cwd,
+      env,
+      stdio: [input === undefined ? "ignore" : "pipe", "pipe", "pipe"],
+    });
     let stdout = "";
     let stderr = "";
+    child.on("error", reject);
+    if (!child.stdout || !child.stderr) {
+      reject(new Error("git started without output pipes"));
+      return;
+    }
     child.stdout.setEncoding("utf8").on("data", (d: string) => (stdout += d));
     child.stderr.setEncoding("utf8").on("data", (d: string) => (stderr += d));
-    child.on("error", reject);
     child.on("close", (code) => {
       resolve({ code: code ?? 1, stdout, stderr });
     });
-    child.stdin.end(input ?? "");
+    if (child.stdin) {
+      child.stdin.on("error", () => undefined);
+      child.stdin.end(input);
+    }
   });
 }

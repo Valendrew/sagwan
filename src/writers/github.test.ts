@@ -298,6 +298,14 @@ describe("git environment (Q120, Q121)", () => {
     expect(r.stdout).toContain(`password=${token}\n`);
   });
 
+  it("survives git exiting without reading its input (EPIPE)", async () => {
+    // A command that never reads stdin, given more than a pipe buffer: the write fails.
+    for (let i = 0; i < 20; i++) {
+      const r = await runGit(dir, ["--version"], env, "x".repeat(1 << 20));
+      expect(r.code).toBe(0);
+    }
+  });
+
   it("leaves other host variables out", () => {
     process.env.SAGWAN_TEST_OTHER_SECRET = "x";
     try {
