@@ -10,7 +10,7 @@ import { ConfigState } from "./state.js";
 const yaml = (file: string): string => `sources:
   vault: { type: obsidian }
 destinations:
-  - { source: vault, file: ${file}, kinds: [task, idea] }
+  - { source: vault, file: ${file} }
 `;
 
 let dir: string;
@@ -90,9 +90,9 @@ describe("ConfigState (R-CFG-07, Q87)", () => {
   notes: { type: obsidian }
   scratch: { type: github, owner: o, repo: r, branch: main }
 destinations:
-  - { source: vault, file: Sagwan-test/Tasks.md, kinds: [task] }
-  - { source: notes, file: Ideas.md, kinds: [idea] }
-  - { source: scratch, file: backlog.md, kinds: [task] }
+  - { source: vault, file: Sagwan-test/Tasks.md }
+  - { source: notes, file: Ideas.md }
+  - { source: scratch, file: backlog.md }
 `,
     );
     await writeFile(path.join(vault, "Sagwan-test", "Tasks.md"), "");

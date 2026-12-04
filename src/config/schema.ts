@@ -1,13 +1,9 @@
 // The shape of sagwan.yaml (R-CFG-01, Q79, Q85, Q86, Q88, Q97).
 // Release 1: sources are any number of Obsidian vaults and GitHub repositories;
-// destinations are single `.md` files, each with the kinds it accepts. No defaults,
+// destinations are single `.md` files. No kinds (Q114), defaults,
 // headings, aliases or templates live here: the agent picks the file and heading (Q79, Q86).
 import { z } from "zod";
 import { checkRelativePath } from "./paths.js";
-
-/** Release 1 kinds (Q92). Facts, preferences and note kinds come back in release 2. */
-export const LINE_KINDS = ["task", "idea"] as const;
-export type LineKind = (typeof LINE_KINDS)[number];
 
 const name = z
   .string()
@@ -36,7 +32,6 @@ const file = z.string().superRefine((value, ctx) => {
 const destination = z.strictObject({
   source: name,
   file,
-  kinds: z.array(z.enum(LINE_KINDS)).min(1),
 });
 
 export const configSchema = z
@@ -64,7 +59,6 @@ export interface Destination {
   readonly id: string;
   readonly source: string;
   readonly file: string;
-  readonly kinds: readonly LineKind[];
   /** 1-based line in sagwan.yaml, for messages. */
   readonly line: number;
 }

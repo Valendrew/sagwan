@@ -23,14 +23,13 @@ import {
   type Format,
   type Heading,
 } from "./outline.js";
+import { lineMarker } from "../memory/ids.js";
 import { checkText } from "./text.js";
 
 export interface AppendItem {
   readonly text: string;
   /** Omitted: copy the item directly above, else `bullet` (Q79). */
   readonly format?: Format;
-  /** The receipt marker, `^sg-<ulid>` (ticket 2.3). */
-  readonly marker?: string;
 }
 
 export interface AppendRequest {
@@ -38,6 +37,19 @@ export interface AppendRequest {
   readonly heading?: readonly string[];
   readonly createHeading?: boolean;
   readonly items: readonly AppendItem[];
+  /** The receipt id; each written line then ends with `^sg-<id>-<n>` (Q109). */
+  readonly receiptId?: string;
+}
+
+/** An item not written because it is already there (R-WRT-08, Q83, Q110). */
+export interface SkippedItem {
+  readonly text: string;
+  /** `file`: an open item in the file has the same text; `call`: an earlier item in this call. */
+  readonly reason: "file" | "call";
+  /** For `file`: the heading path above the existing item ([] before any heading)… */
+  readonly heading?: readonly string[];
+  /** …and its 1-based line in the file as it was. */
+  readonly line?: number;
 }
 
 export interface AppendedItem {
@@ -54,10 +66,10 @@ export interface AppendResult {
   /** Paths of the headings Sagwan created, top first. */
   readonly created: readonly (readonly string[])[];
   readonly items: readonly AppendedItem[];
+  readonly skipped: readonly SkippedItem[];
   readonly warnings: readonly string[];
 }
 
-const MARKER = /^\^sg-[0-9a-z]{26}$/;
 const DEFAULT_TOP_LEVEL = 2;
 
 /** How a path is shown in messages and receipts: `Work › CI/CD`. */
@@ -66,11 +78,7 @@ export function showPath(path: readonly string[]): string {
 }
 
 export function appendItems(fileText: string, req: AppendRequest): AppendResult {
-  const items = req.items.map((item) => {
-    if (item.marker !== undefined && !MARKER.test(item.marker))
-      throw new Error(`invalid marker ${item.marker}`);
-    return { ...item, text: checkText("item", item.text) };
-  });
+  const checked = req.items.map((item) => ({ ...item, text: checkText("item", item.text) }));
   const path = req.heading ?? [];
   if (path.length > MAX_PATH_PARTS)
     throw new MarkdownError(
@@ -80,6 +88,7 @@ export function appendItems(fileText: string, req: AppendRequest): AppendResult 
     );
 
   const doc = parseDoc(fileText);
+  const { items, skipped } = skipDuplicates(doc, checked);
   const warnings: string[] = [];
   const { found, parent } = resolve(doc, path, warnings);
 
@@ -97,6 +106,7 @@ export function appendItems(fileText: string, req: AppendRequest): AppendResult 
         { heading: path, missing, outline: o },
       );
     }
+    if (items.length === 0) return unchanged(fileText, [], skipped, warnings);
     ({ after, headingLines, createdPaths } = planHeadings(doc, parent, path.slice(found)));
   } else if (parent) {
     after = lastNonBlank(doc.lines, parent.endLine + 1, parent.ownEnd) ?? parent.endLine;
@@ -106,14 +116,14 @@ export function appendItems(fileText: string, req: AppendRequest): AppendResult 
     defaultFormat = formatAbove(doc, 0, doc.lines.length) ?? "bullet";
   }
 
-  const rendered = items.map((item) => {
+  const resolvedPath = parent ? [...parent.path] : [];
+  if (items.length === 0) return unchanged(fileText, resolvedPath, skipped, warnings);
+
+  const rendered = items.map((item, i) => {
     const format = item.format ?? defaultFormat;
     const prefix = format === "checkbox" ? "- [ ] " : "- ";
-    return {
-      text: item.text,
-      format,
-      line: prefix + item.text + (item.marker ? ` ${item.marker}` : ""),
-    };
+    const marker = req.receiptId === undefined ? "" : ` ${lineMarker(req.receiptId, i + 1)}`;
+    return { text: item.text, format, line: prefix + item.text + marker };
   });
   const lines = insertLines(doc.lines, after, [...headingLines, ...rendered.map((r) => r.line)]);
   const text = joinLines(lines);
@@ -131,14 +141,76 @@ export function appendItems(fileText: string, req: AppendRequest): AppendResult 
     items: appended,
   });
 
-  const resolvedPath = parent ? [...parent.path] : [];
   return {
     text,
     heading: createdPaths.at(-1) ?? resolvedPath,
     created: createdPaths,
     items: appended,
+    skipped,
     warnings,
   };
+}
+
+function unchanged(
+  text: string,
+  heading: readonly string[],
+  skipped: readonly SkippedItem[],
+  warnings: readonly string[],
+): AppendResult {
+  return { text, heading, created: [], items: [], skipped, warnings };
+}
+
+/**
+ * The comparison key of an item (Q83, Q110): NFC, case and spacing ignored, without the
+ * bullet or checkbox and without a trailing block ID (Sagwan's `^sg-…` or any other).
+ * Formatting counts: `**Buy** milk` and `Buy milk` differ.
+ */
+export function itemKey(text: string): string {
+  return text
+    .normalize("NFC")
+    .replace(/^\s*\[[ xX]\]\s+/, "")
+    .replace(/\s\^[A-Za-z0-9-]+\s*$/, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+}
+
+/** Open items already in the file: bullets and unticked checkboxes, at any depth. */
+function openItems(doc: Doc): Map<string, { heading: readonly string[]; line: number }> {
+  const found = new Map<string, { heading: readonly string[]; line: number }>();
+  walk(doc.root, (n) => {
+    if (n.type !== "listItem" || n.checked === true) return;
+    const para = n.children[0];
+    const p = para?.type === "paragraph" ? para.position : undefined;
+    if (!p) return;
+    const key = itemKey(doc.text.slice(p.start.offset, p.end.offset));
+    if (key === "" || found.has(key)) return;
+    const line = p.start.line;
+    const above = doc.headings.filter((h) => h.startLine < line).at(-1);
+    found.set(key, { heading: above ? [...above.path] : [], line });
+  });
+  return found;
+}
+
+function skipDuplicates<T extends { text: string }>(
+  doc: Doc,
+  items: readonly T[],
+): { items: T[]; skipped: SkippedItem[] } {
+  const existing = openItems(doc);
+  const seen = new Set<string>();
+  const kept: T[] = [];
+  const skipped: SkippedItem[] = [];
+  for (const item of items) {
+    const key = itemKey(item.text);
+    const there = existing.get(key);
+    if (there) skipped.push({ text: item.text, reason: "file", ...there });
+    else if (seen.has(key)) skipped.push({ text: item.text, reason: "call" });
+    else {
+      seen.add(key);
+      kept.push(item);
+    }
+  }
+  return { items: kept, skipped };
 }
 
 function normalise(title: string): string {

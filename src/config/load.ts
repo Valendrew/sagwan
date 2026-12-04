@@ -57,7 +57,6 @@ export function parseConfig(text: string, file = "sagwan.yaml"): Loaded {
     );
   }
 
-  const problems: string[] = [];
   const warnings: string[] = [];
   const byId = new Map<string, { destination: Destination; index: number }>();
   parsed.data.destinations.forEach((d, index) => {
@@ -66,18 +65,15 @@ export function parseConfig(text: string, file = "sagwan.yaml"): Loaded {
     const earlier = byId.get(id);
     if (!earlier) {
       byId.set(id, {
-        destination: { id, source: d.source, file: d.file, kinds: d.kinds, line },
+        destination: { id, source: d.source, file: d.file, line },
         index,
       });
       return;
     }
     const at = (i: number, l: number): string => `destinations[${String(i)}] (line ${String(l)})`;
     const both = `${at(earlier.index, earlier.destination.line)} and ${at(index, line)}`;
-    const kinds = earlier.destination.kinds;
-    if (sameSet(kinds, d.kinds)) warnings.push(`${both} list ${id} twice; merged into one`);
-    else problems.push(`${both} list ${id} with different kinds; keep one entry`);
+    warnings.push(`${both} list ${id} twice; merged into one`);
   });
-  if (problems.length > 0) throw new ConfigError(file, problems);
 
   return {
     config: {
@@ -103,10 +99,4 @@ function lineOf(doc: Document, at: readonly Key[], lineCounter: LineCounter): nu
     if (isNode(node) && node.range) return lineCounter.linePos(node.range[0]).line;
   }
   return 1;
-}
-
-function sameSet(a: readonly string[], b: readonly string[]): boolean {
-  const sa = new Set(a);
-  const sb = new Set(b);
-  return sa.size === sb.size && [...sa].every((x) => sb.has(x));
 }
