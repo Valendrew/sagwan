@@ -25,38 +25,8 @@ import { performance } from "node:perf_hooks";
 import { setTimeout as sleep } from "node:timers/promises";
 import { isErrno, openNoFollow, resolveInside } from "../config/paths.js";
 import { KeyedLock } from "./lock.js";
-
-export type WriteErrorCode = "FILE_MISSING" | "FILE_UNREADABLE" | "CONFLICT" | "CROSS_DEVICE";
-
-export class WriteError extends Error {
-  override readonly name = "WriteError";
-  constructor(
-    readonly code: WriteErrorCode,
-    message: string,
-  ) {
-    super(message);
-  }
-}
-
-/** What `transform` returns: the new file text, and anything the caller wants back. */
-export interface Transformed<T> {
-  readonly text: string;
-  readonly result: T;
-}
-
-export interface WriteOutcome<T> {
-  readonly result: T;
-  /** The note as it was when the write was built, and as it is now. */
-  readonly before: string;
-  readonly after: string;
-  /** False when `transform` returned the text unchanged: nothing was written. */
-  readonly changed: boolean;
-  /** 1 unless Sagwan waited for a quiet note (Q119) or rebuilt the write (Q117). */
-  readonly attempts: number;
-  /** Time spent waiting for the lock, and the whole call, in milliseconds (Q96). */
-  readonly lockWaitMs: number;
-  readonly durationMs: number;
-}
+import { applyTransform, decode, missing, WriteError } from "./text.js";
+import type { Transformed, WriteOutcome } from "./types.js";
 
 export interface VaultWriterOptions {
   /** `$SAGWAN_DATA_DIR/tmp`, on the same filesystem as every vault (Q115). */
@@ -72,10 +42,6 @@ export interface VaultWriterOptions {
 const DEFAULT_ATTEMPTS = 3;
 const DEFAULT_QUIET_MS = 2000;
 const TMP_SUFFIX = ".sagwan.tmp";
-const BOM = "\uFEFF";
-
-// fatal: a note that isn't UTF-8 is refused, not mangled. ignoreBOM: a BOM is kept as text.
-const utf8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
 export class VaultWriter {
   readonly #locks = new KeyedLock();
@@ -144,11 +110,7 @@ export class VaultWriter {
     const waitMs = this.#untilQuiet(file, read);
     if (waitMs > 0) return { waitMs };
     const before = decode(read.bytes, rel);
-    // A byte-order mark stays in the file but is hidden from the Markdown layer, whose
-    // parser would otherwise read it as part of the first heading.
-    const bom = before.startsWith(BOM) ? BOM : "";
-    const { text: body, result } = transform(before.slice(bom.length));
-    const after = bom + body;
+    const { after, result } = applyTransform(before, transform);
     if (after === before) return { result, before, after, changed: false };
 
     const temp = path.join(
@@ -222,13 +184,6 @@ export async function prepareTmpDir(tmpDir: string, vaultRoots: readonly string[
   }
 }
 
-function missing(rel: string): WriteError {
-  return new WriteError(
-    "FILE_MISSING",
-    `${rel} is missing; Sagwan never creates a note: create it, or remove it from sagwan.yaml`,
-  );
-}
-
 interface Note {
   readonly bytes: Buffer;
   readonly mode: number;
@@ -260,14 +215,6 @@ async function readNote(file: string, rel: string): Promise<Note> {
     };
   } finally {
     await handle.close();
-  }
-}
-
-function decode(bytes: Buffer, rel: string): string {
-  try {
-    return utf8.decode(bytes);
-  } catch {
-    throw new WriteError("FILE_UNREADABLE", `${rel} is not valid UTF-8; Sagwan leaves it alone`);
   }
 }
 

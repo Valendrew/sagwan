@@ -16,7 +16,8 @@ import { PathError } from "../config/paths.js";
 import { appendItems, MarkdownError } from "../markdown/index.js";
 import { newReceiptId } from "../memory/ids.js";
 import { KeyedLock } from "./lock.js";
-import { prepareTmpDir, VaultWriter, WriteError, type VaultWriterOptions } from "./vault.js";
+import { WriteError } from "./text.js";
+import { prepareTmpDir, VaultWriter, type VaultWriterOptions } from "./vault.js";
 
 let dir: string;
 let vault: string;

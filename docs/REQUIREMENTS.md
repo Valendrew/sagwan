@@ -51,9 +51,9 @@ When a requirement is met, change its box to `[x]` and run `node scripts/build-p
 
 ## GitHub (Q61)
 
-- [ ] **R-GH-01** (R1) Each GitHub source is one local clone used for reading and writing. A write commits locally and pushes to the configured branch; if the push is rejected, Sagwan runs `pull --rebase`, re-applies the change and retries up to 3 times, then fails with `CONFLICT` and leaves the clone clean. *Check:* test against a scratch repo with a commit pushed from elsewhere during a write.
-- [ ] **R-GH-02** (R1) Writes to the same repository run one at a time. *Check:* concurrency test.
-- [ ] **R-GH-03** (R1) Commits use a bot author/trailer naming Sagwan and the receipt id. *Check:* inspect a test commit.
+- [x] **R-GH-01** (R1) Each GitHub source is one local clone used for reading and writing. A write commits locally and pushes to the configured branch; if the push is rejected, Sagwan fetches, resets the clone to the remote branch and rebuilds the change on the fresh text (Q122), up to 3 attempts, then fails with `CONFLICT` and leaves the clone clean. *Check:* test against a scratch repo with a commit pushed from elsewhere during a write.
+- [x] **R-GH-02** (R1) Writes to the same repository run one at a time. *Check:* concurrency test.
+- [x] **R-GH-03** (R1) Commits use a bot author/trailer naming Sagwan and the receipt id. *Check:* inspect a test commit.
 - [ ] **R-GH-04** (R1) The clone is pulled on a timer, so changes made on GitHub become readable and searchable. *Check:* a file changed on GitHub shows up in search within the refresh interval.
 - [ ] **R-GH-05** (R1) The token is a fine-grained PAT limited to the configured repositories. *Check:* documented in setup; startup warns if a write is attempted on an unconfigured repo.
 
