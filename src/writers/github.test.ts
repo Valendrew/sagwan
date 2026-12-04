@@ -80,8 +80,12 @@ function add(text: string, receiptId = newReceiptId()) {
   };
 }
 
-function info(receiptId = newReceiptId()) {
-  return { subject: saveSubject(NOTE, 1, ["Tasks"]), receiptId };
+function info(receiptId = newReceiptId(), client?: string) {
+  return () => ({
+    subject: saveSubject(NOTE, 1, ["Tasks"]),
+    receiptId,
+    ...(client === undefined ? {} : { client }),
+  });
 }
 
 const originNote = async (): Promise<string> =>
@@ -110,7 +114,7 @@ describe("GitHub writer (R-GH-01, R-GH-02, R-GH-03, Q120–Q123)", () => {
   it("commits as Sagwan with the receipt trailer and pushes (R-GH-03)", async () => {
     const w = await ready();
     const id = newReceiptId();
-    const out = await w.update(source, NOTE, add("second", id), info(id));
+    const out = await w.update(source, NOTE, add("second", id), info(id, "claude-code"));
     expect(out.changed).toBe(true);
     expect(out.attempts).toBe(1);
     expect(out.commit).toBe(await originHead());
@@ -119,7 +123,9 @@ describe("GitHub writer (R-GH-01, R-GH-02, R-GH-03, Q120–Q123)", () => {
     const [author, committer, body] = log.split("|");
     expect(author).toBe(`${AUTHOR.name} <${AUTHOR.email}>`);
     expect(committer).toBe(author);
-    expect(body).toBe(`sagwan: save 1 item to ${NOTE} (Tasks)\n\nSagwan-Receipt: ${id}`);
+    expect(body).toBe(
+      `sagwan: save 1 item to ${NOTE} (Tasks)\n\nSagwan-Receipt: ${id}\nSagwan-Client: claude-code`,
+    );
     expect(await status()).toBe("");
   });
 

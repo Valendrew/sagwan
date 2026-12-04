@@ -59,14 +59,14 @@ When a requirement is met, change its box to `[x]` and run `node scripts/build-p
 
 ## Receipts, provenance and undo (Q12, Q17, Q49, Q51, Q55)
 
-- [ ] **R-RCP-01** (R1) Every write returns a receipt: id, what changed, where (file › heading, or commit link), sync state, time. *Check:* snapshot test of receipt text.
-- [ ] **R-RCP-02** (R1) Receipts are appended to an append-only JSONL log that is **not** part of the rebuildable index. *Check:* deleting the index keeps all receipts.
-- [ ] **R-RCP-03** (R1) Each receipt stores the before and after text of the changed region. *Check:* unit test.
+- [x] **R-RCP-01** (R1) Every write returns a receipt: id, what changed, where (file › heading, or commit link), sync state, time. *Check:* snapshot test of receipt text.
+- [x] **R-RCP-02** (R1) Receipts are appended to an append-only JSONL log that is **not** part of the rebuildable index. *Check:* deleting the index keeps all receipts.
+- [x] **R-RCP-03** (R1) Each receipt stores the before and after text of the changed region. *Check:* unit test.
 - [ ] **R-RCP-04** (R1) `undo(receipt_id)` applies the reverse change only if the region is unchanged since; otherwise it refuses and points to Obsidian version history (vault) or the commit (GitHub). The undo itself gets a receipt. *Check:* tests for both cases.
 - [ ] **R-RCP-05** (R1) Vault receipts include sync health: `ok`, `pending` (waited up to 5 s) or `stalled <duration>`. *Check:* test with the sync service stopped.
-- [ ] **R-RCP-06** (R1) Each receipt in the JSONL log records the call's duration and its time waiting for a lock (Q96). *Check:* receipt fields test.
+- [x] **R-RCP-06** (R1) Each receipt in the JSONL log records the call's duration and its time waiting for a lock (Q96). *Check:* receipt fields test.
 - [ ] **R-PRV-01** (R1) Every receipt records provenance facts: the OAuth client id or name, or "bearer token"; the agent's own `agent`/`conversation` fields; token id, time and IP. *Check:* receipt fields test for each auth path.
-- [ ] **R-PRV-02** (R1) Every receipt and index record has `principal` and `space` fields (owner / `personal` for now). *Check:* schema test.
+- [x] **R-PRV-02** (R1) Every receipt and index record has `principal` and `space` fields (owner / `personal` for now). *Check:* schema test.
 - [x] **R-PRV-03** (R1) Each line written by Sagwan ends with the block ID `^sg-<ulid>-<n>`: the receipt id (ULID in lowercase) and the line's position in that write (Q81, Q109, Q111). *Check:* unit test.
 - [ ] **R-PRV-04** (R2) Receipts label provenance with trust levels: *verified* (CIMD client id URL), *claimed* (DCR `client_name`, agent self-report), *observed* (token, time, IP) (Q49). *Check:* receipt label test for each auth path.
 

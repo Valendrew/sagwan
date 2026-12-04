@@ -93,10 +93,12 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 - **Done when:** one clone per configured repo, cloned with `core.symlinks=false`, and paths git records as links (mode `120000`) are refused (Q82); a write commits and pushes with the bot author/trailer; a rejected push leads to fetch, reset and rebuild (Q122) ×3, then `CONFLICT` with the clone left clean; writes per repo run one at a time; tested against the scratch repo with a commit pushed from elsewhere.
 - **Notes:** `GitHubWriter` in `src/writers/github.ts`: `prepare(source)` clones or resets a clone (Q123), `update(source, file, transform, {subject, receiptId})` writes, commits and pushes under the repository's `KeyedLock`, and returns the vault writer's outcome plus `commit`. Errors: `FILE_MISSING`, `FILE_UNREADABLE`, `CONFLICT`, `SOURCE_MISMATCH` (clone of another remote, or a non-empty folder that isn't a clone), `GIT_FAILED` (token scrubbed), and `SYMLINK` for a path git records as a link or one under a linked folder. A push that fails for any reason other than being out of date (auth, network, a protected branch) is not retried. Git runs with `GIT_CONFIG_GLOBAL=/dev/null` and only `PATH`, `HOME` and its own variables, so no other host secret reaches it. Tested with a local bare repository and, on 4 Dec 2026, against `Valendrew/test-repo-for-sagwan-test`: a commit pushed from a second clone during the write made the first push fail; the second attempt landed on top (2 attempts, about 4.6 s), authored `Sagwan <sagwan@noreply.invalid>`, linked to no account, with `Sagwan-Receipt`. After the merge, CI on `main` hit an unhandled `EPIPE`: `runGit` wrote to git's stdin even for commands that never read it, which would also crash the server; fixed in a follow-up PR (stdin only when there is input, write errors handled), with a regression test. R-GH-05 stays open: the PAT is documented in `.env.example`; the README (5.1) and the unconfigured-repository warning (2.9, where tools resolve destinations) finish it.
 
-### 2.6 Receipts and provenance · `todo`
+### 2.6 Receipts and provenance · `done`
 - **Requirements:** R-RCP-01, R-RCP-02, R-RCP-03, R-RCP-06, R-PRV-01, R-PRV-02
 - **Needs:** 2.4
+- **Questions:** Q124, Q125, Q126, Q127
 - **Done when:** every write returns a receipt and appends to the JSONL log with before/after text, provenance facts (bearer token now; OAuth client in step 3), `principal` and `space`.
+- **Notes:** `save()` in `src/memory/save.ts` is the whole call: destination, one receipt id, writer, receipt, log; the tool in 2.9 wraps it. Receipts in `src/receipts/` (`buildSaveReceipt`, `receiptText`, `ReceiptLog` with `append`, `find`, `recent`). A call where every item was a duplicate is logged too (`changed: false`); a refused call gets no receipt. The changed region is found by trimming the lines kept at both ends, each line keeping its own ending, so putting `before` back where `after` is restores the file byte for byte (including a last line that gained its newline). The GitHub writer now builds the commit from the transform's result, so the subject counts the items really written, and adds `Sagwan-Client`. R-PRV-01 stays open until OAuth gives the second auth path (cited again by 3.3, which records the OAuth client); R-RCP-05 (sync) is 2.8.
 
 ### 2.7 Idempotency and undo · `todo`
 - **Requirements:** R-WRT-05, R-RCP-04
@@ -143,7 +145,7 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 - **Done when:** the library is chosen from the [1.2 note](research/mcp-sdk-v2-2026-12.md) (the SDK's own helpers are deprecated, so `oidc-provider` is the candidate; the user confirms the choice); RFC 8414 metadata, authorize with PKCE S256, `iss` in the response, token endpoint (form and JSON bodies, CORS), short-lived access tokens, rotating refresh tokens, separate signing key; CIMD and lenient DCR with loopback redirects on any port; tests for each.
 
 ### 3.3 Login, consent and scopes · `todo`
-- **Requirements:** R-AUTH-06, R-AUTH-07
+- **Requirements:** R-AUTH-06, R-AUTH-07, R-PRV-01
 - **Needs:** 3.2
 - **Done when:** password login; consent page where the user picks `read` or `write`; the chosen scope is stored on the grant; every write tool checks scope first; receipts record the OAuth client; tests for both directions.
 

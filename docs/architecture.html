@@ -268,7 +268,7 @@ Decisions/Host on Hetzner.md
 supersedes [[Use the Pi 3B]]
 sync: ok · 2026-12-03 16:40
 by: claude.ai (OAuth client) · write scope</pre>
-  <p>It is the tool result, and it is appended to a JSONL log that is kept, not rebuilt. It stores the before and after text of the change.</p></div>
+  <p>It is the tool result, and it is appended to a JSONL log that is kept, not rebuilt: one file per month in <code>$SAGWAN_DATA_DIR/receipts/</code> (Q124). It stores the before and after text of the changed lines only, not the whole file (Q125), with who called and from where (Q126).</p></div>
   <div class="card"><h3>Provenance</h3><p>Release 1 records the facts: OAuth client or bearer token, what the agent says about itself, token, time and IP. Release 2 labels them:</p><ul>
     <li><b>Verified:</b> a CIMD client id, which is a URL on the vendor's domain.</li>
     <li><b>Claimed:</b> a DCR <code>client_name</code> or what the agent says about itself. Anyone can claim to be "Claude".</li>
