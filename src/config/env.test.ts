@@ -6,7 +6,7 @@ const config = parseConfig(`sources:
   vault: { type: obsidian }
   scratch: { type: github, owner: o, repo: r, branch: main }
 destinations:
-  - { source: vault, file: Tasks.md, kinds: [task] }
+  - { source: vault, file: Tasks.md }
 `).config;
 
 describe("parseEnv (R-CFG-02)", () => {

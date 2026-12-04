@@ -9,24 +9,24 @@ When a requirement is met, change its box to `[x]` and run `node scripts/build-p
 ## Glossary
 
 - **Source:** a place Sagwan reads and writes: the Obsidian vault folder, or a GitHub repository (a local clone).
-- **Destination:** a `.md` file inside a source that agents may read and write, listed in `sagwan.yaml` with the kinds it accepts (Q79, Q85).
+- **Destination:** a `.md` file inside a source that agents may read and write, listed in `sagwan.yaml` (Q79, Q85, Q114).
 - **Map:** what `read` returns with no path: every file in the destinations, its heading outline and the item format of each section, without item text (Q79).
 - **Receipt:** the record of one write, returned as the tool result and appended to the receipts log.
 - **Principal / space:** who made a write / which collection it belongs to (Q51).
 
 ## Memory model (Q38–Q41, Q54)
 
-- [ ] **R-MEM-01** (R1) The release 1 kinds are the line kinds `task` and `idea`, written by the one `save` tool (Q68, Q92). *Check:* `save` rejects any other kind, and a call without `items`, with a typed error.
-- [x] **R-MEM-02** (R1) Tasks and ideas are written as lines under the heading the agent names, or at the end of the file when it names none, in the `format` it picks: `bullet` (`- text`) or `checkbox` (`- [ ] text`), plus the receipt marker. If `format` is omitted, the line copies the format of the item directly above it, else `bullet` (Q79). *Check:* unit tests on the rendered lines for each format and for the default.
+- [ ] **R-MEM-01** (R1) Release 1 writes **list items only**, with no kind (Q114): `save` takes `items[]` and a call without items fails with a typed error. Kinds return in release 2 (R-MEM-07). *Check:* `save` schema test.
+- [x] **R-MEM-02** (R1) Items are written as lines under the heading the agent names, or at the end of the file when it names none, in the `format` it picks: `bullet` (`- text`) or `checkbox` (`- [ ] text`), plus the receipt marker. If `format` is omitted, the line copies the format of the item directly above it, else `bullet` (Q79). *Check:* unit tests on the rendered lines for each format and for the default.
 - [ ] **R-MEM-03** (R2) Facts and preferences are appended to a dated log note (`- YYYY-MM-DD [kind] text ^receipt-id`). Existing lines are never rewritten by an agent. Postponed until memory management is designed (Q92). *Check:* unit test: two writes give two lines, the first unchanged.
 - [ ] **R-MEM-04** (R2) Decisions and projects are entity notes with frontmatter: `type`, `status` (`active`; `superseded` comes with R-MEM-05), `created`, `valid_from`, `source`. Postponed with folders (Q89). *Check:* frontmatter schema test.
 - [ ] **R-MEM-05** (R2) Superseding marks the old entry (`status: superseded`, `valid_until`, or an inline `~superseded by ^id` marker) with a checksum-guarded edit, and the new entry links to the old one. Moved to release 2 with vector search (Q81). *Check:* test that both entries exist and link both ways.
 - [x] **R-MEM-06** (R1) The server never calls an LLM. *Check:* no LLM SDK in the dependencies.
-- [ ] **R-MEM-07** (R2) The kinds `fact` and `preference` (R-MEM-03) and the note kinds `decision`, `project`, `note` (R-MEM-04) return once memory management and folders are designed (Q89, Q92). *Check:* `save` accepts them.
+- [ ] **R-MEM-07** (R2) Kinds (none in release 1, Q114): the line kinds `task` and `idea`, `fact` and `preference` (R-MEM-03) and the note kinds `decision`, `project`, `note` (R-MEM-04) return once memory management and folders are designed (Q89, Q92). *Check:* `save` accepts them.
 
 ## Sources and configuration
 
-- [x] **R-CFG-01** (R1) `sagwan.yaml` defines sources (any number of Obsidian vaults and GitHub repos with owner, repo, branch; each source's folder is `$SAGWAN_DATA_DIR/sources/<name>`) and destinations (`.md` files inside a source, each with the kinds it accepts). No defaults, headings, aliases or templates (Q79, Q85, Q86, Q97, Q98). The same file listed twice is merged if identical and refused if the kinds differ (Q88). Parsed with `yaml`, validated with `zod` at startup (Q78). *Check:* invalid config fails at startup with the field and its line named.
+- [x] **R-CFG-01** (R1) `sagwan.yaml` defines sources (any number of Obsidian vaults and GitHub repos with owner, repo, branch; each source's folder is `$SAGWAN_DATA_DIR/sources/<name>`) and destinations (`.md` files inside a source). No kinds, defaults, headings, aliases or templates (Q79, Q85, Q86, Q97, Q98, Q114). The same file listed twice is merged with a warning (Q88). Parsed with `yaml`, validated with `zod` at startup (Q78). *Check:* invalid config fails at startup with the field and its line named.
 - [x] **R-CFG-02** (R1) Secrets come only from environment variables / `.env`, never from `sagwan.yaml` and never logged. *Check:* log redaction test.
 - [x] **R-CFG-03** (R1) Heading resolution (Q79, Q102–Q104): a heading path is a list of at most 3 titles (`["Work", "Sagwan"]`) starting at a top-level heading, each a direct child of the previous; a 4th part fails with `HEADING_TOO_DEEP`. Titles match exactly, ignoring case and spacing. If a heading appears twice, the first match is used and the receipt warns. No match fails with `HEADING_NOT_FOUND` and the file's real outline. With `create_heading: true`, every missing part is created like `mkdir -p` (a top-level heading at the end of the file at the level of the last top-level heading, or `##`; a child one level below its parent, at the end of its parent's section), and the receipt lists each created heading. *Check:* unit tests for exact match, duplicate, not found, too deep, one missing level and several missing levels.
 - [ ] **R-CFG-04** (R2) When a destination is added, Sagwan reads the file and proposes a line template matching its existing style (checkbox, bullet, numbering, date prefix, tags); the user confirms or edits it before it is saved (Q27). *Check:* proposals for sample files in each style.
@@ -45,7 +45,7 @@ When a requirement is met, change its box to `[x]` and run `node scripts/build-p
 - [ ] **R-WRT-05** (R1) Idempotency: a repeated request (same MCP request id) returns the earlier receipt instead of writing again; a retry under a new id is caught by the duplicate check (R-WRT-08). *Check:* forced timeout + retry gives one entry.
 - [ ] **R-WRT-06** (R2) Feedback-loop guard: a write whose text substantially repeats text returned to the same client by `search`/`get_context` in the last hour is refused with a typed `ECHO_OF_RECALL` error, unless the agent passes `confirm_new: true`. *Check:* unit test.
 - [ ] **R-WRT-07** (R1) Read-only mode (env flag) hides and refuses every write tool. *Check:* tool list and call test.
-- [ ] **R-WRT-08** (R1) Every `save` of a line kind skips items whose exact text is already in the target file (ignoring case, spacing, the bullet or checkbox and the `^sg-` marker), anywhere in the file, and lists them in the receipt with their heading and line; the other items are written. There is no override flag (Q83). *Check:* unit test with a duplicate under another heading.
+- [x] **R-WRT-08** (R1) Every `save` skips items whose exact text is already in the target file as an open item (bullet or unticked checkbox, any depth; ticked checkboxes don't count), comparing after NFC and ignoring case, spacing, the bullet or checkbox and a trailing block ID; a repeat within the call keeps the first. Skipped items are listed in the receipt with their heading and line; the other items are written. No override flag (Q83, Q110). *Check:* unit tests with a duplicate under another heading, a ticked duplicate and a repeat in one call.
 - [ ] **R-WRT-09** (R1) Sync gating (Q93–Q95): until `ob`'s `sync.log` first says `Fully synced`, every call returns "starting: vault syncing". After that Sagwan never waits on sync: a write to an existing file goes ahead during a sync; a missing target file while a sync runs gives `SYNC_PENDING` with nothing written. Sync state comes from watching `sync.log`, not polling. *Check:* tests with a scripted `sync.log`.
 - [x] **R-WRT-10** (R1) Text check (Q106–Q108): item text and heading titles outside the allowed grammar are refused with `TEXT_INVALID` (field, reason code, span), never rewritten; then the assembled file is parsed before and after with a CommonMark parser and the write is refused unless the new line is exactly one list item of allowed pieces and nothing else changed. *Check:* unit tests per refused construct (line breaks, images, embeds, HTML, hidden-target links, shortcut references, fences, `%%`, `^sg-`, other schemes, Dataview and Tasks markers, leading markers, bidi, length) and per context case (reference defined elsewhere, divider, unclosed fence above).
 
@@ -67,7 +67,7 @@ When a requirement is met, change its box to `[x]` and run `node scripts/build-p
 - [ ] **R-RCP-06** (R1) Each receipt in the JSONL log records the call's duration and its time waiting for a lock (Q96). *Check:* receipt fields test.
 - [ ] **R-PRV-01** (R1) Every receipt records provenance facts: the OAuth client id or name, or "bearer token"; the agent's own `agent`/`conversation` fields; token id, time and IP. *Check:* receipt fields test for each auth path.
 - [ ] **R-PRV-02** (R1) Every receipt and index record has `principal` and `space` fields (owner / `personal` for now). *Check:* schema test.
-- [ ] **R-PRV-03** (R1) Lines written by Sagwan end with the block ID `^sg-<ulid>` (ULID in lowercase), which is also the receipt id; notes carry it in `source:` frontmatter (Q81). *Check:* unit test.
+- [x] **R-PRV-03** (R1) Each line written by Sagwan ends with the block ID `^sg-<ulid>-<n>`: the receipt id (ULID in lowercase) and the line's position in that write (Q81, Q109, Q111). *Check:* unit test.
 - [ ] **R-PRV-04** (R2) Receipts label provenance with trust levels: *verified* (CIMD client id URL), *claimed* (DCR `client_name`, agent self-report), *observed* (token, time, IP) (Q49). *Check:* receipt label test for each auth path.
 
 ## Index and retrieval (Q40, Q45, Q46)
@@ -75,12 +75,12 @@ When a requirement is met, change its box to `[x]` and run `node scripts/build-p
 - [ ] **R-IDX-01** (R1) The index is a SQLite file derived only from source files; deleting it and restarting rebuilds it fully. *Check:* rebuild test gives identical search results.
 - [ ] **R-IDX-02** (R1) A startup scan compares each file's mtime and hash with the index and re-indexes changed, new and deleted files. *Check:* edit a file while stopped, restart, search finds the new text.
 - [ ] **R-IDX-03** (R1) A file watcher re-indexes files changed by anyone (Obsidian Sync, manual edits) within seconds. *Check:* edit a file, search finds it within 5 s.
-- [ ] **R-IDX-04** (R1) Files are chunked by heading; each chunk stores path, heading path, frontmatter fields, source, kind. *Check:* unit test.
+- [ ] **R-IDX-04** (R1) Files are chunked by heading; each chunk stores path, heading path, frontmatter fields, source. *Check:* unit test.
 - [ ] **R-IDX-05** (R1) Keyword search with SQLite FTS5 (BM25). *Check:* unit test.
 - [ ] **R-IDX-06** (R2) Vector search with a local embedding model (ONNX via transformers.js on `onnxruntime-node`) stored in `sqlite-vec`; embeddings are only recomputed for changed chunks. *Check:* changed-chunk test; memory use under the container limit.
 - [ ] **R-IDX-07** (R2) Results from keyword and vector search are merged with Reciprocal Rank Fusion. *Check:* unit test with fixed rankings.
 - [ ] **R-IDX-08** (R2) `[[wikilinks]]` are parsed into an `edges` table; backlinks and one-hop expansion are available. *Check:* unit test.
-- [ ] **R-IDX-09** (R1) Search can be filtered by source, kind, status and date, and works across all sources at once. *Check:* filter tests.
+- [ ] **R-IDX-09** (R1) Search can be filtered by source, status and date, and works across all sources at once. *Check:* filter tests.
 - [ ] **R-IDX-10** (R2) Optional cross-encoder reranker, off by default (Q47).
 - [ ] **R-IDX-11** (R2) Typed relation lines (`- relation_type [[Target]]`) parsed into typed edges.
 
@@ -88,16 +88,16 @@ When a requirement is met, change its box to `[x]` and run `node scripts/build-p
 
 Tool descriptions must describe exactly what the code does (no promises of atomicity or "no partial results" unless true). Release 1 has six tools: `save`, `undo`, `read`, `list_items`, `search`, `receipts` (Q91).
 
-- [ ] **R-TOOL-01** (R1) `save(kind, items[], file, heading?, create_heading?, format?, agent?, conversation?)` is the only write tool. `file` is required and must be a destination that accepts the kind; items go under `heading` (a list of up to 3 titles, Q102–Q104), or at the end of the file without one. Item text follows R-WRT-10. Its description says to fetch the map first (Q79, Q86).
+- [ ] **R-TOOL-01** (R1) `save(items[], file, heading?, create_heading?, format?, agent?, conversation?)` is the only write tool. `file` is required and must be a destination; items go under `heading` (a list of up to 3 titles, Q102–Q104), or at the end of the file without one. Item text follows R-WRT-10. Its description says to fetch the map first (Q79, Q86, Q114).
 - [ ] **R-TOOL-02** (R2) `save` with a note kind creates a new note from `title` and `body` in the right shape (R-MEM-04), in a folder destination (Q89).
 - [ ] **R-TOOL-03** (R2) `edit_section(destination, heading, op, content, expected_checksum?)`: append, prepend or replace a section in a configured destination (replace needs the checksum).
 - [ ] **R-TOOL-04** (R1) `read(path?)`: with a path, the file's content plus checksum, only inside configured destinations (R-WRT-04). With no path, the map (Q79). Its description tells the agent to fetch the map once per conversation and reuse it. *Check:* the map of a sample destination lists files, heading outlines and formats, and no item text.
 - [ ] **R-TOOL-05** (R1) `list_items(file, heading?)`: items under a heading, plus sync health.
-- [ ] **R-TOOL-06** (R1) `search(query, sources?, kinds?, status?, limit?)`: keyword search with snippets, paths and checksums (hybrid in release 2).
+- [ ] **R-TOOL-06** (R1) `search(query, sources?, status?, limit?)`: keyword search with snippets, paths and checksums (hybrid in release 2).
 - [ ] **R-TOOL-07** (R2) `get_context()`: preferences, active decisions and current projects, for the start of a chat. Dropped from release 1 until memory management is designed (Q91).
 - [ ] **R-TOOL-08** (R2) `links(path)` and `backlinks(path)`.
 - [ ] **R-TOOL-09** (R1) `undo(receipt_id)` and `receipts(limit?)` (recent writes).
-- [ ] **R-TOOL-10** (R1) `kind` and `format` are enums. A `file` outside the destinations that accept the kind fails with a typed error listing the allowed files, so a model can't write to an invented target (Q79).
+- [ ] **R-TOOL-10** (R1) `format` is an enum. A `file` outside the destinations fails with a typed error listing the allowed files, so a model can't write to an invented target (Q79, Q114).
 - [ ] **R-TOOL-11** (R1) Write tool descriptions say: call only when the user asks to save; if only suspected, ask first (Q13).
 
 ## MCP transport

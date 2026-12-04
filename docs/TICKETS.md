@@ -72,10 +72,12 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 - **Notes:** from 1.4: Obsidian on the phone saves notes **without a final newline**; appending without adding one glued two lines together.
   Built in `src/markdown/` (`appendItems`, `parseDoc`, `outline`, `checkText`, `checksum`). Headings are read with the CommonMark parser, so setext headings count and `#` lines in code, HTML blocks, lists and quotes don't; frontmatter is masked first. `!` is refused only as `![`, since `[` is already limited to wikilinks. Item markers (`^sg-…`) are accepted but generated in 2.3.
 
-### 2.3 Memory shapes · `todo`
+### 2.3 Memory shapes · `done`
 - **Requirements:** R-MEM-01, R-PRV-03, R-WRT-08
 - **Needs:** 2.2
-- **Done when:** `task` and `idea` lines (Q92) end with `^sg-<ulid>` (Q81); the exact-duplicate check skips items already in the file and reports them (Q83); each with tests.
+- **Questions:** Q81, Q83, Q109, Q110, Q111, Q113, Q114
+- **Done when:** kinds are removed from the config (Q114); each written line ends with `^sg-<ulid>-<n>` from one receipt id per call (Q109, Q111); the duplicate check skips open items already in the file and repeats within the call, and reports them with heading and line (Q83, Q110); each with tests.
+- **Notes:** ids in `src/memory/ids.ts`; markers and the duplicate check in `appendItems` (`receiptId`, `skipped`). If every item is a duplicate, the file is unchanged and no heading is created. R-MEM-01 stays open until the `save` schema exists (2.9). The `ulid` edge cases (secure random, carry, overflow, clock going back) are pinned by tests.
 
 ### 2.4 Vault writer · `todo`
 - **Requirements:** R-WRT-03
@@ -174,7 +176,7 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 ### 4.3 Keyword search tool · `todo`
 - **Requirements:** R-IDX-05, R-IDX-09, R-TOOL-06
 - **Needs:** 4.1, 2.9
-- **Done when:** FTS5 with BM25 ranking; filters by source, kind, status and date; the `search` tool returns snippets, paths and checksums; tested.
+- **Done when:** FTS5 with BM25 ranking; filters by source, status and date; the `search` tool returns snippets, paths and checksums; tested.
 
 ### 4.4 GitHub sources in the index · `todo`
 - **Requirements:** R-GH-04
@@ -250,6 +252,7 @@ Not ordered yet. Planned after release 1 works.
 ### R2.15 Folder destinations and note kinds · `todo`
 - **Requirements:** R-CFG-08, R-MEM-04, R-TOOL-02
 - **Done when:** after a discussion of how folders and subfolders count (Q85), a destination can be a folder, and `decision`, `project` and `note` create new notes in one (Q89).
+- **Notes:** notes carry their receipt id in `source:` frontmatter (moved from R-PRV-03, Q113).
 
 ### R2.16 Memory management · `todo`
 - **Requirements:** R-MEM-03, R-MEM-07, R-TOOL-07

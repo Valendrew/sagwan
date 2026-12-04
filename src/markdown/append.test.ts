@@ -129,13 +129,85 @@ describe("format (R-MEM-02)", () => {
     expect(r.text).toBe(NOTE + "- [ ] a\n- b\n");
   });
 
-  it("adds the receipt marker after the text", () => {
-    const marker = "^sg-01jfz8k3m2q7r5t9v4w6x8y0za";
-    const r = appendItems("", { items: [{ text: "a", marker }] });
-    expect(r.text).toBe(`- a ${marker}\n`);
-    expect(() => appendItems("", { items: [{ text: "a", marker: "^sg-BAD" }] })).toThrow(
-      /invalid marker/,
+  it("ends each line with the receipt id and its position (R-PRV-03, Q109)", () => {
+    const id = "01jfz8k3m2q7r5t9v4w6x8y0za";
+    const r = appendItems("", { receiptId: id, items: items("a", "b") });
+    expect(r.text).toBe(`- a ^sg-${id}-1\n- b ^sg-${id}-2\n`);
+    expect(() => appendItems("", { receiptId: "BAD", items: items("a") })).toThrow(
+      /invalid receipt id/,
     );
+  });
+
+  it("numbers only the lines written, after skipping duplicates", () => {
+    const id = "01jfz8k3m2q7r5t9v4w6x8y0za";
+    const r = appendItems(md("- a"), { receiptId: id, items: items("a", "b") });
+    expect(r.text).toBe(md("- a", `- b ^sg-${id}-1`));
+  });
+});
+
+describe("duplicates (R-WRT-08, Q83, Q110)", () => {
+  const FILE = md(
+    "# Title",
+    "## Work",
+    "- [ ] Buy milk ^sg-01jfz8k3m2q7r5t9v4w6x8y0za-1",
+    "- [x] Pay rent",
+    "## Home",
+    "- Fix   the DOOR ^other-id",
+    "  - nested idea",
+    "1. ordered item",
+  );
+
+  it("skips an open item found under another heading and reports where", () => {
+    const r = appendItems(FILE, { heading: ["Title", "Home"], items: items("buy MILK", "new") });
+    expect(r.skipped).toEqual([
+      { text: "buy MILK", reason: "file", heading: ["Title", "Work"], line: 3 },
+    ]);
+    expect(r.items.map((i) => i.text)).toEqual(["new"]);
+  });
+
+  it("ignores case, spacing, the checkbox and any trailing block ID", () => {
+    const r = appendItems(FILE, { items: items("fix the door", "Nested idea", "Ordered  item") });
+    expect(r.skipped.map((s) => s.line)).toEqual([6, 7, 8]);
+    expect(r.text).toBe(FILE);
+  });
+
+  it("a ticked checkbox doesn't block a new one (Q110)", () => {
+    const r = appendItems(FILE, { heading: ["Title", "Work"], items: items("Pay rent") });
+    expect(r.skipped).toEqual([]);
+    expect(r.items[0]?.text).toBe("Pay rent");
+  });
+
+  it("formatting counts", () => {
+    expect(appendItems(FILE, { items: items("**Buy** milk") }).skipped).toEqual([]);
+  });
+
+  it("compares after Unicode normalisation", () => {
+    const composed = "Caff\u00e9";
+    const decomposed = "Caffe\u0301";
+    expect(appendItems(md(`- ${composed}`), { items: items(decomposed) }).skipped).toHaveLength(1);
+  });
+
+  it("a repeat within one call keeps the first", () => {
+    const r = appendItems("", { items: items("a", "A ", "b") });
+    expect(r.text).toBe(md("- a", "- b"));
+    expect(r.skipped).toEqual([{ text: "A", reason: "call" }]);
+  });
+
+  it("all duplicates: the file is unchanged and no heading is created", () => {
+    const r = appendItems(FILE, {
+      heading: ["Title", "Garden"],
+      createHeading: true,
+      items: items("Buy milk"),
+    });
+    expect(r.text).toBe(FILE);
+    expect(r.created).toEqual([]);
+    expect(r.items).toEqual([]);
+    expect(r.skipped).toHaveLength(1);
+  });
+
+  it("text in a paragraph or a heading is not an item", () => {
+    const r = appendItems(md("## Buy milk", "Buy milk"), { items: items("Buy milk") });
+    expect(r.skipped).toEqual([]);
   });
 });
 

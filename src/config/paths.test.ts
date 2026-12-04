@@ -83,32 +83,24 @@ describe("findDestination (R-TOOL-10)", () => {
   const { config } = parseConfig(`sources:
   vault: { type: obsidian }
 destinations:
-  - { source: vault, file: Sagwan-test/Tasks.md, kinds: [task, idea] }
-  - { source: vault, file: Sagwan-test/Ideas.md, kinds: [idea] }
+  - { source: vault, file: Sagwan-test/Tasks.md }
+  - { source: vault, file: Sagwan-test/Ideas.md }
 `);
 
-  it("finds a configured file that accepts the kind", () => {
-    expect(findDestination(config, "vault:Sagwan-test/Ideas.md", "idea").file).toBe(
-      "Sagwan-test/Ideas.md",
-    );
+  it("finds a configured file", () => {
+    expect(findDestination(config, "vault:Sagwan-test/Ideas.md").file).toBe("Sagwan-test/Ideas.md");
   });
 
   it("refuses an unconfigured file and lists the allowed ones", () => {
     try {
-      findDestination(config, "vault:Private/Diary.md", "task");
+      findDestination(config, "vault:Private/Diary.md");
       expect.unreachable();
     } catch (err) {
       expect(err).toBeInstanceOf(DestinationError);
       expect(err).toMatchObject({
         code: "NOT_A_DESTINATION",
-        allowed: ["vault:Sagwan-test/Tasks.md"],
+        allowed: ["vault:Sagwan-test/Tasks.md", "vault:Sagwan-test/Ideas.md"],
       });
     }
-  });
-
-  it("refuses a file that doesn't accept the kind", () => {
-    expect(() => findDestination(config, "vault:Sagwan-test/Ideas.md", "task")).toThrow(
-      "vault:Sagwan-test/Ideas.md does not accept task. Files that do: vault:Sagwan-test/Tasks.md",
-    );
   });
 });

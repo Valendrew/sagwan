@@ -1,7 +1,7 @@
 # Sagwan configuration (R-CFG-01). Copy to sagwan.yaml and point SAGWAN_CONFIG at it.
 # No secrets here: tokens and paths on this machine live in .env (R-CFG-02, Q84).
 
-# Where Sagwan reads and writes. The vault's folder is SAGWAN_VAULT_DIR in .env.
+# Where Sagwan reads and writes. Each source lives in $SAGWAN_DATA_DIR/sources/<name> (Q98).
 sources:
   vault:
     type: obsidian
@@ -11,13 +11,11 @@ sources:
     repo: sagwan-scratch
     branch: main
 
-# The files agents may write to, and which kinds each accepts (release 1: task, idea).
+# The files agents may write to (release 1 writes list items; no kinds, Q114).
 # Agents get these files from the map (`read` with no path) and name one in every `save`.
 # Sagwan never creates these files: create them first (Q87).
 destinations:
   - source: vault
     file: Sagwan-test/Tasks.md
-    kinds: [task, idea]
   - source: scratch
     file: backlog.md
-    kinds: [task]

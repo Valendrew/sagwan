@@ -13,10 +13,8 @@ const base = `sources:
 destinations:
   - source: vault
     file: Sagwan-test/Tasks.md
-    kinds: [task, idea]
   - source: scratch
     file: backlog.md
-    kinds: [task]
 `;
 
 function problems(text: string): readonly string[] {
@@ -38,15 +36,13 @@ describe("parseConfig (R-CFG-01)", () => {
         id: "vault:Sagwan-test/Tasks.md",
         source: "vault",
         file: "Sagwan-test/Tasks.md",
-        kinds: ["task", "idea"],
         line: 10,
       },
       {
         id: "scratch:backlog.md",
         source: "scratch",
         file: "backlog.md",
-        kinds: ["task"],
-        line: 13,
+        line: 12,
       },
     ]);
   });
@@ -56,13 +52,11 @@ describe("parseConfig (R-CFG-01)", () => {
     expect(() => parseConfig(text)).not.toThrow();
   });
 
-  it("names the field and the line of an unknown kind", () => {
-    const [p] = problems(base.replace("kinds: [task]", "kinds: [todo]"));
-    expect(p).toMatch(/^destinations\[1\]\.kinds\[0\]: .*"task".*"idea".* \(line 15\)$/);
-  });
-
-  it("refuses the release 2 kinds (Q92)", () => {
-    expect(problems(base.replace("kinds: [task]", "kinds: [fact]"))[0]).toMatch(/kinds\[0\]/);
+  it("refuses kinds, which release 1 doesn't have (Q114)", () => {
+    const [p] = problems(
+      base.replace("file: backlog.md\n", "file: backlog.md\n    kinds: [task]\n"),
+    );
+    expect(p).toMatch(/^destinations\[1\]\.kinds: .*kinds.* \(line 14\)$/);
   });
 
   it("names a missing field at its parent's line", () => {
@@ -72,9 +66,9 @@ describe("parseConfig (R-CFG-01)", () => {
 
   it("names an unknown key at its own line", () => {
     const [p] = problems(
-      base.replace("    kinds: [task]\n", "    kinds: [task]\n    heading: Inbox\n"),
+      base.replace("file: backlog.md\n", "file: backlog.md\n    heading: Inbox\n"),
     );
-    expect(p).toMatch(/^destinations\[1\]\.heading: .*heading.* \(line 16\)$/);
+    expect(p).toMatch(/^destinations\[1\]\.heading: .*heading.* \(line 14\)$/);
   });
 
   it("refuses a destination on an undefined source", () => {
@@ -111,7 +105,7 @@ describe("parseConfig (R-CFG-01)", () => {
   });
 
   it("reports a YAML syntax error with its line", () => {
-    const [p] = problems(base.replace("kinds: [task]", "kinds: [task"));
+    const [p] = problems(base.replace("file: backlog.md", "file: [backlog.md"));
     expect(p).toMatch(/\(line \d+\)$/);
   });
 
@@ -120,18 +114,11 @@ describe("parseConfig (R-CFG-01)", () => {
   });
 
   it("merges an identical duplicate with a warning (Q88)", () => {
-    const text = base + "  - source: scratch\n    file: backlog.md\n    kinds: [task]\n";
+    const text = base + "  - source: scratch\n    file: backlog.md\n";
     const { config, warnings } = parseConfig(text);
     expect(config.destinations).toHaveLength(2);
     expect(warnings).toEqual([
-      "destinations[1] (line 13) and destinations[2] (line 16) list scratch:backlog.md twice; merged into one",
-    ]);
-  });
-
-  it("refuses a duplicate with different kinds (Q88)", () => {
-    const text = base + "  - source: scratch\n    file: backlog.md\n    kinds: [idea]\n";
-    expect(problems(text)).toEqual([
-      "destinations[1] (line 13) and destinations[2] (line 16) list scratch:backlog.md with different kinds; keep one entry",
+      "destinations[1] (line 12) and destinations[2] (line 14) list scratch:backlog.md twice; merged into one",
     ]);
   });
 });
