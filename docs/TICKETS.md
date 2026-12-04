@@ -15,11 +15,11 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 
 ## Release 1 in brief
 
-- **What it is:** one MCP server, self-hosted in Docker on this PC for now (moved later to an always-on machine with only configuration changes), reached through Tailscale Funnel. Claude (web, desktop, mobile), Claude Code and Codex save tasks, ideas and memories into your Obsidian vault and GitHub repositories with one `save` tool, and recall them with keyword search.
+- **What it is:** one MCP server, self-hosted in Docker on this PC for now (moved later to an always-on machine with only configuration changes), reached through Tailscale Funnel. Claude (web, desktop, mobile), Claude Code and Codex save tasks and ideas into your Obsidian vault and GitHub repositories with one `save` tool, and recall them with keyword search.
 - **Every write** comes back with a receipt (what, where, sync state, who) and can be undone if nobody changed the text since.
 - **Files are the truth:** Markdown in the vault (kept in sync by Obsidian Headless Sync, selected folders only) and in GitHub clones. The SQLite index is rebuilt from them.
 - **Auth:** a bearer token for the CLIs; OAuth through a maintained library for claude.ai, with a login and a read/write consent page.
-- **Not in release 1:** vector search, the link graph, the echo guard, trust labels, the `edit_section` tool, the Gemini relay, the `init` wizard, the home profile, going public. They are in release 2 below.
+- **Not in release 1:** facts, preferences and note kinds, `get_context`, folder destinations (Q89, Q91, Q92, Q85), vector search, the link graph, the echo guard, trust labels, the `edit_section` tool, the Gemini relay, the `init` wizard, the home profile, going public. They are in release 2 below.
 
 ## Release 1 · Step 1 · Foundations
 
@@ -54,14 +54,15 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 
 ## Release 1 · Step 2 · Write path
 
-**Goal:** Claude Code and Codex save tasks and memories to the vault and to GitHub, with receipts and undo, running in Docker on this PC.
+**Goal:** Claude Code and Codex save tasks and ideas to the vault and to GitHub, with receipts and undo, running in Docker on this PC.
 
 **Demo:** from Claude Code and from Codex, save a task to the test vault and one to the scratch repo, read the receipts, then undo one.
 
-### 2.1 Configuration · `todo`
-- **Requirements:** R-CFG-01, R-CFG-02, R-WRT-04
+### 2.1 Configuration · `done`
+- **Requirements:** R-CFG-01, R-CFG-02, R-CFG-07, R-WRT-04
 - **Needs:** 1.1
-- **Done when:** `sagwan.yaml` (sources, destinations with their kinds, a default file per kind) and env load and validate with `yaml` + `zod`, and errors name the field and its line (Q78); secrets are redacted from logs; the path guard rejects anything outside configured destinations: `../`, absolute paths, a symlink in any path component, opened with `O_NOFOLLOW` (Q82).
+- **Done when:** `sagwan.yaml` (sources; destinations as `.md` files with their kinds) and env load and validate with `yaml` + `zod`, errors naming the field and its line (Q78, Q84, Q85); duplicate entries merged or refused (Q88); secrets are redacted from logs; the path guard rejects anything outside configured destinations: `../`, absolute paths, a symlink in any path component, opened with `O_NOFOLLOW` (Q82); missing files are logged and put Sagwan in the blocked state, re-checked when the config or the vault changes (Q87).
+- **Notes:** tools name a file as `<source>:<file>` (`vault:Sagwan-test/Tasks.md`). Only one obsidian source is allowed (one `SAGWAN_VAULT_DIR`). The missing-file check skips GitHub sources until 2.5 creates the clones, and counts sync as settled until 2.8 reads `sync.log`. R-WRT-04 stays open: its git half (`core.symlinks=false`, refusing mode `120000`) is built in 2.5. `fs.watch` with `recursive: true` watches the vault for the blocked state; a very large vault may need a narrower watch later.
 
 ### 2.2 Markdown heading operations · `todo`
 - **Requirements:** R-WRT-01, R-WRT-02, R-CFG-03, R-MEM-02
@@ -70,9 +71,9 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 - **Notes:** from 1.4: Obsidian on the phone saves notes **without a final newline**; appending without adding one glued two lines together.
 
 ### 2.3 Memory shapes · `todo`
-- **Requirements:** R-MEM-01, R-MEM-03, R-MEM-04, R-PRV-03, R-WRT-08
+- **Requirements:** R-MEM-01, R-PRV-03, R-WRT-08
 - **Needs:** 2.2
-- **Done when:** line kinds (`task`, `idea`, `fact`, `preference`), log-note entries and entity notes with frontmatter work as specified; lines end with `^sg-<ulid>` (Q81); the exact-duplicate check skips items already in the file and reports them (Q83); each with tests.
+- **Done when:** `task` and `idea` lines (Q92) end with `^sg-<ulid>` (Q81); the exact-duplicate check skips items already in the file and reports them (Q83); each with tests.
 
 ### 2.4 Vault writer · `todo`
 - **Requirements:** R-WRT-03
@@ -85,7 +86,7 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 - **Done when:** one clone per configured repo, cloned with `core.symlinks=false`, and paths git records as links (mode `120000`) are refused (Q82); a write commits and pushes with the bot author/trailer; a rejected push leads to `pull --rebase`, re-apply and retry ×3, then `CONFLICT` with the clone left clean; writes per repo run one at a time; tested against the scratch repo with a commit pushed from elsewhere.
 
 ### 2.6 Receipts and provenance · `todo`
-- **Requirements:** R-RCP-01, R-RCP-02, R-RCP-03, R-PRV-01, R-PRV-02
+- **Requirements:** R-RCP-01, R-RCP-02, R-RCP-03, R-RCP-06, R-PRV-01, R-PRV-02
 - **Needs:** 2.4
 - **Done when:** every write returns a receipt and appends to the JSONL log with before/after text, provenance facts (bearer token now; OAuth client in step 3), `principal` and `space`.
 
@@ -95,13 +96,13 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 - **Done when:** a retry after a forced timeout writes once; undo reverses an unchanged region and refuses a changed one, for the vault and for GitHub.
 
 ### 2.8 Sync health in receipts · `todo`
-- **Requirements:** R-RCP-05
+- **Requirements:** R-RCP-05, R-WRT-09
 - **Needs:** 1.4, 2.6
-- **Done when:** receipts show `ok`, `pending` or `stalled <duration>`; tested with the sync service stopped.
+- **Done when:** a watcher on `sync.log` gives the sync state without polling; calls answer "starting" until the first `Fully synced`; a missing target during a sync gives `SYNC_PENDING` (Q93–Q95); receipts show `ok`, `pending` or `stalled <duration>`; tested with the sync service stopped.
 - **Notes:** from 1.4: read sync state from `sync.log` and `state.db` (`pending_files`) in the `ob` config folder. After a write syncs, check the written line is still in the file (a `merge` can add a blank line; a same-line edit could mix text) and say so in the receipt (Q77).
 
 ### 2.9 MCP server and tools · `todo`
-- **Requirements:** R-MCP-01, R-MCP-02, R-AUTH-01, R-TOOL-01, R-TOOL-02, R-TOOL-04, R-TOOL-05, R-TOOL-09, R-TOOL-10, R-TOOL-11, R-WRT-07
+- **Requirements:** R-MCP-01, R-MCP-02, R-AUTH-01, R-TOOL-01, R-TOOL-04, R-TOOL-05, R-TOOL-09, R-TOOL-10, R-TOOL-11, R-WRT-07
 - **Needs:** 1.2, 2.3, 2.7
 - **Done when:** `save`, `read`, `list_items`, `undo` and `receipts` work over `/mcp` with the bearer token; `read` with no path returns the map, and its description tells the agent to fetch it once per conversation; `HEADING_NOT_FOUND` and a wrong `file` return what the agent needs to retry without another call (Q79); tool descriptions match the code; read-only mode hides write tools; MCP Inspector lists and calls them.
 
@@ -153,9 +154,9 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 
 ## Release 1 · Step 4 · Recall
 
-**Goal:** every client can find what was saved, across the vault and GitHub, with keyword search and a start-of-chat context.
+**Goal:** every client can find what was saved, across the vault and GitHub, with keyword search.
 
-**Demo:** in a new chat, ask "what did I decide about hosting?" and the agent answers from Sagwan, citing the note.
+**Demo:** in a new chat, ask "what tasks are open for the résumé repo?" and the agent answers from Sagwan, citing the file.
 
 ### 4.1 Index, chunker and rebuild · `todo`
 - **Requirements:** R-IDX-01, R-IDX-02, R-IDX-04
@@ -177,11 +178,6 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 - **Needs:** 4.1, 2.5
 - **Done when:** the clones from 2.5 are pulled on a timer and indexed like the vault; a change made on GitHub is searchable within the refresh interval.
 
-### 4.5 `get_context` · `todo`
-- **Requirements:** R-TOOL-07
-- **Needs:** 4.3
-- **Done when:** `get_context` returns preferences, active decisions and current projects, and its description tells agents when to call it.
-
 ## Release 1 · Step 5 · Real data and docs
 
 **Goal:** Sagwan runs on your real vault and résumé repo, and can be set up again from the README alone.
@@ -190,7 +186,7 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 
 ### 5.1 README and setup docs · `todo`
 - **Requirements:** R-DOC-01, R-DOC-03
-- **Needs:** 3.4, 4.5
+- **Needs:** 3.4, 4.3, 4.4
 - **Done when:** a fresh setup succeeds following only the README; every claim matches the code.
 
 ### 5.2 👤 Real vault and recovery test · `todo`
@@ -247,3 +243,11 @@ Not ordered yet. Planned after release 1 works.
 ### R2.14 Superseding · `todo`
 - **Requirements:** R-MEM-05
 - **Done when:** with vector search (R2.1), `save` can mark an older entry superseded and link both ways, and related entries are suggested so the agent can decide (Q81).
+
+### R2.15 Folder destinations and note kinds · `todo`
+- **Requirements:** R-CFG-08, R-MEM-04, R-TOOL-02
+- **Done when:** after a discussion of how folders and subfolders count (Q85), a destination can be a folder, and `decision`, `project` and `note` create new notes in one (Q89).
+
+### R2.16 Memory management · `todo`
+- **Requirements:** R-MEM-03, R-MEM-07, R-TOOL-07
+- **Done when:** memory management is designed first (Q91, Q92); then `fact` and `preference` and a start-of-chat context come back in the shape it decides.

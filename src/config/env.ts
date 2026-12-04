@@ -1,0 +1,71 @@
+// Environment variables (R-CFG-02, R-CFG-05). Secrets live only here, never in sagwan.yaml,
+// and error messages name a variable but never print its value.
+import { z } from "zod";
+import type { Config } from "./schema.js";
+
+/**
+ * Every variable whose value must never reach a log, including ones read by other
+ * programs (`ob`) or by later tickets. The redactor removes their values wherever they appear.
+ */
+export const SECRET_ENV_NAMES = [
+  "SAGWAN_GITHUB_TOKEN",
+  "SAGWAN_BEARER_TOKEN",
+  "SAGWAN_LOGIN_PASSWORD_HASH",
+  "SAGWAN_SIGNING_KEY",
+  "OBSIDIAN_AUTH_TOKEN",
+  "OBSIDIAN_VAULT_PASSWORD",
+] as const;
+
+// `NAME=` in .env means "not set".
+const optional = z.preprocess((v) => (v === "" ? undefined : v), z.string().min(1).optional());
+
+const envSchema = z.object({
+  SAGWAN_PORT: z.preprocess(
+    (v) => (v === "" || v === undefined ? undefined : Number(v)),
+    z.number().int().min(1).max(65535).default(3000),
+  ),
+  SAGWAN_DATA_DIR: z.string().min(1).default("/data/sagwan"),
+  SAGWAN_CONFIG: z.string().min(1).default("/config/sagwan.yaml"),
+  SAGWAN_READ_ONLY: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((v) => v === "true"),
+  SAGWAN_VAULT_DIR: optional,
+  SAGWAN_GITHUB_TOKEN: optional,
+  // Required once the MCP server exists (ticket 2.9).
+  SAGWAN_BEARER_TOKEN: optional,
+});
+
+export type Env = z.infer<typeof envSchema>;
+
+export class EnvError extends Error {
+  override readonly name = "EnvError";
+  constructor(readonly problems: readonly string[]) {
+    super(`environment is invalid:\n${problems.map((p) => `  - ${p}`).join("\n")}`);
+  }
+}
+
+export function parseEnv(source: Readonly<Record<string, string | undefined>>): Env {
+  const parsed = envSchema.safeParse(source);
+  if (!parsed.success) {
+    // zod's messages describe the expected type, not the received value, so nothing leaks.
+    throw new EnvError(parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`));
+  }
+  return parsed.data;
+}
+
+/** Variables that become required because of what sagwan.yaml configures. */
+export function checkEnvForConfig(env: Env, config: Config): void {
+  const problems: string[] = [];
+  const types = new Set(Object.values(config.sources).map((s) => s.type));
+  if (types.has("obsidian") && !env.SAGWAN_VAULT_DIR)
+    problems.push("SAGWAN_VAULT_DIR: required because sagwan.yaml has an obsidian source");
+  if (types.has("github") && !env.SAGWAN_GITHUB_TOKEN)
+    problems.push("SAGWAN_GITHUB_TOKEN: required because sagwan.yaml has a github source");
+  if (problems.length > 0) throw new EnvError(problems);
+}
+
+/** The values of every secret variable that is set, for the redactor. */
+export function secretValues(source: Readonly<Record<string, string | undefined>>): string[] {
+  return SECRET_ENV_NAMES.map((n) => source[n]).filter((v): v is string => !!v);
+}
