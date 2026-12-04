@@ -252,7 +252,7 @@ Why: …</pre>
 <div class="tablewrap"><table>
   <tr><th>Situation</th><th>Handling</th></tr>
   <tr><td>Two writes to the same file at once</td><td>A per-file lock runs them one after another; vault writes are atomic (temp file, then rename). Writes to one GitHub repo also run one at a time.</td></tr>
-  <tr><td>Someone pushed to the GitHub repo meanwhile</td><td>The push is rejected: <code>pull --rebase</code>, apply again, retry up to 3 times, then fail with <code>CONFLICT</code> and leave the clone clean.</td></tr>
+  <tr><td>Someone pushed to the GitHub repo meanwhile</td><td>The push is rejected: fetch, reset the clone to the remote branch and apply again on the fresh text (Q122), up to 3 attempts, then fail with <code>CONFLICT</code> and leave the clone clean.</td></tr>
   <tr><td>Replacing text someone changed meanwhile (superseding; <code>edit_section</code> in release 2)</td><td>The checksum doesn't match: fail with <code>CHECKSUM_MISMATCH</code>; read again and retry.</td></tr>
   <tr><td>The client timed out and retries a write that succeeded</td><td>The same request id returns the earlier receipt; an identical unchecked line in the last 10 minutes is skipped.</td></tr>
   <tr><td>An agent tries to save what it just recalled (release 2)</td><td>Refused with <code>ECHO_OF_RECALL</code> unless it confirms the entry is new. This is the guard against mem0's feedback loop.</td></tr>
@@ -381,7 +381,7 @@ by: claude.ai (OAuth client) · write scope</pre>
   <li><a href="https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp">Claude custom connectors</a> · <a href="https://code.claude.com/docs/en/mcp">Claude Code MCP</a> · <a href="https://developers.openai.com/codex/mcp">Codex MCP</a></li>
   <li><a href="https://developers.openai.com/api/docs/guides/developer-mode">ChatGPT developer mode</a> · <a href="https://developers.openai.com/api/docs/mcp">MCP servers for ChatGPT</a></li>
   <li><a href="https://support.google.com/gemini/answer/17209137">Gemini custom MCP (US only)</a> · <a href="https://support.google.com/gemini/answer/18560919">Gemini skills</a> · <a href="https://developers.google.com/workspace/tasks/reference/rest/v1/tasks/list">Google Tasks tasks.list</a> · <a href="https://support.google.com/cloud/answer/13464323">OAuth Personal mode</a></li>
-  <li><a href="https://obsidian.md/help/sync/headless">Obsidian Headless Sync</a> · <a href="https://git-scm.com/docs/git-pull#Documentation/git-pull.txt---rebasefalsetruemergesinteractive">git pull --rebase</a></li>
+  <li><a href="https://obsidian.md/help/sync/headless">Obsidian Headless Sync</a> · <a href="https://git-scm.com/docs/git-reset">git reset</a></li>
   <li><a href="https://github.com/mem0ai/mem0/issues/4573">mem0 #4573 (feedback-loop junk)</a> · <a href="https://github.com/anthropics/claude-ai-mcp/issues/410">Cloudflare Access with claude.ai (#410)</a></li>
 </ul>
 
