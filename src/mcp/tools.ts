@@ -164,7 +164,7 @@ export function buildServer(deps: ToolDeps, caller: Caller): McpServer {
     {
       title: "Recent saves and undos",
       description:
-        "Lists recent saves and undos, newest first. For each saved item it says whether its line is `there` (exactly as saved), `changed` (edited, ticked, moved under another item or copied) or `missing` from the file now. It can't tell why: the user may have edited the file, or a sync merge may have lost the line. Changes nothing.",
+        "Lists recent saves and undos by every agent, newest first, each with the name its agent gave (else its app's), which is not verified. For each saved item it says whether its line is `there` (exactly as saved), `changed` (edited, ticked, moved under another item or copied) or `missing` from the file now. It can't tell why: the user may have edited the file, or a sync merge may have lost the line. Changes nothing.",
       inputSchema: z.object({
         limit: z.int().min(1).max(50).default(10).describe("How many, at most 50."),
       }),

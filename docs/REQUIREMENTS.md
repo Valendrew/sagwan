@@ -96,7 +96,7 @@ Tool descriptions must describe exactly what the code does (no promises of atomi
 - [ ] **R-TOOL-06** (R1) `search(query, sources?, status?, limit?)`: keyword search with snippets, paths and checksums (hybrid in release 2).
 - [ ] **R-TOOL-07** (R2) `get_context()`: preferences, active decisions and current projects, for the start of a chat. Dropped from release 1 until memory management is designed (Q91).
 - [ ] **R-TOOL-08** (R2) `links(path)` and `backlinks(path)`.
-- [x] **R-TOOL-09** (R1) `undo(receipt_id)` and `receipts(limit?)`: recent writes, with the current sync health and, for each saved line, whether it is there, changed or missing (Q135).
+- [x] **R-TOOL-09** (R1) `undo(receipt_id)` and `receipts(limit?)`: recent writes by every agent, with the agent's name (Q149), the current sync health and, for each saved line, whether it is there, changed or missing (Q135).
 - [x] **R-TOOL-10** (R1) `format` is an enum. A `file` outside the destinations fails with a typed error listing the allowed files, so a model can't write to an invented target (Q79, Q114).
 - [x] **R-TOOL-11** (R1) Write tool descriptions say: call only when the user asks to save; if only suspected, ask first (Q13).
 
@@ -107,7 +107,7 @@ Tool descriptions must describe exactly what the code does (no promises of atomi
 
 ## Auth (Q43, Q48, Q50)
 
-- [ ] **R-AUTH-01** (R1) A static bearer token (from env, compared in constant time) works for CLI clients and carries `write` scope. *Check:* Claude Code and Codex connect.
+- [x] **R-AUTH-01** (R1) A static bearer token (from env, compared in constant time) works for CLI clients and carries `write` scope. *Check:* Claude Code and Codex connect.
 - [ ] **R-AUTH-02** (R1) Protected Resource Metadata (RFC 9728) and a 401 with `WWW-Authenticate` pointing to it; tokens are checked for audience (RFC 8707). *Check:* MCP Inspector auth flow.
 - [ ] **R-AUTH-03** (R1) Embedded authorization server **built on a maintained library** (Q43): RFC 8414 metadata, PKCE S256 required, `iss` in the authorization response (RFC 9207), short-lived access tokens, rotating refresh tokens, signing key separate from the login password. *Check:* auth flow tests.
 - [ ] **R-AUTH-04** (R1) Client registration via CIMD (preferred) and DCR (fallback). DCR is lenient: missing fields get defaults, loopback redirect URIs on any port are allowed. *Check:* registration tests from the client matrix.
@@ -135,7 +135,7 @@ Tool descriptions must describe exactly what the code does (no promises of atomi
 - [ ] **R-DEP-04** (R1) `/healthz` reports app, index and sync state, including starting and blocked with the reason (Q93); without the token, only the state (Q143). *Check:* curl.
 - [ ] **R-DEP-05** (R1) Data volume layout (Q98): `sources/<name>` (vaults and clones), `obsidian-headless/` (`ob` state, including encryption keys: secret), index, receipts log, auth state. Only the index is disposable. *Check:* documented; rebuild test.
 - [x] **R-DEP-06** (R1) Headless Sync conflict strategy chosen by test (`merge` vs `conflict`) and set in config. *Check:* phone edit during a write loses neither change.
-- [ ] **R-DEP-07** (R1) Sagwan writes only inside the configured destinations of the synced vault, even though Headless Sync downloads the whole vault (Q76). *Check:* after a write, `ob` uploads changes only to files under a configured destination.
+- [x] **R-DEP-07** (R1) Sagwan writes only inside the configured destinations of the synced vault, even though Headless Sync downloads the whole vault (Q76). *Check:* after a write, `ob` uploads changes only to files under a configured destination.
 - [ ] **R-DEP-08** (R2) Compose profiles for other hosts: `caddy` for HTTPS on a VPS with a domain, `cloudflared` for a home server. The image also builds for arm64 (Q144). *Check:* each profile tested on its host.
 - [ ] **R-DEP-09** (R1) Public HTTPS on this PC through Tailscale Funnel (`https://<pc>.<tailnet>.ts.net`), run as a background service, documented in the README (Q25). *Check:* MCP Inspector reaches `/mcp` at the Funnel URL from outside the PC.
 

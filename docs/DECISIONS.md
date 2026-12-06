@@ -103,6 +103,7 @@ Status: ✅ decided · ↪ superseded (see the newer item) · ❓ open
 | Q136 | **GitHub reads refresh the clone if it is more than 30 seconds old.** If GitHub can't be reached, they return the local copy with a warning, also after a restart. Writes still need GitHub. | ✅ |
 | Q137 | **Agents see only what they need of a receipt**: its id, time, where, what was saved, skipped or removed, the commit link, delivery and warnings. The caller's IP address, the token's id and the text before and after stay in the log on this PC. | ✅ |
 | Q138 | `list_items` returns **every item, ticked or not**, with no filter flags for now, for simplicity and testing. | ✅ |
+| Q149 | `receipts` stays **one list shared by every agent**, so one agent can undo what another saved, and each line names **the agent** that did it (what it calls itself, else its app's name): a label, not proof. | ✅ |
 | Q139 | **No web framework**: one endpoint on Node's built-in HTTP server. Sagwan refuses to start without a bearer token of at least 32 characters, and listens only on this PC by default (`SAGWAN_HOST`). | ✅ |
 | Q89 | **Note kinds** (`decision`, `project`, `note`) are **postponed**: they need folders, file naming and frontmatter, and the first demo doesn't use them. | ✅ |
 | Q91 | **`get_context` is dropped from release 1.** It would make Sagwan a second memory next to each agent's own, before memory management is designed. Release 1 has six tools: `save`, `undo`, `read`, `list_items`, `search`, `receipts`. | ✅ |
@@ -189,6 +190,9 @@ Status: ✅ decided · ↪ superseded (see the newer item) · ❓ open
 | Q143 | **`/healthz` without the token says only** `ready`, `starting` or `blocked`; with it, also the reasons (they name files) and each vault's sync. 200 when ready, else 503, so `docker compose ps` shows a problem. | ✅ |
 | Q144 | **amd64 only for now**; arm64 (a Pi 5 or Hetzner CAX11, Q42) is tested when such a machine is chosen (R2.8). The image is built where it runs and **never published**: `ob`'s licence is closed. | ✅ |
 | Q145 | Files for the step 2 test: `Sagwan-test/Sagwan note test.md` in the vault and `backlog.md` in the scratch repository. Agents may create files there with `gh` or a clone; **Sagwan itself still never creates a file** (Q87). | ✅ |
+| Q146 | For the step 2 demo, Codex is the one **inside the ChatGPT desktop app** on this PC; no separate CLI is installed. | ✅ |
+| Q147 | CLI clients keep the bearer token in their **own user settings** (`~/.claude.json`, `~/.codex/config.toml`, both readable only by the user), so Sagwan works in every project. | ✅ |
+| Q148 | Live tests may write to the real vault's `Sagwan-test/Sagwan note test.md` and to the scratch repository's `backlog.md`, and undo every test line afterwards. | ✅ |
 
 ## Process
 
@@ -207,4 +211,4 @@ Status: ✅ decided · ↪ superseded (see the newer item) · ❓ open
 
 ## Open
 
-None. New questions get the next free number (Q146).
+None. New questions get the next free number (Q150).

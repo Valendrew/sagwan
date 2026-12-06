@@ -295,12 +295,13 @@ export class GitHubWriter {
       `HEAD:refs/heads/${source.branch}`,
     ]);
     if (push.code !== 0) {
-      // Porcelain marks an out-of-date push `[rejected]`; anything else (auth, network,
-      // a protected branch's `[remote rejected]`) is not fixed by trying again.
-      if (push.stdout.includes("\t[rejected]")) return undefined;
-      const failed = this.#failed("push", push);
+      // Anything else (auth, network, a protected branch) is not fixed by trying again.
+      if (isOutOfDate(push.stdout)) return undefined;
+      // The remote's reason is in the porcelain output, not in stderr.
+      const reason = /^!\t.*$/m.exec(push.stdout)?.[0] ?? "";
+      const failed = this.#failed("push", { ...push, stderr: `${push.stderr}${reason}` });
       // `!` is the remote's own "no". Without one, the push may have landed (Q128).
-      if (/^!\t/m.test(push.stdout)) throw failed;
+      if (reason !== "") throw failed;
       throw new WriteError(
         "PUSH_UNCERTAIN",
         `${failed.message}; the change (receipt ${info.receiptId}) may or may not have reached GitHub. If it did, it can't be undone through Sagwan. Saving the same items again is safe: those already there are skipped`,
@@ -363,6 +364,17 @@ export class GitHubWriter {
     if (this.#token) detail = detail.split(this.#token).join("[REDACTED]");
     return new WriteError("GIT_FAILED", `git ${what} failed: ${detail}`);
   }
+}
+
+/**
+ * True if `git push --porcelain` failed only because the branch had moved. Usually git sees that
+ * itself (`[rejected]`). When two pushes arrive together, both pass that check and GitHub refuses
+ * the slower one: `[remote rejected] (cannot lock ref '…': is at <new> but expected <old>)`.
+ */
+export function isOutOfDate(stdout: string): boolean {
+  return /^!\t[^\t]*\t(\[rejected\]|\[remote rejected\] \(cannot lock ref .* is at [0-9a-f]+ but expected [0-9a-f]+\))/m.test(
+    stdout,
+  );
 }
 
 interface GitResult {
