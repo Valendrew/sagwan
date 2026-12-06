@@ -107,7 +107,7 @@ Tool descriptions must describe exactly what the code does (no promises of atomi
 
 ## Auth (Q43, Q48, Q50)
 
-- [ ] **R-AUTH-01** (R1) A static bearer token (from env, compared in constant time) works for CLI clients and carries `write` scope. *Check:* Claude Code and Codex connect.
+- [x] **R-AUTH-01** (R1) A static bearer token (from env, compared in constant time) works for CLI clients and carries `write` scope. *Check:* Claude Code and Codex connect.
 - [ ] **R-AUTH-02** (R1) Protected Resource Metadata (RFC 9728) and a 401 with `WWW-Authenticate` pointing to it; tokens are checked for audience (RFC 8707). *Check:* MCP Inspector auth flow.
 - [ ] **R-AUTH-03** (R1) Embedded authorization server **built on a maintained library** (Q43): RFC 8414 metadata, PKCE S256 required, `iss` in the authorization response (RFC 9207), short-lived access tokens, rotating refresh tokens, signing key separate from the login password. *Check:* auth flow tests.
 - [ ] **R-AUTH-04** (R1) Client registration via CIMD (preferred) and DCR (fallback). DCR is lenient: missing fields get defaults, loopback redirect URIs on any port are allowed. *Check:* registration tests from the client matrix.

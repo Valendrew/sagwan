@@ -189,6 +189,9 @@ Status: ✅ decided · ↪ superseded (see the newer item) · ❓ open
 | Q143 | **`/healthz` without the token says only** `ready`, `starting` or `blocked`; with it, also the reasons (they name files) and each vault's sync. 200 when ready, else 503, so `docker compose ps` shows a problem. | ✅ |
 | Q144 | **amd64 only for now**; arm64 (a Pi 5 or Hetzner CAX11, Q42) is tested when such a machine is chosen (R2.8). The image is built where it runs and **never published**: `ob`'s licence is closed. | ✅ |
 | Q145 | Files for the step 2 test: `Sagwan-test/Sagwan note test.md` in the vault and `backlog.md` in the scratch repository. Agents may create files there with `gh` or a clone; **Sagwan itself still never creates a file** (Q87). | ✅ |
+| Q146 | For the step 2 demo, Codex is the one **inside the ChatGPT desktop app** on this PC; no separate CLI is installed. | ✅ |
+| Q147 | CLI clients keep the bearer token in their **own user settings** (`~/.claude.json`, `~/.codex/config.toml`, both readable only by the user), so Sagwan works in every project. | ✅ |
+| Q148 | Live tests may write to the real vault's `Sagwan-test/Sagwan note test.md` and to the scratch repository's `backlog.md`, and undo every test line afterwards. | ✅ |
 
 ## Process
 
@@ -207,4 +210,4 @@ Status: ✅ decided · ↪ superseded (see the newer item) · ❓ open
 
 ## Open
 
-None. New questions get the next free number (Q146).
+None. New questions get the next free number (Q149).
