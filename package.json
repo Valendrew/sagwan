@@ -12,6 +12,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
+    "dev": "tsx --env-file-if-exists=.env src/main.ts",
+    "start": "node dist/main.js",
     "test": "vitest run --passWithNoTests",
     "coverage:requirements": "node scripts/check-coverage.mjs",
     "check": "npm run typecheck && npm run lint && npm test && npm run coverage:requirements",

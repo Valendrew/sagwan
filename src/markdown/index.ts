@@ -2,6 +2,7 @@
 export * from "./append.js";
 export * from "./checksum.js";
 export * from "./errors.js";
+export * from "./items.js";
 export * from "./lines.js";
 export * from "./outline.js";
 export * from "./remove.js";

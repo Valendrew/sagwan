@@ -79,7 +79,7 @@ beforeEach(async () => {
     github,
     log: new ReceiptLog(path.join(dir, "receipts")),
     locks: new TargetLocks(),
-    sync: { settled: () => true },
+    sync: { settled: () => true, health: () => ({ state: "ok" }), mergeFailedAt: () => undefined },
     now: () => new Date("2026-12-04T18:00:00.000Z"),
     remoteUrl: () => origin,
   };
@@ -152,7 +152,7 @@ describe("save (R-RCP-01, R-RCP-02, R-PRV-01, R-PRV-02)", () => {
     await rm(path.join(dir, "sources/vault/Sagwan-test/Tasks.md"));
     const req = { file: "vault:Sagwan-test/Tasks.md", items: [{ text: "x" }], provenance: PROV };
     await expect(save(deps, req)).rejects.toMatchObject({ code: "FILE_MISSING" });
-    const syncing = { ...deps, sync: { settled: () => false } };
+    const syncing = { ...deps, sync: { ...deps.sync, settled: () => false } };
     await expect(save(syncing, req)).rejects.toMatchObject({ code: "SYNC_PENDING" });
     expect(await deps.log.recent(10)).toEqual([]);
   });

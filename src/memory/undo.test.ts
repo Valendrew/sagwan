@@ -77,7 +77,7 @@ async function start(): Promise<TestDeps> {
     github,
     log: new TestLog(path.join(dir, "receipts")),
     locks: new TargetLocks(),
-    sync: { settled: () => true },
+    sync: { settled: () => true, health: () => ({ state: "ok" }), mergeFailedAt: () => undefined },
     remoteUrl: () => origin,
   };
 }

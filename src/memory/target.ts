@@ -12,6 +12,7 @@ import {
   githubUrl,
   type CommitInfo,
   type GitHubWriter,
+  type GitSource,
   type GitWriteOutcome,
 } from "../writers/github.js";
 import type { SyncView } from "../sync/monitor.js";
@@ -29,7 +30,7 @@ export interface WriteDeps {
   readonly github: GitHubWriter;
   readonly log: ReceiptLog;
   readonly locks: TargetLocks;
-  readonly sync: Pick<SyncView, "settled">;
+  readonly sync: Pick<SyncView, "settled" | "health" | "mergeFailedAt">;
   readonly newId?: IdFactory;
   readonly now?: () => Date;
   /** Tests only: the remote to use instead of `githubUrl(owner, repo)`. */
@@ -77,15 +78,11 @@ export async function withTarget<R>(
           } catch (err) {
             // It may be on its way (Q95). Settled and still missing, it blocks Sagwan (Q87).
             if (err instanceof WriteError && err.code === "FILE_MISSING" && !deps.sync.settled(dir))
-              throw new WriteError(
-                "SYNC_PENDING",
-                `${dest.id} is not on this PC, and Obsidian Sync hasn't finished; nothing was written, try again later`,
-              );
+              throw syncPending(dest.id);
             throw err;
           }
         } else {
-          const url = (deps.remoteUrl ?? githubUrl)(source.owner, source.repo);
-          const git = { name: dest.source, dir, url, branch: source.branch };
+          const git = gitSource(deps, dest.source, source);
           const done = await deps.github.update(git, dest.file, transform, commit);
           outcome =
             done.commit === undefined
@@ -101,6 +98,27 @@ export async function withTarget<R>(
     });
   });
   return value;
+}
+
+/** The clone of a GitHub source. */
+export function gitSource(
+  deps: Pick<WriteDeps, "sourceDir" | "remoteUrl">,
+  name: string,
+  source: Extract<SourceConfig, { type: "github" }>,
+): GitSource {
+  return {
+    name,
+    dir: deps.sourceDir(name),
+    url: (deps.remoteUrl ?? githubUrl)(source.owner, source.repo),
+    branch: source.branch,
+  };
+}
+
+export function syncPending(id: string): WriteError {
+  return new WriteError(
+    "SYNC_PENDING",
+    `${id} is not on this PC, and Obsidian Sync hasn't finished; try again later`,
+  );
 }
 
 /** The provenance as stored: self-reports cleaned, empty ones left out (Q126). */

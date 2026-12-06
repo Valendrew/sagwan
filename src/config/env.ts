@@ -24,6 +24,11 @@ const envSchema = z.object({
     (v) => (v === "" || v === undefined ? undefined : Number(v)),
     z.number().int().min(1).max(65535).default(3000),
   ),
+  // Only this PC by default; the container image sets 0.0.0.0 (ticket 2.10).
+  SAGWAN_HOST: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z.string().min(1).default("127.0.0.1"),
+  ),
   // Sagwan's state, and every source in sources/<name> (Q98): the only host path.
   SAGWAN_DATA_DIR: z.string().min(1).default("/data/sagwan"),
   SAGWAN_CONFIG: z.string().min(1).default("/config/sagwan.yaml"),
@@ -32,7 +37,7 @@ const envSchema = z.object({
     .default("false")
     .transform((v) => v === "true"),
   SAGWAN_GITHUB_TOKEN: optional,
-  // Required once the MCP server exists (ticket 2.9).
+  // Required by the MCP server (app.ts).
   SAGWAN_BEARER_TOKEN: optional,
 });
 

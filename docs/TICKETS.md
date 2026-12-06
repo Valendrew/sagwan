@@ -114,10 +114,12 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 - **Done when:** a watcher on `sync.log` gives the sync state without polling; Sagwan is "starting" until the first `Fully synced`; a missing target during a sync gives `SYNC_PENDING` (Q93–Q95); replies show delivery and warn when sync is stalled; a note `ob` is replacing is not written; tested with sync stopped.
 - **Notes:** `SyncMonitor` in `src/sync/` (watches `$SAGWAN_DATA_DIR/obsidian-headless/sync/*/sync.log`, never opens `config.json` or `state.db`). To wire in 2.9: start one `SyncMonitor`; pass it to `ConfigState` and `WriteDeps` as `sync`, and its `replacing` to `VaultWriter`; answer every call with the reasons while `ConfigState.status` isn't `ready` (R-WRT-09 stays open until then); reply with `receiptText(receipt, deliveryOf(receipt, sync, root))`. The app needs `ob`'s folder and the vault at the same paths as `ob` (2.10). `ob` 0.0.14 handles one file at a time, so a note counts as being replaced only until the next log line about anything else. The real log of 3–4 Dec, replayed: heartbeats every 30 s, 94 replacements, longest 342 ms. Not tested: a running `ob` (2.11).
 
-### 2.9 MCP server and tools · `todo`
+### 2.9 MCP server and tools · `done`
 - **Requirements:** R-WRT-09, R-MCP-01, R-MCP-02, R-AUTH-01, R-TOOL-01, R-TOOL-04, R-TOOL-05, R-TOOL-09, R-TOOL-10, R-TOOL-11, R-WRT-07
 - **Needs:** 1.2, 2.3, 2.7, 2.8
-- **Done when:** `save`, `read`, `list_items`, `undo` and `receipts` work over `/mcp` with the bearer token; `read` with no path returns the map, and its description tells the agent to fetch it once per conversation; `HEADING_NOT_FOUND` and a wrong `file` return what the agent needs to retry without another call (Q79); tool descriptions match the code; `receipts` shows whether each saved line is there, changed or missing (Q135); read-only mode hides write tools; MCP Inspector lists and calls them.
+- **Questions:** Q136, Q137, Q138, Q139
+- **Done when:** `save`, `read`, `list_items`, `undo` and `receipts` work over `/mcp` with the bearer token; `read` with no file returns the map, and its description tells the agent to fetch it once per conversation; `HEADING_NOT_FOUND` and a wrong `file` return what the agent needs to retry without another call (Q79); tool descriptions match the code; `receipts` shows whether each saved line is there, changed or missing (Q135); read-only mode hides write tools; MCP Inspector lists and calls them.
+- **Notes:** `startApp()` in `src/app.ts` builds one of each stateful part; `src/main.ts` runs it (`npm run dev`, or `npm run build` and `npm start`). Tools in `src/mcp/tools.ts`, HTTP in `src/mcp/http.ts` (Host and Origin, path, token, then the MCP handler), reading in `src/memory/read.ts`. Errors reach the agent as `CODE: what to do`. Tool arguments are never logged. Tested over HTTP with the official client in both protocol eras, and with MCP Inspector 2.17 on made-up data. For 2.10: set `SAGWAN_HOST` inside the container, and the Host check accepts only localhost names (the public name comes in 3.1). Known limits: a missing GitHub file fails that call with `FILE_MISSING` instead of blocking Sagwan; reading a note in the millisecond `ob` rewrites it can show it empty. R-AUTH-01 is finished by 2.11; R-MCP-02 by 3.3, whose tokens expire; R-GH-05's remaining warning can't trigger, since tools refuse any file that isn't a destination, so it waits only for the README (5.1).
 
 ### 2.10 Docker image and Compose · `todo`
 - **Requirements:** R-DEP-01, R-DEP-02, R-DEP-04, R-DEP-05
@@ -148,7 +150,7 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 - **Done when:** the library is chosen from the [1.2 note](research/mcp-sdk-v2-2026-12.md) (the SDK's own helpers are deprecated, so `oidc-provider` is the candidate; the user confirms the choice); RFC 8414 metadata, authorize with PKCE S256, `iss` in the response, token endpoint (form and JSON bodies, CORS), short-lived access tokens, rotating refresh tokens, separate signing key; CIMD and lenient DCR with loopback redirects on any port; tests for each.
 
 ### 3.3 Login, consent and scopes · `todo`
-- **Requirements:** R-AUTH-06, R-AUTH-07, R-PRV-01
+- **Requirements:** R-MCP-02, R-AUTH-06, R-AUTH-07, R-PRV-01
 - **Needs:** 3.2
 - **Done when:** password login; consent page where the user picks `read` or `write`; the chosen scope is stored on the grant; every write tool checks scope first; receipts record the OAuth client; tests for both directions.
 
