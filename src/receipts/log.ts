@@ -3,9 +3,10 @@
 //
 // The month comes from the receipt id (a ULID carries its creation time), so `find`
 // reads one file. Appends are serialised, written whole with O_APPEND and fsynced. A line
-// that doesn't parse (a crash mid-append) is skipped when reading and reported in `damaged`.
+// that doesn't parse (a crash mid-append) is skipped when reading and reported in `damaged`;
+// the next append starts on a line of its own, so the damage never spreads.
 import { constants } from "node:fs";
-import { mkdir, open, readdir, readFile } from "node:fs/promises";
+import { mkdir, open, readdir, readFile, type FileHandle } from "node:fs/promises";
 import path from "node:path";
 import { decodeTime } from "ulid";
 import { isErrno } from "../config/paths.js";
@@ -55,10 +56,10 @@ export class ReceiptLog {
       await this.#lock.run("log", async () => {
         await mkdir(this.#dir, { recursive: true, mode: 0o700 });
         const flags =
-          constants.O_WRONLY | constants.O_APPEND | constants.O_CREAT | constants.O_NOFOLLOW;
+          constants.O_RDWR | constants.O_APPEND | constants.O_CREAT | constants.O_NOFOLLOW;
         const handle = await open(file, flags, 0o600);
         try {
-          await handle.write(line);
+          await handle.appendFile((await endsMidLine(handle)) ? "\n" + line : line);
           await handle.sync();
         } finally {
           await handle.close();
@@ -123,4 +124,12 @@ export class ReceiptLog {
     });
     return out;
   }
+}
+
+/** True if the file's last line has no newline: an earlier append was cut short. */
+async function endsMidLine(handle: FileHandle): Promise<boolean> {
+  const { size } = await handle.stat();
+  if (size === 0) return false;
+  const { buffer } = await handle.read(Buffer.alloc(1), 0, 1, size - 1);
+  return buffer[0] !== 0x0a;
 }

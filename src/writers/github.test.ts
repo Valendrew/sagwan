@@ -48,6 +48,15 @@ async function pushFromElsewhere(line: string): Promise<void> {
   await git(other, "push", "-q", "origin", "HEAD:main");
 }
 
+/** Someone else edits the note on the remote. */
+async function editElsewhere(from: string, to: string): Promise<void> {
+  await git(other, "pull", "-q", "--ff-only", "origin", "main");
+  const file = path.join(other, NOTE);
+  await writeFile(file, (await readFile(file, "utf8")).replace(from, to));
+  await git(other, "commit", "-q", "-am", "edit elsewhere");
+  await git(other, "push", "-q", "origin", "HEAD:main");
+}
+
 beforeEach(async () => {
   dir = await mkdtemp(path.join(tmpdir(), "sagwan-github-"));
   origin = path.join(dir, "origin.git");
@@ -76,6 +85,13 @@ async function ready(options: GitHubWriterOptions = {}): Promise<GitHubWriter> {
 function add(text: string, receiptId = newReceiptId()) {
   return (file: string) => {
     const r = appendItems(file, { heading: ["Tasks"], items: [{ text }], receiptId });
+    return { text: r.text, result: r };
+  };
+}
+
+function addUnder(heading: string, text: string) {
+  return (file: string) => {
+    const r = appendItems(file, { heading: [heading], items: [{ text }] });
     return { text: r.text, result: r };
   };
 }
@@ -196,6 +212,56 @@ describe("GitHub writer (R-GH-01, R-GH-02, R-GH-03, Q120–Q123)", () => {
     expect(out.changed).toBe(false);
     expect(out.commit).toBeUndefined();
     expect(await originHead()).toBe(head);
+  });
+
+  describe("a clone behind the remote", () => {
+    it("saves an item ticked on GitHub since, instead of calling it a duplicate", async () => {
+      const w = await ready();
+      await editElsewhere("- [ ] first", "- [x] first");
+      const id = newReceiptId();
+      const out = await w.update(source, NOTE, add("first", id), info(id));
+      expect(out.changed).toBe(true);
+      expect(out.attempts).toBe(2);
+      expect(await originNote()).toBe(`## Tasks\n- [x] first\n- [ ] first ^sg-${id}-1\n`);
+    });
+
+    it("finds a heading added on GitHub since", async () => {
+      const w = await ready();
+      await editElsewhere("## Tasks", "## New\n\n## Tasks");
+      const out = await w.update(source, NOTE, addUnder("New", "x"), info());
+      expect(out.changed).toBe(true);
+      expect(await originNote()).toBe("## New\n- x\n\n## Tasks\n- [ ] first\n");
+    });
+
+    it("finds a file added on GitHub since", async () => {
+      const w = await ready();
+      await writeFile(path.join(other, "Sagwan", "New.md"), "## Tasks\n");
+      await git(other, "add", ".");
+      await git(other, "commit", "-q", "-m", "new file");
+      await git(other, "push", "-q", "origin", "HEAD:main");
+      expect((await w.update(source, "Sagwan/New.md", add("x"), info())).changed).toBe(true);
+    });
+
+    it("still refuses when the fresh text gives the same answer", async () => {
+      const w = await ready();
+      await pushFromElsewhere("- [ ] unrelated");
+      const err = await errorOf(w.update(source, NOTE, addUnder("Nope", "x"), info()));
+      expect((err as MarkdownError).code).toBe("HEADING_NOT_FOUND");
+      const out = await w.update(source, NOTE, add("unrelated"), info());
+      expect(out.changed).toBe(false);
+      expect(await status()).toBe("");
+    });
+
+    it("doesn't say 'already there' when GitHub can't be reached", async () => {
+      const w = await ready();
+      await rename(origin, origin + ".gone");
+      const dup = await errorOf(w.update(source, NOTE, add("first"), info()));
+      expect((dup as WriteError).code).toBe("GIT_FAILED");
+      // A refusal stays the refusal: nothing was written either way.
+      const refused = await errorOf(w.update(source, NOTE, addUnder("Nope", "x"), info()));
+      expect((refused as MarkdownError).code).toBe("HEADING_NOT_FOUND");
+      expect(await status()).toBe("");
+    });
   });
 
   it("never runs a hook from the clone", async () => {

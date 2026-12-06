@@ -62,14 +62,15 @@ describe("receipt log (R-RCP-02, Q124)", () => {
     expect((await log.recent(100)).map((r) => r.id).sort()).toEqual([...ids].sort());
   });
 
-  it("skips a damaged line, as a crash mid-append leaves, and reports it", async () => {
+  it("skips a damaged line, as a crash mid-append leaves, and keeps the next receipt", async () => {
     const log = new ReceiptLog(path.join(dir, "receipts"));
     const a = newId(DEC);
     await log.append(fake(a));
     await appendFile(path.join(log.dir, "2026-12.jsonl"), '{"id":"01m9');
     const b = newId(DEC + 10);
     await log.append(fake(b));
-    expect((await log.recent(10)).map((r) => r.id)).toEqual([a]);
+    expect((await log.recent(10)).map((r) => r.id)).toEqual([b, a]);
+    expect(await log.find(b)).toEqual(fake(b));
     expect(log.damaged).toEqual(["2026-12.jsonl:2"]);
   });
 
