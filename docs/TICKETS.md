@@ -141,12 +141,13 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 
 **Demo:** on your phone, Claude saves a task through Sagwan after you log in and pick `write` on the consent page.
 
-### 3.1 👤 Public URL and resource-server side · `doing`
+### 3.1 👤 Public URL and resource-server side · `done`
 - **Requirements:** R-DEP-09, R-AUTH-02, R-AUTH-08, R-AUTH-09, R-AUTH-13
 - **Needs:** 2.10
 - **Questions:** Q150, Q151
 - **Done when:** you install Tailscale and run `tailscale up` (your account); `tailscale funnel` serves Sagwan's public port at `https://sagwan.<tailnet>.ts.net` as a background service; Protected Resource Metadata, 401 with `WWW-Authenticate`, audience check, one canonical host with `no-store` metadata, structured auth logging.
 - **Read:** RFC 9728, RFC 8707; the OAuth section of [reading-list.md](reading-list.md)
+- **Notes:** the public port is `src/mcp/public.ts`; both ports share `src/mcp/handler.ts`. `startApp()` takes a `verify` function, which refuses every token until 3.2 supplies a real one. Set up with `sudo tailscale up --hostname=sagwan` and `sudo tailscale funnel --bg 3001`; `SAGWAN_PUBLIC_URL` opens the port. Tested on 7 Dec 2026 through Funnel's public relay: Funnel passes on the Host header the caller sends, so a forged one gets `403`; neither port answers on the LAN or tailnet address. On this PC the public name resolves to the tailnet address, so test the relay with `curl --resolve`. R-AUTH-02 waits for a real login (3.3); R-DEP-09 for MCP Inspector (3.4) and the README (5.1).
 
 ### 3.2 Authorization server on a library · `todo`
 - **Requirements:** R-AUTH-03, R-AUTH-12, R-AUTH-13

@@ -114,11 +114,11 @@ Tool descriptions must describe exactly what the code does (no promises of atomi
 - [ ] **R-AUTH-05** (R2) The token endpoint accepts form-encoded and JSON bodies; `/register`, `/token` and the metadata endpoints answer CORS preflight. *Check:* tests for both body types and OPTIONS.
 - [ ] **R-AUTH-06** (R1) A login page with a password (hash in env) and a consent page where the user picks `read` or `write`; **the chosen scope is stored on the grant, not the client's requested scope.** *Check:* a client requesting `read` gets `write` when the user picks write, and vice versa.
 - [ ] **R-AUTH-07** (R1) Every write tool checks the `write` scope as its first statement. *Check:* a read token calling each write tool is refused.
-- [ ] **R-AUTH-08** (R1) One canonical public hostname: other hosts are refused, metadata is built from it, and metadata responses are `Cache-Control: no-store`. *Check:* request with another Host header fails.
-- [ ] **R-AUTH-09** (R1) Structured logging at the auth boundary (Authorization header present or not, host, audience, client id, outcome), with secrets redacted. *Check:* log inspection.
+- [x] **R-AUTH-08** (R1) One canonical public hostname: other hosts are refused, metadata is built from it, and metadata responses are `Cache-Control: no-store`. *Check:* request with another Host header fails.
+- [x] **R-AUTH-09** (R1) Structured logging at the auth boundary (Authorization header present or not, host, audience, client id, outcome), with secrets redacted. *Check:* log inspection.
 - [ ] **R-AUTH-10** (R1) Tested against: claude.ai web, Claude mobile, Claude Code, Codex, MCP Inspector. *Check:* client matrix in the ticket filled in.
 - [ ] **R-AUTH-12** (R1) One OAuth client, Claude, registered by hand: its id and secret come from env, and its only redirect address is `https://claude.ai/api/mcp/auth_callback` (Q154). *Check:* another client id, secret or redirect address is refused.
-- [ ] **R-AUTH-13** (R1) The static token works only on the local port, OAuth tokens only on the public one (Q150). *Check:* each token is refused on the other port.
+- [x] **R-AUTH-13** (R1) The static token works only on the local port, OAuth tokens only on the public one (Q150). *Check:* each token is refused on the other port.
 - [ ] **R-AUTH-11** (R2) `propose` scope: writes go to the approval inbox.
 
 ## Gemini relay (Q19–Q23, release 2 by Q60)
