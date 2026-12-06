@@ -171,6 +171,9 @@ Status: ✅ decided · ↪ superseded (see the newer item) · ❓ open
 | Q154 | **Only Claude may connect from the internet, registered by hand:** one client id and secret, pasted once into Claude, and one fixed return address (`https://claude.ai/api/mcp/auth_callback`). Apps registering themselves (CIMD, DCR), JSON token requests and CORS move to release 2 (R2.10), with ChatGPT: they need URL-fetch protection, quotas and allowlists that one user doesn't need. Connecting takes both the secret and the password. | ✅ |
 | Q155 | The **password page is built in 3.2**, not 3.3, so a real Claude connection can be tried early without an unsafe placeholder. Until 3.3 adds the read/write choice, Claude can only read. The password is asked each time Claude is connected, not each time it is used. | ✅ |
 | Q156 | **After 5 wrong passwords, nobody can log in for 15 minutes**; existing logins keep working. One limit for everyone, because callers can't be told apart behind Docker and Tailscale. Reaching the page takes the random client id, which only the user and Claude have. | ✅ |
+| Q157 | **One page for the password and the permission**: "Read only" (selected at first) or "Read, save and undo". A second page would add a step but no protection. | ✅ |
+| Q158 | **One Claude connection at a time.** Once a new login succeeds, the earlier one stops working, so the latest choice is the only one that counts. A wrong password or a cancelled login changes nothing. | ✅ |
+| Q159 | With read-only access, **`save` and `undo` are visible but refuse**, saying how to allow saving. `SAGWAN_READ_ONLY` still hides them. | ✅ |
 
 ## Stack, hosting and deploy
 
@@ -218,4 +221,4 @@ Status: ✅ decided · ↪ superseded (see the newer item) · ❓ open
 
 ## Open
 
-None. New questions get the next free number (Q157).
+None. New questions get the next free number (Q160).

@@ -65,7 +65,7 @@ When a requirement is met, change its box to `[x]` and run `node scripts/build-p
 - [x] **R-RCP-04** (R1) `undo(receipt_id)` applies the reverse change only if every line the save wrote is unchanged since; otherwise it refuses and points to Obsidian version history (vault) or the commit (GitHub). The undo itself gets a receipt; a second undo returns it (Q129–Q131). *Check:* tests for both cases.
 - [x] **R-RCP-05** (R1) Replies to a write say whether it was delivered: `confirmed` (a pushed commit) or `unverified` (a vault). Vault replies add sync health (a warning after 90 s without progress) and a failed merge reported for that file. No reply waits for sync, and none of this is in the logged receipt (Q132–Q135). *Check:* tests with a scripted `sync.log`, including a stopped sync.
 - [x] **R-RCP-06** (R1) Each receipt in the JSONL log records the call's duration and its time waiting for a lock (Q96). *Check:* receipt fields test.
-- [ ] **R-PRV-01** (R1) Every receipt records provenance facts: the OAuth client id or name, or "bearer token"; the agent's own `agent`/`conversation` fields; token id, time and IP. *Check:* receipt fields test for each auth path.
+- [x] **R-PRV-01** (R1) Every receipt records provenance facts: the OAuth client id or name, or "bearer token"; the agent's own `agent`/`conversation` fields; token id, time and IP. *Check:* receipt fields test for each auth path.
 - [x] **R-PRV-02** (R1) Every receipt and index record has `principal` and `space` fields (owner / `personal` for now). *Check:* schema test.
 - [x] **R-PRV-03** (R1) Each line written by Sagwan ends with the block ID `^sg-<ulid>-<n>`: the receipt id (ULID in lowercase) and the line's position in that write (Q81, Q109, Q111). *Check:* unit test.
 - [ ] **R-PRV-04** (R2) Receipts label provenance with trust levels: *verified* (CIMD client id URL), *claimed* (DCR `client_name`, agent self-report), *observed* (token, time, IP) (Q49). *Check:* receipt label test for each auth path.
@@ -103,7 +103,7 @@ Tool descriptions must describe exactly what the code does (no promises of atomi
 ## MCP transport
 
 - [x] **R-MCP-01** (R1) Streamable HTTP, stateless (spec 2026-07-28), one endpoint `/mcp`, using the official TypeScript SDK. *Check:* MCP Inspector connects and lists tools.
-- [ ] **R-MCP-02** (R1) The token is checked on every request (no per-connection auth). *Check:* an expired token fails the next call.
+- [x] **R-MCP-02** (R1) The token is checked on every request (no per-connection auth). *Check:* an expired token fails the next call.
 
 ## Auth (Q43, Q48, Q50)
 
@@ -112,8 +112,8 @@ Tool descriptions must describe exactly what the code does (no promises of atomi
 - [x] **R-AUTH-03** (R1) Embedded authorization server **built on a maintained library** (Q43): RFC 8414 metadata, PKCE S256 required, `iss` in the authorization response (RFC 9207), short-lived access tokens, rotating refresh tokens, signing key separate from the login password. *Check:* auth flow tests.
 - [ ] **R-AUTH-04** (R2) Client registration via CIMD (preferred) and DCR (fallback). DCR is lenient: missing fields get defaults, loopback redirect URIs on any port are allowed. *Check:* registration tests from the client matrix.
 - [ ] **R-AUTH-05** (R2) The token endpoint accepts form-encoded and JSON bodies; `/register`, `/token` and the metadata endpoints answer CORS preflight. *Check:* tests for both body types and OPTIONS.
-- [ ] **R-AUTH-06** (R1) A login page with a password (hash in env) and a consent page where the user picks `read` or `write`; **the chosen scope is stored on the grant, not the client's requested scope.** *Check:* a client requesting `read` gets `write` when the user picks write, and vice versa.
-- [ ] **R-AUTH-07** (R1) Every write tool checks the `write` scope as its first statement. *Check:* a read token calling each write tool is refused.
+- [x] **R-AUTH-06** (R1) A login page with a password (hash in env), where the user also picks `read` or `write` (Q157); **the chosen scope is stored on the grant, not the client's requested scope.** *Check:* a client requesting `read` gets `write` when the user picks write, and vice versa.
+- [x] **R-AUTH-07** (R1) Every write tool checks the `write` scope as its first statement. *Check:* a read token calling each write tool is refused.
 - [x] **R-AUTH-08** (R1) One canonical public hostname: other hosts are refused, metadata is built from it, and metadata responses are `Cache-Control: no-store`. *Check:* request with another Host header fails.
 - [x] **R-AUTH-09** (R1) Structured logging at the auth boundary (Authorization header present or not, host, audience, client id, outcome), with secrets redacted. *Check:* log inspection.
 - [ ] **R-AUTH-10** (R1) Tested against: claude.ai web, Claude mobile, Claude Code, Codex, MCP Inspector. *Check:* client matrix in the ticket filled in.

@@ -2,15 +2,16 @@
 // registered by hand, and one user, who logs in with a password each time Claude is connected.
 //
 // 1. Claude sends the user to /authorize, with a challenge (PKCE) only it can answer later.
-// 2. The user gives the password on /interaction/<id>.
+// 2. On /interaction/<id>, the user chooses what Claude may do and gives the password.
 // 3. oidc-provider sends the user back to Claude with a code that works once, for a minute.
 // 4. Claude swaps the code at /token, with its client secret and the answer to the challenge,
 //    for an access token (1 hour) and a refresh token (30 days, replaced at each use).
+//    Any earlier login ends (Q158).
 import { generateKeyPairSync } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import Provider, { errors, type Configuration } from "oidc-provider";
 import type { Logger } from "../log.js";
-import { loginPage, messagePage, PAGE_HEADERS } from "./login-page.js";
+import { loginPage, messagePage, PAGE_HEADERS, type Access } from "./login-page.js";
 import { GuessLimit, passwordMatches } from "./password.js";
 import type { AuthStore } from "./store.js";
 import type { VerifyToken } from "./verify.js";
@@ -66,6 +67,10 @@ export function createOAuthServer(opts: OAuthOptions): OAuthServer {
   // Cookies are then marked Secure; `handle` sets the headers this trusts.
   provider.proxy = true;
   logEvents(provider, logger);
+  provider.on("grant.success", (ctx) => {
+    const grantId = ctx.oidc.entities.AuthorizationCode?.grantId; // not on a refresh
+    if (grantId !== undefined) opts.store.keepOnly(grantId);
+  });
   const callback = provider.callback();
 
   const toProvider = (req: IncomingMessage, res: ServerResponse): void => {
@@ -91,19 +96,21 @@ export function createOAuthServer(opts: OAuthOptions): OAuthServer {
       await provider.interactionFinished(req, res, { error: "access_denied" });
       return;
     }
+    const access: Access = form?.get("access") === "write" ? "write" : "read";
     const password = form?.get("password") ?? "";
     const outcome = await limit.attempt(() => passwordMatches(password, opts.passwordHash));
-    logger[outcome === "ok" ? "info" : "warn"]("login", { outcome });
+    logger[outcome === "ok" ? "info" : "warn"]("login", { outcome, access });
     if (outcome !== "ok") {
       const ms = limit.blockedMs();
       const text = ms > 0 || outcome === "blocked" ? blockedText(ms) : "Wrong password. Try again.";
-      send(res, outcome === "blocked" ? 429 : 401, loginPage(text));
+      send(res, outcome === "blocked" ? 429 : 401, loginPage(text, access));
       return;
     }
     const grant = new provider.Grant({ accountId: ACCOUNT, clientId: String(params.client_id) });
-    // Read only until the consent page of ticket 3.3 (Q155).
+    // What the user chose, whatever Claude asked for (Q50).
     grant.addResourceScope(resource, "read");
-    grant.rejectResourceScope(resource, "write");
+    if (access === "write") grant.addResourceScope(resource, "write");
+    else grant.rejectResourceScope(resource, "write");
     const grantId = await grant.save();
     await provider.interactionFinished(
       req,
@@ -117,6 +124,8 @@ export function createOAuthServer(opts: OAuthOptions): OAuthServer {
     verify: async (token) => {
       const found = await provider.AccessToken.find(token);
       if (found?.clientId !== opts.clientId || typeof found.aud !== "string") return undefined;
+      // A token made while its login was being ended is no good either (Q158).
+      if (!found.grantId || !(await provider.Grant.find(found.grantId))) return undefined;
       return {
         clientId: "claude",
         scopes: [...found.scopes],

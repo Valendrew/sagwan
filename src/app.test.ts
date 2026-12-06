@@ -18,6 +18,8 @@ import path from "node:path";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { startApp, type App } from "./app.js";
+import { hashPassword } from "./auth/password.js";
+import { CLAUDE_REDIRECT } from "./auth/server.js";
 import { parseEnv } from "./config/index.js";
 import type { Logger } from "./log.js";
 import type { SaveReceipt } from "./receipts/index.js";
@@ -285,6 +287,98 @@ describe("the public port (R-AUTH-13, Q150)", () => {
     };
     const wrong = startApp({ env: parseEnv(all), logger });
     await expect(wrong).rejects.toThrow("not a hash made by Sagwan");
+  });
+
+  it("saves for a Claude login, and the receipt says so (R-PRV-01)", async () => {
+    const host = "sagwan.example.ts.net";
+    const base = `https://${host}`;
+    await start({
+      SAGWAN_PUBLIC_URL: base,
+      SAGWAN_OAUTH_CLIENT_ID: "test-id",
+      SAGWAN_OAUTH_CLIENT_SECRET: "test-secret",
+      SAGWAN_SIGNING_KEY: "test-key",
+      SAGWAN_LOGIN_PASSWORD_HASH: await hashPassword("test password"),
+    });
+    const { publicHttp } = app;
+    if (!publicHttp) throw new Error("no public port");
+    await new Promise<void>((resolve) => publicHttp.listen(0, "127.0.0.1", resolve));
+    const { port } = publicHttp.address() as AddressInfo;
+
+    const cookies = new Map<string, string>();
+    const send = (pathname: string, body?: string, headers: Record<string, string> = {}) =>
+      new Promise<{ location: string; body: string }>((resolve, reject) => {
+        const cookie = [...cookies].map(([k, v]) => `${k}=${v}`).join("; ");
+        const type = { "Content-Type": "application/x-www-form-urlencoded" };
+        const req = request(
+          {
+            host: "127.0.0.1",
+            port,
+            path: pathname.replace(base, ""),
+            method: body === undefined ? "GET" : "POST",
+            headers: { Host: host, Cookie: cookie, ...(body ? type : {}), ...headers },
+          },
+          (res) => {
+            for (const c of res.headers["set-cookie"] ?? []) {
+              const [, name = "", value = ""] = /^([^=]+)=([^;]*)/.exec(c) ?? [];
+              cookies.set(name, value);
+            }
+            let text = "";
+            res.setEncoding("utf8").on("data", (d: string) => (text += d));
+            res.on("end", () => {
+              resolve({ location: res.headers.location ?? "", body: text });
+            });
+          },
+        );
+        req.on("error", reject);
+        req.end(body);
+      });
+    const form = (o: Record<string, string>) => new URLSearchParams(o).toString();
+
+    const verifier = "v".repeat(43);
+    const client = { client_id: "test-id", redirect_uri: CLAUDE_REDIRECT, resource: `${base}/mcp` };
+    const asked = await send(
+      `/authorize?${form({
+        ...client,
+        response_type: "code",
+        code_challenge: createHash("sha256").update(verifier).digest("base64url"),
+        code_challenge_method: "S256",
+      })}`,
+    );
+    const answer = form({ password: "test password", access: "write", action: "connect" });
+    const back = await send((await send(asked.location, answer)).location);
+    const swapped = await send(
+      "/token",
+      form({
+        ...client,
+        grant_type: "authorization_code",
+        client_secret: "test-secret",
+        code: new URL(back.location).searchParams.get("code") ?? "",
+        code_verifier: verifier,
+      }),
+    );
+    const { access_token } = JSON.parse(swapped.body) as { access_token: string };
+
+    const params = { name: "save", arguments: { file: VAULT, items: ["A"], agent: "Claude" } };
+    const r = await send(
+      "/mcp",
+      JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params }),
+      {
+        "Content-Type": "application/json",
+        Accept: "application/json, text/event-stream",
+        Authorization: `Bearer ${access_token}`,
+      },
+    );
+    const [, id] = /"receipt_id":"([^"]+)"/.exec(r.body) ?? [];
+    const receipt = await savedReceipt({ text: r.body, isError: false, data: { receipt_id: id } });
+    expect(receipt.provenance).toMatchObject({
+      auth: "oauth",
+      oauthClient: "claude",
+      agent: "Claude",
+      ip: "127.0.0.1",
+    });
+    expect(receipt.provenance.tokenId).toBeTruthy();
+    expect(JSON.stringify(receipt)).not.toContain(access_token);
+    expect(logs).not.toContain(access_token);
   });
 
   it("is the only port for an OAuth token", async () => {

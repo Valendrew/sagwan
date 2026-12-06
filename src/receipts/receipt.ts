@@ -15,11 +15,13 @@ export const SPACE = "personal";
 const SELF_REPORT_MAX = 200;
 
 export interface Provenance {
-  /** `bearer` in release 1's first steps; `oauth` from step 3. */
+  /** The static token on the local port, or an OAuth token on the public one (Q150). */
   readonly auth: "bearer" | "oauth";
   /** `tokenIdOf(token)`: tells tokens apart, never reveals one. */
   readonly tokenId?: string;
-  /** The name the MCP client gives (or the OAuth client, step 3). */
+  /** The OAuth client the token was issued to. Unlike `client` and `agent`, verified. */
+  readonly oauthClient?: string;
+  /** The name the MCP client gives: unverified. */
   readonly client?: string;
   /** The agent's own report about itself: unverified. */
   readonly agent?: string;

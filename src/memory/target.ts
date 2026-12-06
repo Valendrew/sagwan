@@ -129,6 +129,7 @@ export function cleanProvenance(p: Provenance): Provenance {
   return {
     auth: p.auth,
     ...(p.tokenId === undefined ? {} : { tokenId: p.tokenId }),
+    ...(p.oauthClient === undefined ? {} : { oauthClient: p.oauthClient }),
     ...(client === undefined ? {} : { client }),
     ...(agent === undefined ? {} : { agent }),
     ...(conversation === undefined ? {} : { conversation }),

@@ -42,6 +42,15 @@ export class AuthStore {
     this.#db.close();
   }
 
+  /** Forgets every login but this one, with its tokens and codes (Q158). */
+  keepOnly(grantId: string): void {
+    this.#db
+      .prepare(
+        "DELETE FROM oauth WHERE grant_id <> @grantId OR (model = 'Grant' AND id <> @grantId)",
+      )
+      .run({ grantId });
+  }
+
   /** What oidc-provider asks for, per kind of object. */
   readonly adapter = (model: string): Adapter => {
     const db = this.#db;
