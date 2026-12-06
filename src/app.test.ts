@@ -273,6 +273,20 @@ describe("the public port (R-AUTH-13, Q150)", () => {
     expect(publicHttp.listening).toBe(false);
   });
 
+  it("won't start with Claude's login half set up", async () => {
+    await start(); // for afterEach
+    const env = { SAGWAN_BEARER_TOKEN: TOKEN, SAGWAN_DATA_DIR: dir, SAGWAN_OAUTH_CLIENT_ID: "id" };
+    await expect(startApp({ env: parseEnv(env), logger })).rejects.toThrow("set all or none");
+    const all = {
+      ...env,
+      SAGWAN_OAUTH_CLIENT_SECRET: "secret",
+      SAGWAN_SIGNING_KEY: "key",
+      SAGWAN_LOGIN_PASSWORD_HASH: "my password",
+    };
+    const wrong = startApp({ env: parseEnv(all), logger });
+    await expect(wrong).rejects.toThrow("not a hash made by Sagwan");
+  });
+
   it("is the only port for an OAuth token", async () => {
     await start();
     expect(await post(app.http, "an-oauth-access-token")).toBe(401);

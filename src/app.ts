@@ -3,7 +3,13 @@
 import type { Server } from "node:http";
 import { access } from "node:fs/promises";
 import path from "node:path";
-import { MIN_TOKEN_LENGTH, refuseAll, type VerifyToken } from "./auth/index.js";
+import {
+  AuthStore,
+  createOAuthServer,
+  isPasswordHash,
+  MIN_TOKEN_LENGTH,
+  type OAuthSettings,
+} from "./auth/index.js";
 import { ConfigState, EnvError, sourceDir, sourceRoots, type Env } from "./config/index.js";
 import type { Logger } from "./log.js";
 import { createHttpServer, createPublicServer } from "./mcp/index.js";
@@ -18,7 +24,6 @@ export interface AppOptions {
   /** Tests only. */
   readonly remoteUrl?: (owner: string, repo: string) => string;
   readonly quietMs?: number;
-  readonly verify?: VerifyToken;
 }
 
 export interface App {
@@ -39,12 +44,16 @@ export async function startApp({ env, logger, ...opts }: AppOptions): Promise<Ap
       `SAGWAN_BEARER_TOKEN: required, at least ${String(MIN_TOKEN_LENGTH)} characters (openssl rand -base64 32)`,
     ]);
 
+  const oauthSettings = readOAuthSettings(env);
+
+  let store: AuthStore | undefined;
   const dir = (name: string): string => path.join(env.SAGWAN_DATA_DIR, name);
   const sync = new SyncMonitor({ dir: path.join(dir("obsidian-headless"), "sync"), logger });
   const state = new ConfigState({ configPath: env.SAGWAN_CONFIG, env, logger, sync });
   const stop = (): void => {
     state.close();
     sync.close();
+    store?.close();
   };
   try {
     await sync.start();
@@ -93,13 +102,22 @@ export async function startApp({ env, logger, ...opts }: AppOptions): Promise<Ap
       logger,
       readOnly: env.SAGWAN_READ_ONLY,
     };
+    const url = env.SAGWAN_PUBLIC_URL;
+    if (url !== undefined && oauthSettings !== undefined) {
+      store = new AuthStore(path.join(dir("auth"), "oauth.sqlite"));
+    } else if (url !== undefined) {
+      logger.warn("nobody can log in on the public address: run npm run auth:setup");
+    }
+    const oauth =
+      url !== undefined && oauthSettings !== undefined && store !== undefined
+        ? createOAuthServer({ ...oauthSettings, url, store, logger })
+        : undefined;
     const publicHttp =
-      env.SAGWAN_PUBLIC_URL === undefined
+      url === undefined
         ? undefined
         : createPublicServer({
-            url: env.SAGWAN_PUBLIC_URL,
-            // No OAuth token exists before ticket 3.2, so every call is refused.
-            verify: opts.verify ?? refuseAll,
+            url,
+            oauth,
             tools,
             logger,
           });
@@ -132,6 +150,31 @@ export async function startApp({ env, logger, ...opts }: AppOptions): Promise<Ap
     stop();
     throw err;
   }
+}
+
+/** Undefined when Claude's login isn't set up; half set up is a mistake. */
+function readOAuthSettings(env: Env): OAuthSettings | undefined {
+  const {
+    SAGWAN_OAUTH_CLIENT_ID: clientId,
+    SAGWAN_OAUTH_CLIENT_SECRET: clientSecret,
+    SAGWAN_LOGIN_PASSWORD_HASH: passwordHash,
+    SAGWAN_SIGNING_KEY: signingKey,
+  } = env;
+  const given = { clientId, clientSecret, passwordHash, signingKey };
+  if (Object.values(given).every((v) => v === undefined)) return undefined;
+  const fix = "run npm run auth:setup";
+  if (
+    clientId === undefined ||
+    clientSecret === undefined ||
+    passwordHash === undefined ||
+    signingKey === undefined
+  )
+    throw new EnvError([
+      `SAGWAN_OAUTH_CLIENT_ID, SAGWAN_OAUTH_CLIENT_SECRET, SAGWAN_LOGIN_PASSWORD_HASH and SAGWAN_SIGNING_KEY: set all or none (${fix})`,
+    ]);
+  if (!isPasswordHash(passwordHash))
+    throw new EnvError([`SAGWAN_LOGIN_PASSWORD_HASH: not a hash made by Sagwan (${fix})`]);
+  return { clientId, clientSecret, passwordHash, signingKey };
 }
 
 function closeServer(server: Server | undefined): Promise<void> {

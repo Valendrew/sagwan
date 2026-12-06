@@ -40,8 +40,11 @@ beforeEach(async () => {
   };
   server = createPublicServer({
     url: URL_,
-    verify: (t) =>
-      verifyFails ? Promise.reject(new Error("broken")) : Promise.resolve(tokens.get(t)),
+    oauth: {
+      verify: (t) =>
+        verifyFails ? Promise.reject(new Error("broken")) : Promise.resolve(tokens.get(t)),
+      handle: () => false,
+    },
     tools,
     logger,
   });

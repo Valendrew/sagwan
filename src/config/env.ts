@@ -10,6 +10,8 @@ import type { Config } from "./schema.js";
 export const SECRET_ENV_NAMES = [
   "SAGWAN_GITHUB_TOKEN",
   "SAGWAN_BEARER_TOKEN",
+  "SAGWAN_OAUTH_CLIENT_ID",
+  "SAGWAN_OAUTH_CLIENT_SECRET",
   "SAGWAN_LOGIN_PASSWORD_HASH",
   "SAGWAN_SIGNING_KEY",
   "OBSIDIAN_AUTH_TOKEN",
@@ -55,6 +57,11 @@ const envSchema = z.object({
     .default("false")
     .transform((v) => v === "true"),
   SAGWAN_GITHUB_TOKEN: optional,
+  // Claude's login: all four or none (app.ts). `npm run auth:setup` writes them.
+  SAGWAN_OAUTH_CLIENT_ID: optional,
+  SAGWAN_OAUTH_CLIENT_SECRET: optional,
+  SAGWAN_LOGIN_PASSWORD_HASH: optional,
+  SAGWAN_SIGNING_KEY: optional,
   // Required by the MCP server (app.ts).
   SAGWAN_BEARER_TOKEN: optional,
 });
