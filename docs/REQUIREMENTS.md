@@ -130,7 +130,7 @@ Tool descriptions must describe exactly what the code does (no promises of atomi
 ## Deploy and operations (Q25, Q29, Q31, Q44, Q63, Q67)
 
 - [x] **R-DEP-01** (R1) One Docker image (Debian-slim, Node LTS) containing Sagwan and `obsidian-headless`. *Check:* builds for amd64 (arm64 with R-DEP-08, Q144).
-- [ ] **R-DEP-02** (R1) `compose.yaml` with services `app` and `sync` (same image), with memory limits on each. `sync` runs a launcher that starts one `ob sync --continuous --path` per vault in `sagwan.yaml`, restarts a process that dies and prefixes output with the source name (Q99); about 100 MB of limit per vault (1.4). *Check:* `docker compose up` on this PC from a clean checkout.
+- [x] **R-DEP-02** (R1) `compose.yaml` with services `app` and `sync` (same image), with memory limits on each. `sync` runs a launcher that starts one `ob sync --continuous --path` per vault in `sagwan.yaml`, restarts a process that dies and prefixes output with the source name (Q99); about 100 MB of limit per vault (1.4). *Check:* `docker compose up` on this PC from a clean checkout.
 - [ ] **R-DEP-03** (R2) `npx sagwan init`: asks for the domain, sources and destinations, generates secrets and the signing key, writes `.env` and `sagwan.yaml`, prints the remaining manual steps. *Check:* fresh run produces a working setup.
 - [ ] **R-DEP-04** (R1) `/healthz` reports app, index and sync state, including starting and blocked with the reason (Q93); without the token, only the state (Q143). *Check:* curl.
 - [ ] **R-DEP-05** (R1) Data volume layout (Q98): `sources/<name>` (vaults and clones), `obsidian-headless/` (`ob` state, including encryption keys: secret), index, receipts log, auth state. Only the index is disposable. *Check:* documented; rebuild test.
