@@ -13,7 +13,6 @@ export const SECRET_ENV_NAMES = [
   "SAGWAN_LOGIN_PASSWORD_HASH",
   "SAGWAN_SIGNING_KEY",
   "OBSIDIAN_AUTH_TOKEN",
-  "OBSIDIAN_VAULT_PASSWORD",
 ] as const;
 
 // `NAME=` in .env means "not set".

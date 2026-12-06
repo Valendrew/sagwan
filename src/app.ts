@@ -85,6 +85,17 @@ export async function startApp({ env, logger, ...opts }: AppOptions): Promise<Ap
     const http = createHttpServer({
       token,
       logger,
+      health: () => {
+        const roots = Object.entries(sourceRoots(state.config ?? started, env));
+        return {
+          status: state.status,
+          sync: Object.fromEntries(
+            roots.flatMap(([name, root]) =>
+              root === undefined ? [] : [[name, sync.health(root)]],
+            ),
+          ),
+        };
+      },
       tools: {
         status: () => state.status,
         write,

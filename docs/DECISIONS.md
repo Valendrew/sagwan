@@ -183,6 +183,12 @@ Status: ✅ decided · ↪ superseded (see the newer item) · ❓ open
 | Q28 | Pi pulls a `dist/` release branch. | ↪ Q31b, Q44 |
 | Q78 | `sagwan.yaml` is parsed with the **`yaml`** library (it keeps source positions, so errors can name the line; types built in; no dependencies) and validated with **`zod`** (already used by the MCP SDK for tool inputs, so config and tools share one validator; errors give the field path). | ✅ |
 | Q84 | The vault folder comes from `SAGWAN_VAULT_DIR` in `.env`, not from `sagwan.yaml`: host paths stay in `.env`, so `sagwan.yaml` is the same on every machine. | ↪ Q98 |
+| Q140 | Sagwan's data is a **normal folder on the host** (`SAGWAN_DATA_DIR` in `.env`, `~/sagwan-data` on this PC), not a Docker volume: it can be opened and backed up. Inside the containers it is always `/data/sagwan`, so it moves to another machine without setting up `ob` again (`ob` stores the vault's full path). `sagwan.yaml` is in the git-ignored `config/` folder. | ✅ |
+| Q141 | The vault is **downloaded again** into an empty `sources/<name>`, with no old `ob` state, instead of moved: nothing old can be uploaded, and 20 MB takes seconds. `~/sagwan-vault` stays untouched as a backup until the 2.11 demo. It can't stay in use where it is: saves are renamed into place, and Linux doesn't rename across mounts (Q115). | ✅ |
+| Q142 | The containers **start with the PC** (`restart: unless-stopped`), so the real vault syncs whenever the PC is on. | ✅ |
+| Q143 | **`/healthz` without the token says only** `ready`, `starting` or `blocked`; with it, also the reasons (they name files) and each vault's sync. 200 when ready, else 503, so `docker compose ps` shows a problem. | ✅ |
+| Q144 | **amd64 only for now**; arm64 (a Pi 5 or Hetzner CAX11, Q42) is tested when such a machine is chosen (R2.8). The image is built where it runs and **never published**: `ob`'s licence is closed. | ✅ |
+| Q145 | Files for the step 2 test: `Sagwan-test/Sagwan note test.md` in the vault and `backlog.md` in the scratch repository. Agents may create files there with `gh` or a clone; **Sagwan itself still never creates a file** (Q87). | ✅ |
 
 ## Process
 
@@ -201,4 +207,4 @@ Status: ✅ decided · ↪ superseded (see the newer item) · ❓ open
 
 ## Open
 
-None. New questions get the next free number (Q140).
+None. New questions get the next free number (Q146).

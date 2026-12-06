@@ -129,14 +129,14 @@ Tool descriptions must describe exactly what the code does (no promises of atomi
 
 ## Deploy and operations (Q25, Q29, Q31, Q44, Q63, Q67)
 
-- [ ] **R-DEP-01** (R1) One Docker image (Debian-slim, Node LTS) containing Sagwan and `obsidian-headless`. *Check:* builds for amd64 and arm64.
-- [ ] **R-DEP-02** (R1) `compose.yaml` with services `app` and `sync` (same image), with memory limits on each. `sync` runs a launcher that starts one `ob sync --continuous --path` per vault in `sagwan.yaml`, restarts a process that dies and prefixes output with the source name (Q99); about 100 MB of limit per vault (1.4). *Check:* `docker compose up` on this PC from a clean checkout.
+- [x] **R-DEP-01** (R1) One Docker image (Debian-slim, Node LTS) containing Sagwan and `obsidian-headless`. *Check:* builds for amd64 (arm64 with R-DEP-08, Q144).
+- [x] **R-DEP-02** (R1) `compose.yaml` with services `app` and `sync` (same image), with memory limits on each. `sync` runs a launcher that starts one `ob sync --continuous --path` per vault in `sagwan.yaml`, restarts a process that dies and prefixes output with the source name (Q99); about 100 MB of limit per vault (1.4). *Check:* `docker compose up` on this PC from a clean checkout.
 - [ ] **R-DEP-03** (R2) `npx sagwan init`: asks for the domain, sources and destinations, generates secrets and the signing key, writes `.env` and `sagwan.yaml`, prints the remaining manual steps. *Check:* fresh run produces a working setup.
-- [ ] **R-DEP-04** (R1) `/healthz` reports app, index and sync state, including starting and blocked with the reason (Q93). *Check:* curl.
+- [ ] **R-DEP-04** (R1) `/healthz` reports app, index and sync state, including starting and blocked with the reason (Q93); without the token, only the state (Q143). *Check:* curl.
 - [ ] **R-DEP-05** (R1) Data volume layout (Q98): `sources/<name>` (vaults and clones), `obsidian-headless/` (`ob` state, including encryption keys: secret), index, receipts log, auth state. Only the index is disposable. *Check:* documented; rebuild test.
 - [x] **R-DEP-06** (R1) Headless Sync conflict strategy chosen by test (`merge` vs `conflict`) and set in config. *Check:* phone edit during a write loses neither change.
 - [ ] **R-DEP-07** (R1) Sagwan writes only inside the configured destinations of the synced vault, even though Headless Sync downloads the whole vault (Q76). *Check:* after a write, `ob` uploads changes only to files under a configured destination.
-- [ ] **R-DEP-08** (R2) Compose profiles for other hosts: `caddy` for HTTPS on a VPS with a domain, `cloudflared` for a home server. *Check:* each profile tested on its host.
+- [ ] **R-DEP-08** (R2) Compose profiles for other hosts: `caddy` for HTTPS on a VPS with a domain, `cloudflared` for a home server. The image also builds for arm64 (Q144). *Check:* each profile tested on its host.
 - [ ] **R-DEP-09** (R1) Public HTTPS on this PC through Tailscale Funnel (`https://<pc>.<tailnet>.ts.net`), run as a background service, documented in the README (Q25). *Check:* MCP Inspector reaches `/mcp` at the Funnel URL from outside the PC.
 
 ## Development workflow (Q69, Q70)

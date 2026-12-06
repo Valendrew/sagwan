@@ -8,3 +8,4 @@ coverage/
 
 # Your own Sagwan configuration (copy of sagwan.example.yaml)
 sagwan.yaml
+/config/

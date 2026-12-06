@@ -1,0 +1,70 @@
+# Sagwan on this PC (R-DEP-02): `docker compose up -d --build`. Settings come from .env, and
+# each service gets only the secrets it uses.
+
+name: sagwan
+
+x-service: &service
+  image: sagwan:local
+  build: .
+  init: true
+  restart: unless-stopped # also starts with the PC (Q142); `docker compose stop` stays stopped
+  stop_grace_period: 15s
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: local # rotates by itself
+
+services:
+  app:
+    <<: *service
+    ports: ["127.0.0.1:${SAGWAN_PORT:-3000}:3000"] # this PC only (Q139)
+    environment:
+      SAGWAN_BEARER_TOKEN: ${SAGWAN_BEARER_TOKEN:-}
+      SAGWAN_GITHUB_TOKEN: ${SAGWAN_GITHUB_TOKEN:-}
+      SAGWAN_READ_ONLY: ${SAGWAN_READ_ONLY:-false}
+    volumes:
+      # One mount, not one per folder: a save is renamed from tmp/ into sources/ (Q115), and
+      # Linux doesn't rename across mounts.
+      - &data
+        type: bind
+        source: ${SAGWAN_DATA_DIR:?set it in .env}
+        target: /data/sagwan
+        bind: { create_host_path: false }
+      # The folder, not the file: editors replace the file, which would end a mount of it.
+      - &config
+        type: bind
+        source: ./config
+        target: /config
+        read_only: true
+        bind: { create_host_path: false }
+    mem_limit: 512m
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - 'fetch("http://127.0.0.1:3000/healthz").then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))'
+      interval: 30s
+      timeout: 5s
+      start_period: 2m
+      start_interval: 2s
+
+  # Keeps every vault in sagwan.yaml in sync with Obsidian (Q99). Set up each vault once:
+  #   docker compose run --rm sync ob sync-setup --vault <name> --path /data/sagwan/sources/<source>
+  sync:
+    <<: *service
+    command: ["node", "dist/sync-main.js"]
+    environment:
+      OBSIDIAN_AUTH_TOKEN: ${OBSIDIAN_AUTH_TOKEN:-}
+    volumes:
+      # The same paths as in `app`, which finds a vault's log by its folder.
+      - <<: *data
+        source: ${SAGWAN_DATA_DIR:?set it in .env}/sources
+        target: /data/sagwan/sources
+      - <<: *data
+        source: ${SAGWAN_DATA_DIR:?set it in .env}/obsidian-headless
+        target: /data/sagwan/obsidian-headless
+      - *config
+    mem_limit: ${SAGWAN_SYNC_MEMORY:-256m}
