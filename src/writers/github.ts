@@ -12,6 +12,10 @@
 // 3. on a rejected push, fetches, resets to `origin/<branch>` and starts again on the
 //    fresh text (Q122). After 3 attempts: CONFLICT, the clone reset to `origin/<branch>`.
 //
+// A push that lands proves the clone was current. A result that never reaches the push (no
+// change, or a refusal such as a missing heading) proves nothing, so before it is returned
+// the clone is refreshed once and, if the branch had moved, the attempt runs again.
+//
 // Git runs isolated from the host's git config, never prompts, never runs hooks, and gets
 // the token only through a credential helper reading the environment (Q120).
 import { spawn } from "node:child_process";
@@ -146,7 +150,21 @@ export class GitHubWriter {
       try {
         for (let attempt = 1; attempt <= this.#attempts; attempt++) {
           if (attempt > 1) await this.#resetToRemote(source, true);
-          const done = await this.#attempt(source, rel, transform, commit);
+          // The first attempt builds on a clone that may be behind (Q123).
+          const mayBeStale = attempt === 1 && this.#attempts > 1;
+          let done;
+          try {
+            done = await this.#attempt(source, rel, transform, commit);
+          } catch (err) {
+            // Git itself failing (push, network) is not a matter of old text.
+            const refused = !(err instanceof WriteError && err.code === "GIT_FAILED");
+            // If the refresh fails too, the refusal is still the more useful error.
+            if (mayBeStale && refused && (await this.#wasStale(source).catch(() => false)))
+              continue;
+            throw err;
+          }
+          // Never report "already there" from a clone that can't be confirmed as current.
+          if (done?.changed === false && mayBeStale && (await this.#wasStale(source))) continue;
           if (done) return { ...done, attempts: attempt };
         }
       } catch (err) {
@@ -230,6 +248,13 @@ export class GitHubWriter {
   async #fetch(source: GitSource): Promise<void> {
     const ref = `+refs/heads/${source.branch}:${remote(source)}`;
     await this.#git(source.dir, ["fetch", "-q", "--no-tags", "origin", ref]);
+  }
+
+  /** Refreshes the clone; true if the branch had moved since the clone last saw it. */
+  async #wasStale(source: GitSource): Promise<boolean> {
+    const seen = await this.#git(source.dir, ["rev-parse", "HEAD"]);
+    await this.#resetToRemote(source, true);
+    return (await this.#git(source.dir, ["rev-parse", "HEAD"])) !== seen;
   }
 
   async #resetToRemote(source: GitSource, fetch: boolean): Promise<void> {
