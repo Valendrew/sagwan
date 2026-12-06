@@ -18,15 +18,34 @@ export const SECRET_ENV_NAMES = [
 // `NAME=` in .env means "not set".
 const optional = z.preprocess((v) => (v === "" ? undefined : v), z.string().min(1).optional());
 
-const envSchema = z.object({
-  SAGWAN_PORT: z.preprocess(
+function isHttpsOrigin(value: string): boolean {
+  if (!URL.canParse(value)) return false;
+  const url = new URL(value);
+  return url.protocol === "https:" && url.href === `${url.origin}/`;
+}
+
+const port = (fallback: number) =>
+  z.preprocess(
     (v) => (v === "" || v === undefined ? undefined : Number(v)),
-    z.number().int().min(1).max(65535).default(3000),
-  ),
+    z.number().int().min(1).max(65535).default(fallback),
+  );
+
+const envSchema = z.object({
+  SAGWAN_PORT: port(3000),
   // Only this PC by default; the container image sets 0.0.0.0 (ticket 2.10).
   SAGWAN_HOST: z.preprocess(
     (v) => (v === "" ? undefined : v),
     z.string().min(1).default("127.0.0.1"),
+  ),
+  // The public port (Q150) opens only when SAGWAN_PUBLIC_URL is set.
+  SAGWAN_PUBLIC_PORT: port(3001),
+  SAGWAN_PUBLIC_URL: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z
+      .string()
+      .refine(isHttpsOrigin, "must be only https://<name>")
+      .transform((v) => new URL(v).origin)
+      .optional(),
   ),
   // Sagwan's state, and every source in sources/<name> (Q98): the only host path.
   SAGWAN_DATA_DIR: z.string().min(1).default("/data/sagwan"),

@@ -3,10 +3,10 @@
 import type { Server } from "node:http";
 import { access } from "node:fs/promises";
 import path from "node:path";
-import { MIN_TOKEN_LENGTH } from "./auth/index.js";
+import { MIN_TOKEN_LENGTH, refuseAll, type VerifyToken } from "./auth/index.js";
 import { ConfigState, EnvError, sourceDir, sourceRoots, type Env } from "./config/index.js";
 import type { Logger } from "./log.js";
-import { createHttpServer } from "./mcp/index.js";
+import { createHttpServer, createPublicServer } from "./mcp/index.js";
 import { gitSource, TargetLocks, type WriteDeps } from "./memory/index.js";
 import { ReceiptLog } from "./receipts/index.js";
 import { SyncMonitor } from "./sync/index.js";
@@ -18,16 +18,20 @@ export interface AppOptions {
   /** Tests only. */
   readonly remoteUrl?: (owner: string, repo: string) => string;
   readonly quietMs?: number;
+  readonly verify?: VerifyToken;
 }
 
 export interface App {
+  /** The local port. */
   readonly http: Server;
+  /** The public port; only with SAGWAN_PUBLIC_URL (Q150). */
+  readonly publicHttp: Server | undefined;
   readonly state: ConfigState;
   /** Stops taking requests, lets those under way finish, then stops watching files. */
   close(): Promise<void>;
 }
 
-/** Starts everything but listening: the caller does `app.http.listen(…)`. */
+/** Starts everything but listening: the caller does `app.http.listen(…)`, and `app.publicHttp`'s. */
 export async function startApp({ env, logger, ...opts }: AppOptions): Promise<App> {
   const token = env.SAGWAN_BEARER_TOKEN;
   if (token === undefined || token.length < MIN_TOKEN_LENGTH)
@@ -82,6 +86,23 @@ export async function startApp({ env, logger, ...opts }: AppOptions): Promise<Ap
       }
     }
 
+    const tools = {
+      status: () => state.status,
+      write,
+      sync,
+      logger,
+      readOnly: env.SAGWAN_READ_ONLY,
+    };
+    const publicHttp =
+      env.SAGWAN_PUBLIC_URL === undefined
+        ? undefined
+        : createPublicServer({
+            url: env.SAGWAN_PUBLIC_URL,
+            // No OAuth token exists before ticket 3.2, so every call is refused.
+            verify: opts.verify ?? refuseAll,
+            tools,
+            logger,
+          });
     const http = createHttpServer({
       token,
       logger,
@@ -96,25 +117,14 @@ export async function startApp({ env, logger, ...opts }: AppOptions): Promise<Ap
           ),
         };
       },
-      tools: {
-        status: () => state.status,
-        write,
-        sync,
-        logger,
-        readOnly: env.SAGWAN_READ_ONLY,
-      },
+      tools,
     });
     return {
       http,
+      publicHttp,
       state,
       close: async () => {
-        if (http.listening)
-          await new Promise<void>((resolve) => {
-            http.close(() => {
-              resolve();
-            });
-            http.closeIdleConnections();
-          });
+        await Promise.all([http, publicHttp].map(closeServer));
         stop();
       },
     };
@@ -122,6 +132,19 @@ export async function startApp({ env, logger, ...opts }: AppOptions): Promise<Ap
     stop();
     throw err;
   }
+}
+
+function closeServer(server: Server | undefined): Promise<void> {
+  return new Promise((resolve) => {
+    if (!server?.listening) {
+      resolve();
+      return;
+    }
+    server.close(() => {
+      resolve();
+    });
+    server.closeIdleConnections();
+  });
 }
 
 async function exists(file: string): Promise<boolean> {

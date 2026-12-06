@@ -139,18 +139,21 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 
 **Goal:** claude.ai (web, desktop, mobile) connects through Sagwan's own OAuth, built on a maintained library.
 
-**Demo:** on your phone, Claude saves a decision through Sagwan after you log in and pick `write` on the consent page.
+**Demo:** on your phone, Claude saves a task through Sagwan after you log in and pick `write` on the consent page.
 
-### 3.1 👤 Public URL and resource-server side · `todo`
-- **Requirements:** R-DEP-09, R-AUTH-02, R-AUTH-08, R-AUTH-09
+### 3.1 👤 Public URL and resource-server side · `done`
+- **Requirements:** R-DEP-09, R-AUTH-02, R-AUTH-08, R-AUTH-09, R-AUTH-13
 - **Needs:** 2.10
-- **Done when:** you install Tailscale and run `tailscale up` (your account); `tailscale funnel` serves Sagwan at `https://<pc>.<tailnet>.ts.net` as a background service; Protected Resource Metadata, 401 with `WWW-Authenticate`, audience check, one canonical host with `no-store` metadata, structured auth logging.
+- **Questions:** Q150, Q151
+- **Done when:** you install Tailscale and run `tailscale up` (your account); `tailscale funnel` serves Sagwan's public port at `https://sagwan.<tailnet>.ts.net` as a background service; Protected Resource Metadata, 401 with `WWW-Authenticate`, audience check, one canonical host with `no-store` metadata, structured auth logging.
 - **Read:** RFC 9728, RFC 8707; the OAuth section of [reading-list.md](reading-list.md)
+- **Notes:** the public port is `src/mcp/public.ts`; both ports share `src/mcp/handler.ts`. `startApp()` takes a `verify` function, which refuses every token until 3.2 supplies a real one. Set up with `sudo tailscale up --hostname=sagwan` and `sudo tailscale funnel --bg 3001`; `SAGWAN_PUBLIC_URL` opens the port. Tested on 7 Dec 2026 through Funnel's public relay: Funnel passes on the Host header the caller sends, so a forged one gets `403`; neither port answers on the LAN or tailnet address. On this PC the public name resolves to the tailnet address, so test the relay with `curl --resolve`. R-AUTH-02 waits for a real login (3.3); R-DEP-09 for MCP Inspector (3.4) and the README (5.1).
 
 ### 3.2 Authorization server on a library · `todo`
-- **Requirements:** R-AUTH-03, R-AUTH-04, R-AUTH-05
+- **Requirements:** R-AUTH-03, R-AUTH-12, R-AUTH-13
+- **Questions:** Q152, Q153, Q154
 - **Needs:** 3.1
-- **Done when:** the library is chosen from the [1.2 note](research/mcp-sdk-v2-2026-12.md) (the SDK's own helpers are deprecated, so `oidc-provider` is the candidate; the user confirms the choice); RFC 8414 metadata, authorize with PKCE S256, `iss` in the response, token endpoint (form and JSON bodies, CORS), short-lived access tokens, rotating refresh tokens, separate signing key; CIMD and lenient DCR with loopback redirects on any port; tests for each.
+- **Done when:** `oidc-provider` (Q152) runs on the public port, its state in SQLite so that logins survive a restart; a first real connection from Claude is tried early (how it sends the client secret is undocumented); RFC 8414 metadata, authorize with PKCE S256, `iss` in the response, token endpoint, short-lived access tokens, rotating refresh tokens (Q153), separate signing key; the one registered client (Q154); tests for each.
 
 ### 3.3 Login, consent and scopes · `todo`
 - **Requirements:** R-MCP-02, R-AUTH-06, R-AUTH-07, R-PRV-01
@@ -169,7 +172,6 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 | Claude Code | | | |
 | Codex | | | |
 | MCP Inspector | | | |
-| ChatGPT developer mode (try) | | | |
 
 ## Release 1 · Step 4 · Recall
 
@@ -247,7 +249,7 @@ Not ordered yet. Planned after release 1 works.
 - **Requirements:** R-AUTH-11, R-R2-01
 
 ### R2.10 ChatGPT `search`/`fetch` adapter · `todo`
-- **Requirements:** R-R2-02
+- **Requirements:** R-R2-02, R-AUTH-04, R-AUTH-05
 
 ### R2.11 Guided prompts · `todo`
 - **Requirements:** R-R2-03
