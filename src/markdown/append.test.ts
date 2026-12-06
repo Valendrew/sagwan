@@ -160,7 +160,13 @@ describe("duplicates (R-WRT-08, Q83, Q110)", () => {
   it("skips an open item found under another heading and reports where", () => {
     const r = appendItems(FILE, { heading: ["Title", "Home"], items: items("buy MILK", "new") });
     expect(r.skipped).toEqual([
-      { text: "buy MILK", reason: "file", heading: ["Title", "Work"], line: 3 },
+      {
+        text: "buy MILK",
+        reason: "file",
+        heading: ["Title", "Work"],
+        line: 3,
+        savedBy: "01jfz8k3m2q7r5t9v4w6x8y0za",
+      },
     ]);
     expect(r.items.map((i) => i.text)).toEqual(["new"]);
   });

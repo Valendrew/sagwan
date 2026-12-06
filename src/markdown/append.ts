@@ -23,7 +23,7 @@ import {
   type Format,
   type Heading,
 } from "./outline.js";
-import { lineMarker } from "../memory/ids.js";
+import { lineMarker, parseLineMarker } from "../memory/ids.js";
 import { checkText } from "./text.js";
 
 export interface AppendItem {
@@ -50,6 +50,8 @@ export interface SkippedItem {
   readonly heading?: readonly string[];
   /** …and its 1-based line in the file as it was. */
   readonly line?: number;
+  /** For `file`: the receipt id in the existing item's block ID, if Sagwan wrote it (Q128). */
+  readonly savedBy?: string;
 }
 
 export interface AppendedItem {
@@ -121,9 +123,8 @@ export function appendItems(fileText: string, req: AppendRequest): AppendResult 
 
   const rendered = items.map((item, i) => {
     const format = item.format ?? defaultFormat;
-    const prefix = format === "checkbox" ? "- [ ] " : "- ";
-    const marker = req.receiptId === undefined ? "" : ` ${lineMarker(req.receiptId, i + 1)}`;
-    return { text: item.text, format, line: prefix + item.text + marker };
+    const marker = req.receiptId === undefined ? undefined : lineMarker(req.receiptId, i + 1);
+    return { text: item.text, format, line: itemLine(item.text, format, marker) };
   });
   const lines = insertLines(doc.lines, after, [...headingLines, ...rendered.map((r) => r.line)]);
   const text = joinLines(lines);
@@ -151,6 +152,11 @@ export function appendItems(fileText: string, req: AppendRequest): AppendResult 
   };
 }
 
+/** The line written for an item; undo looks for exactly this (Q129). */
+export function itemLine(text: string, format: Format, marker?: string): string {
+  return (format === "checkbox" ? "- [ ] " : "- ") + text + (marker ? ` ${marker}` : "");
+}
+
 function unchanged(
   text: string,
   heading: readonly string[],
@@ -176,18 +182,26 @@ export function itemKey(text: string): string {
 }
 
 /** Open items already in the file: bullets and unticked checkboxes, at any depth. */
-function openItems(doc: Doc): Map<string, { heading: readonly string[]; line: number }> {
-  const found = new Map<string, { heading: readonly string[]; line: number }>();
+type Existing = Required<Pick<SkippedItem, "heading" | "line">> & Pick<SkippedItem, "savedBy">;
+
+function openItems(doc: Doc): Map<string, Existing> {
+  const found = new Map<string, Existing>();
   walk(doc.root, (n) => {
     if (n.type !== "listItem" || n.checked === true) return;
     const para = n.children[0];
     const p = para?.type === "paragraph" ? para.position : undefined;
     if (!p) return;
-    const key = itemKey(doc.text.slice(p.start.offset, p.end.offset));
+    const text = doc.text.slice(p.start.offset, p.end.offset);
+    const key = itemKey(text);
     if (key === "" || found.has(key)) return;
     const line = p.start.line;
     const above = doc.headings.filter((h) => h.startLine < line).at(-1);
-    found.set(key, { heading: above ? [...above.path] : [], line });
+    const savedBy = parseLineMarker(/\S+$/.exec(text.trimEnd())?.[0] ?? "")?.receiptId;
+    found.set(key, {
+      heading: above ? [...above.path] : [],
+      line,
+      ...(savedBy === undefined ? {} : { savedBy }),
+    });
   });
   return found;
 }
@@ -344,7 +358,7 @@ function verify(before: Doc, afterText: string, expected: Expected): void {
   }
 }
 
-function definitions(root: Root): string {
+export function definitions(root: Root): string {
   const ids: string[] = [];
   walk(root, (n) => {
     if (n.type === "definition" || n.type === "footnoteDefinition") ids.push(n.identifier);
@@ -358,7 +372,7 @@ function walk(node: Nodes, visit: (n: Nodes) => void): void {
 }
 
 /** The list item that starts and ends on 1-based `line`, directly inside a top-level list. */
-function findListItem(root: Root, line: number) {
+export function findListItem(root: Root, line: number) {
   for (const n of root.children) {
     if (n.type !== "list") continue;
     for (const li of n.children)

@@ -9,7 +9,8 @@ import { ReceiptLog } from "../receipts/log.js";
 import { receiptText, tokenIdOf, type Provenance } from "../receipts/receipt.js";
 import { GitHubWriter, gitEnv, runGit } from "../writers/github.js";
 import { prepareTmpDir, VaultWriter } from "../writers/vault.js";
-import { save, type SaveDeps } from "./save.js";
+import { save } from "./save.js";
+import { TargetLocks, type WriteDeps } from "./target.js";
 
 const CONFIG = `
 sources:
@@ -38,7 +39,7 @@ const PROV: Provenance = {
 
 let dir: string;
 let origin: string;
-let deps: SaveDeps;
+let deps: WriteDeps;
 const env = gitEnv(undefined);
 
 async function git(cwd: string, ...args: string[]): Promise<string> {
@@ -77,6 +78,7 @@ beforeEach(async () => {
     vault: new VaultWriter({ tmpDir: tmp, quietMs: 0 }),
     github,
     log: new ReceiptLog(path.join(dir, "receipts")),
+    locks: new TargetLocks(),
     now: () => new Date("2026-12-04T18:00:00.000Z"),
     remoteUrl: () => origin,
   };

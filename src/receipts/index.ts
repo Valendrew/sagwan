@@ -3,6 +3,7 @@
 export { monthFileOf, ReceiptError, ReceiptLog } from "./log.js";
 export {
   buildSaveReceipt,
+  buildUndoReceipt,
   cleanReport,
   githubCommitUrl,
   PRINCIPAL,
@@ -11,7 +12,10 @@ export {
   tokenIdOf,
   type Provenance,
   type Receipt,
+  type SaveReceipt,
   type SaveReceiptInput,
   type SyncState,
+  type UndoReceipt,
+  type UndoReceiptInput,
 } from "./receipt.js";
 export { changedRegion, splitKeepingEnds, type Region } from "./region.js";

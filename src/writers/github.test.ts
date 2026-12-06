@@ -313,18 +313,50 @@ describe("GitHub writer (R-GH-01, R-GH-02, R-GH-03, Q120–Q123)", () => {
     expect(await status()).toBe("");
   });
 
-  it("fails with GIT_FAILED on a push that retrying won't fix, token scrubbed", async () => {
+  it("says a push that got no answer may have landed, token scrubbed (Q128)", async () => {
     const token = "tok-secret-456";
     const w = await ready({
       token,
       beforePush: async () => rename(origin, origin + ".gone"),
     });
     const err = await errorOf(w.update(source, NOTE, add("x"), info()));
-    expect((err as WriteError).code).toBe("GIT_FAILED");
+    expect((err as WriteError).code).toBe("PUSH_UNCERTAIN");
     expect((err as Error).message).not.toContain(token);
     expect(await status()).toBe(""); // the local commit is dropped
     await rename(origin + ".gone", origin);
     expect(await originNote()).not.toContain("- [ ] x");
+  });
+
+  it("fails with GIT_FAILED when the remote itself refuses the push", async () => {
+    const w = await ready();
+    await git(origin, "config", "receive.denyCurrentBranch", "refuse");
+    await git(origin, "config", "core.bare", "false"); // main is now "checked out" there
+    const err = await errorOf(w.update(source, NOTE, add("x"), info()));
+    expect((err as WriteError).code).toBe("GIT_FAILED");
+    expect(await status()).toBe("");
+  });
+
+  it("writes once when a push lands but its answer is lost (R-WRT-05, Q128)", async () => {
+    let lost = false;
+    const w = await ready({
+      beforePush: async () => {
+        if (lost) return;
+        lost = true;
+        // Sagwan's commit reaches the remote, then the remote goes away.
+        await git(other, "pull", "-q", source.dir, "main");
+        await git(other, "push", "-q", "origin", "HEAD:main");
+        await rename(origin, origin + ".gone");
+      },
+    });
+    const id = newReceiptId();
+    const err = await errorOf(w.update(source, NOTE, add("once", id), info(id)));
+    expect((err as WriteError).code).toBe("PUSH_UNCERTAIN");
+    expect((err as Error).message).toContain(id);
+    await rename(origin + ".gone", origin);
+    const retry = await w.update(source, NOTE, add("once"), info());
+    expect(retry.changed).toBe(false);
+    expect(retry.result.skipped[0]?.savedBy).toBe(id);
+    expect(await originNote()).toBe(`## Tasks\n- [ ] first\n- [ ] once ^sg-${id}-1\n`);
   });
 });
 

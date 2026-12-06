@@ -4,4 +4,5 @@ export * from "./checksum.js";
 export * from "./errors.js";
 export * from "./lines.js";
 export * from "./outline.js";
+export * from "./remove.js";
 export * from "./text.js";

@@ -100,10 +100,12 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 - **Done when:** every write returns a receipt and appends to the JSONL log with before/after text, provenance facts (bearer token now; OAuth client in step 3), `principal` and `space`.
 - **Notes:** `save()` in `src/memory/save.ts` is the whole call: destination, one receipt id, writer, receipt, log; the tool in 2.9 wraps it. Receipts in `src/receipts/` (`buildSaveReceipt`, `receiptText`, `ReceiptLog` with `append`, `find`, `recent`). A call where every item was a duplicate is logged too (`changed: false`); a refused call gets no receipt. The changed region is found by trimming the lines kept at both ends, each line keeping its own ending, so putting `before` back where `after` is restores the file byte for byte (including a last line that gained its newline). The GitHub writer now builds the commit from the transform's result, so the subject counts the items really written, and adds `Sagwan-Client`. R-PRV-01 stays open until OAuth gives the second auth path (cited again by 3.3, which records the OAuth client); R-RCP-05 (sync) is 2.8.
 
-### 2.7 Idempotency and undo · `todo`
+### 2.7 Idempotency and undo · `done`
 - **Requirements:** R-WRT-05, R-RCP-04
 - **Needs:** 2.6, 2.5
-- **Done when:** a retry after a forced timeout writes once; undo reverses an unchanged region and refuses a changed one, for the vault and for GitHub.
+- **Questions:** Q128, Q129, Q130, Q131
+- **Done when:** a retry after a lost reply writes once and names the original receipt; undo takes back unchanged lines and refuses changed ones, for the vault and for GitHub.
+- **Notes:** `undo()` in `src/memory/undo.ts` (errors `RECEIPT_NOT_FOUND`, `NOTHING_TO_UNDO`, `CANNOT_UNDO_UNDO`, `LINES_CHANGED`), over the pure `removeItems` in `src/markdown/remove.ts`. An item that gained sub-items or a second line counts as changed. `save` and `undo` share `withTarget` (`src/memory/target.ts`), which holds a lock until the receipt is logged: 2.9 must create **one** `TargetLocks`, `ReceiptLog` and pair of writers per process, not per request. A push that fails without an answer is `PUSH_UNCERTAIN`. Known limits: a crash (or `PUSH_UNCERTAIN`) between a change and its receipt leaves a save that can't be undone, or an undo whose repeat says the lines are gone; undo leaves the final newline that a save added to a file without one. Left for later: the same and new request ids over the wire (2.9), real Obsidian Sync (2.8), what Claude Code and Codex really send after a lost reply (2.11).
 
 ### 2.8 Sync health in receipts · `todo`
 - **Requirements:** R-RCP-05, R-WRT-09
