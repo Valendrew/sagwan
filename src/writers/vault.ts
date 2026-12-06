@@ -15,6 +15,8 @@
 //    read, rename the temp file over it and fsync the folder. If not, `ob` changed it:
 //    throw the temp file away and start again from step 3 (which now waits for the quiet
 //    period), at most 3 attempts, then CONFLICT with nothing written (Q117).
+//    The same if `ob` is downloading or merging the note (Q134): it decided to replace the
+//    note before Sagwan's line was there, and won't look again before it does.
 //
 // Accepted (Q117): a change `ob` publishes between the final read and the rename is lost.
 import { randomBytes } from "node:crypto";
@@ -35,12 +37,16 @@ export interface VaultWriterOptions {
   readonly attempts?: number;
   /** How long a note must be left alone by others before Sagwan writes it (Q119). */
   readonly quietMs?: number;
+  /** True if `ob` is replacing this note now (Q134); `SyncMonitor.replacing`. */
+  readonly replacing?: (root: string, rel: string) => Promise<boolean>;
   /** Tests only: runs after the temp file is written, before the final read. */
   readonly beforeFinalRead?: (file: string) => Promise<void>;
 }
 
 const DEFAULT_ATTEMPTS = 3;
 const DEFAULT_QUIET_MS = 2000;
+/** How long to leave `ob` to finish a download before trying again. */
+const REPLACING_WAIT_MS = 1000;
 const TMP_SUFFIX = ".sagwan.tmp";
 
 export class VaultWriter {
@@ -50,12 +56,14 @@ export class VaultWriter {
   readonly #quietMs: number;
   /** Per note: the stat stamp of the version Sagwan itself last wrote (Q119). */
   readonly #own = new Map<string, string>();
+  readonly #replacing: ((root: string, rel: string) => Promise<boolean>) | undefined;
   readonly #beforeFinalRead: ((file: string) => Promise<void>) | undefined;
 
   constructor(options: VaultWriterOptions) {
     this.#tmpDir = options.tmpDir;
     this.#attempts = options.attempts ?? DEFAULT_ATTEMPTS;
     this.#quietMs = options.quietMs ?? DEFAULT_QUIET_MS;
+    this.#replacing = options.replacing;
     this.#beforeFinalRead = options.beforeFinalRead;
   }
 
@@ -85,7 +93,7 @@ export class VaultWriter {
       }
       throw new WriteError(
         "CONFLICT",
-        `${rel} kept changing while Sagwan wrote it (${String(this.#attempts)} attempts); nothing was written, try again`,
+        `${rel} kept changing or syncing while Sagwan wrote it (${String(this.#attempts)} attempts); nothing was written, try again`,
       );
     });
 
@@ -98,7 +106,8 @@ export class VaultWriter {
 
   /**
    * One read–build–check–rename. `waitMs` when the note was changed by someone else too
-   * recently (Q119) or changed before the rename (Q117): how long until it is quiet.
+   * recently (Q119), changed before the rename (Q117) or is being replaced by `ob` (Q134):
+   * how long to wait.
    */
   async #attempt<T>(
     root: string,
@@ -121,6 +130,7 @@ export class VaultWriter {
       await writeTemp(temp, after, read.mode);
       await this.#beforeFinalRead?.(file);
 
+      if (await this.#replacing?.(root, rel)) return { waitMs: REPLACING_WAIT_MS };
       // Q117: read again by name, just before the rename, and compare the raw bytes.
       const now = await readNote(await this.#resolve(root, rel), rel);
       if (!now.bytes.equals(read.bytes)) return { waitMs: this.#untilQuiet(file, now) };

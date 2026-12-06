@@ -1,5 +1,6 @@
 // Receipts: provenance, the monthly JSONL log (ticket 2.6); idempotency and undo (2.7);
 // sync health (2.8).
+export { deliveryOf, deliveryText, type Delivery } from "./delivery.js";
 export { monthFileOf, ReceiptError, ReceiptLog } from "./log.js";
 export {
   buildSaveReceipt,
@@ -14,7 +15,6 @@ export {
   type Receipt,
   type SaveReceipt,
   type SaveReceiptInput,
-  type SyncState,
   type UndoReceipt,
   type UndoReceiptInput,
 } from "./receipt.js";

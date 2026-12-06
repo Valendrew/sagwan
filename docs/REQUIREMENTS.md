@@ -46,7 +46,7 @@ When a requirement is met, change its box to `[x]` and run `node scripts/build-p
 - [ ] **R-WRT-06** (R2) Feedback-loop guard: a write whose text substantially repeats text returned to the same client by `search`/`get_context` in the last hour is refused with a typed `ECHO_OF_RECALL` error, unless the agent passes `confirm_new: true`. *Check:* unit test.
 - [ ] **R-WRT-07** (R1) Read-only mode (env flag) hides and refuses every write tool. *Check:* tool list and call test.
 - [x] **R-WRT-08** (R1) Every `save` skips items whose exact text is already in the target file as an open item (bullet or unticked checkbox, any depth; ticked checkboxes don't count), comparing after NFC and ignoring case, spacing, the bullet or checkbox and a trailing block ID; a repeat within the call keeps the first. Skipped items are listed in the receipt with their heading and line; the other items are written. No override flag (Q83, Q110). *Check:* unit tests with a duplicate under another heading, a ticked duplicate and a repeat in one call.
-- [ ] **R-WRT-09** (R1) Sync gating (Q93–Q95): until `ob`'s `sync.log` first says `Fully synced`, every call returns "starting: vault syncing". After that Sagwan never waits on sync: a write to an existing file goes ahead during a sync; a missing target file while a sync runs gives `SYNC_PENDING` with nothing written. Sync state comes from watching `sync.log`, not polling. *Check:* tests with a scripted `sync.log`.
+- [ ] **R-WRT-09** (R1) Sync gating (Q93–Q95): until `ob`'s `sync.log` first says `Fully synced`, every call returns "starting: vault syncing". After that Sagwan never waits on sync: a write to an existing file goes ahead during a sync; a missing target file while a sync runs or is stalled gives `SYNC_PENDING` with nothing written. Sync state comes from watching `sync.log`, not polling. *Check:* tests with a scripted `sync.log`.
 - [x] **R-WRT-10** (R1) Text check (Q106–Q108): item text and heading titles outside the allowed grammar are refused with `TEXT_INVALID` (field, reason code, span), never rewritten; then the assembled file is parsed before and after with a CommonMark parser and the write is refused unless the new line is exactly one list item of allowed pieces and nothing else changed. *Check:* unit tests per refused construct (line breaks, images, embeds, HTML, hidden-target links, shortcut references, fences, `%%`, `^sg-`, other schemes, Dataview and Tasks markers, leading markers, bidi, length) and per context case (reference defined elsewhere, divider, unclosed fence above).
 
 ## GitHub (Q61)
@@ -59,11 +59,11 @@ When a requirement is met, change its box to `[x]` and run `node scripts/build-p
 
 ## Receipts, provenance and undo (Q12, Q17, Q49, Q51, Q55)
 
-- [x] **R-RCP-01** (R1) Every write returns a receipt: id, what changed, where (file › heading, or commit link), sync state, time. *Check:* snapshot test of receipt text.
+- [x] **R-RCP-01** (R1) Every write returns a receipt: id, what changed, where (file › heading, or commit link), time. *Check:* snapshot test of receipt text.
 - [x] **R-RCP-02** (R1) Receipts are appended to an append-only JSONL log that is **not** part of the rebuildable index. *Check:* deleting the index keeps all receipts.
 - [x] **R-RCP-03** (R1) Each receipt stores the before and after text of the changed region. *Check:* unit test.
 - [x] **R-RCP-04** (R1) `undo(receipt_id)` applies the reverse change only if every line the save wrote is unchanged since; otherwise it refuses and points to Obsidian version history (vault) or the commit (GitHub). The undo itself gets a receipt; a second undo returns it (Q129–Q131). *Check:* tests for both cases.
-- [ ] **R-RCP-05** (R1) Vault receipts include sync health: `ok`, `pending` (waited up to 5 s) or `stalled <duration>`. *Check:* test with the sync service stopped.
+- [x] **R-RCP-05** (R1) Replies to a write say whether it was delivered: `confirmed` (a pushed commit) or `unverified` (a vault). Vault replies add sync health (a warning after 90 s without progress) and a failed merge reported for that file. No reply waits for sync, and none of this is in the logged receipt (Q132–Q135). *Check:* tests with a scripted `sync.log`, including a stopped sync.
 - [x] **R-RCP-06** (R1) Each receipt in the JSONL log records the call's duration and its time waiting for a lock (Q96). *Check:* receipt fields test.
 - [ ] **R-PRV-01** (R1) Every receipt records provenance facts: the OAuth client id or name, or "bearer token"; the agent's own `agent`/`conversation` fields; token id, time and IP. *Check:* receipt fields test for each auth path.
 - [x] **R-PRV-02** (R1) Every receipt and index record has `principal` and `space` fields (owner / `personal` for now). *Check:* schema test.
@@ -96,7 +96,7 @@ Tool descriptions must describe exactly what the code does (no promises of atomi
 - [ ] **R-TOOL-06** (R1) `search(query, sources?, status?, limit?)`: keyword search with snippets, paths and checksums (hybrid in release 2).
 - [ ] **R-TOOL-07** (R2) `get_context()`: preferences, active decisions and current projects, for the start of a chat. Dropped from release 1 until memory management is designed (Q91).
 - [ ] **R-TOOL-08** (R2) `links(path)` and `backlinks(path)`.
-- [ ] **R-TOOL-09** (R1) `undo(receipt_id)` and `receipts(limit?)` (recent writes).
+- [ ] **R-TOOL-09** (R1) `undo(receipt_id)` and `receipts(limit?)`: recent writes, with the current sync health and, for each saved line, whether it is there, changed or missing (Q135).
 - [ ] **R-TOOL-10** (R1) `format` is an enum. A `file` outside the destinations fails with a typed error listing the allowed files, so a model can't write to an invented target (Q79, Q114).
 - [ ] **R-TOOL-11** (R1) Write tool descriptions say: call only when the user asks to save; if only suspected, ask first (Q13).
 

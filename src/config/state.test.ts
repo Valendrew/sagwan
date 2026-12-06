@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Logger } from "../log.js";
 import { parseEnv } from "./env.js";
 import { ConfigError } from "./load.js";
-import { ConfigState } from "./state.js";
+import type { SyncHealth } from "../sync/monitor.js";
+import { ConfigState, type ConfigStateOptions } from "./state.js";
 
 const yaml = (file: string): string => `sources:
   vault: { type: obsidian }
@@ -17,6 +18,15 @@ let dir: string;
 let vault: string;
 let configPath: string;
 let state: ConfigState | undefined;
+/** A vault's sync as the tests set it. */
+let health: SyncHealth["state"];
+let settled: boolean;
+let synced: () => void;
+const sync: ConfigStateOptions["sync"] = {
+  health: () => ({ state: health }),
+  settled: () => settled,
+  onChange: (fn) => (synced = fn),
+};
 const logs: { level: string; msg: string; fields?: unknown }[] = [];
 const logger: Logger = {
   info: (msg, fields) => logs.push({ level: "info", msg, fields }),
@@ -26,6 +36,8 @@ const logger: Logger = {
 
 beforeEach(async () => {
   logs.length = 0;
+  health = "ok";
+  settled = true;
   dir = await mkdtemp(path.join(tmpdir(), "sagwan-state-"));
   vault = path.join(dir, "data", "sources", "vault");
   await mkdir(path.join(vault, "Sagwan-test"), { recursive: true });
@@ -45,6 +57,7 @@ function create(): ConfigState {
     env: parseEnv({ SAGWAN_DATA_DIR: path.join(dir, "data") }),
     logger,
     debounceMs: 20,
+    sync,
   });
   return state;
 }
@@ -101,6 +114,7 @@ destinations:
       env: parseEnv({ SAGWAN_DATA_DIR: path.join(dir, "data"), SAGWAN_GITHUB_TOKEN: "ghp_x" }),
       logger,
       debounceMs: 20,
+      sync,
     });
     await state.start();
     // The GitHub clone doesn't exist until ticket 2.5, so only notes:Ideas.md is reported.
@@ -150,5 +164,55 @@ destinations:
       /^sagwan\.yaml: destinations\[0\]\.file/,
     );
     expect(s.config?.destinations[0]?.file).toBe("Sagwan-test/Tasks.md");
+  });
+});
+
+describe("sync gating (R-WRT-09, Q93–Q95)", () => {
+  it("is starting until the first sync is done, whatever files are there", async () => {
+    health = "starting";
+    settled = false;
+    await writeFile(configPath, yaml("Sagwan-test/Tasks.md"));
+    const s = create();
+    await s.start();
+    expect(s.status).toEqual({ state: "starting", reasons: ["vault: vault still syncing"] });
+    await writeFile(path.join(vault, "Sagwan-test", "Tasks.md"), "");
+    await s.recheck();
+    expect(s.status.state).toBe("starting");
+    health = "ok";
+    settled = true;
+    synced();
+    await vi.waitFor(() => {
+      expect(s.status).toEqual({ state: "ready" });
+    });
+  });
+
+  it.each(["ok", "stalled"] as const)(
+    "does not block on a file missing while sync is unsettled (%s)",
+    async (state) => {
+      health = state;
+      settled = false;
+      await writeFile(configPath, yaml("Sagwan-test/Tasks.md"));
+      const s = create();
+      await s.start();
+      expect(s.status).toEqual({ state: "ready" });
+      settled = true;
+      synced();
+      await vi.waitFor(() => {
+        expect(s.status.state).toBe("blocked");
+      });
+    },
+  );
+
+  it("stays blocked through a sync that doesn't bring the file", async () => {
+    await writeFile(configPath, yaml("Sagwan-test/Tasks.md"));
+    const s = create();
+    await s.start();
+    expect(s.status.state).toBe("blocked");
+    settled = false;
+    await s.recheck();
+    expect(s.status.state).toBe("blocked");
+    await writeFile(path.join(vault, "Sagwan-test", "Tasks.md"), "");
+    await s.recheck();
+    expect(s.status).toEqual({ state: "ready" });
   });
 });

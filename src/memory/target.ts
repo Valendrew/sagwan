@@ -14,7 +14,9 @@ import {
   type GitHubWriter,
   type GitWriteOutcome,
 } from "../writers/github.js";
+import type { SyncView } from "../sync/monitor.js";
 import { KeyedLock } from "../writers/lock.js";
+import { WriteError } from "../writers/text.js";
 import type { Transformed } from "../writers/types.js";
 import type { VaultWriter } from "../writers/vault.js";
 import type { IdFactory } from "./ids.js";
@@ -27,6 +29,7 @@ export interface WriteDeps {
   readonly github: GitHubWriter;
   readonly log: ReceiptLog;
   readonly locks: TargetLocks;
+  readonly sync: Pick<SyncView, "settled">;
   readonly newId?: IdFactory;
   readonly now?: () => Date;
   /** Tests only: the remote to use instead of `githubUrl(owner, repo)`. */
@@ -69,7 +72,17 @@ export async function withTarget<R>(
         const dir = deps.sourceDir(dest.source);
         let outcome;
         if (source.type === "obsidian") {
-          outcome = await deps.vault.update(dir, dest.file, transform);
+          try {
+            outcome = await deps.vault.update(dir, dest.file, transform);
+          } catch (err) {
+            // It may be on its way (Q95). Settled and still missing, it blocks Sagwan (Q87).
+            if (err instanceof WriteError && err.code === "FILE_MISSING" && !deps.sync.settled(dir))
+              throw new WriteError(
+                "SYNC_PENDING",
+                `${dest.id} is not on this PC, and Obsidian Sync hasn't finished; nothing was written, try again later`,
+              );
+            throw err;
+          }
         } else {
           const url = (deps.remoteUrl ?? githubUrl)(source.owner, source.repo);
           const git = { name: dest.source, dir, url, branch: source.branch };

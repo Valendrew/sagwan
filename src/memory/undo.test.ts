@@ -77,6 +77,7 @@ async function start(): Promise<TestDeps> {
     github,
     log: new TestLog(path.join(dir, "receipts")),
     locks: new TargetLocks(),
+    sync: { settled: () => true },
     remoteUrl: () => origin,
   };
 }
@@ -375,4 +376,11 @@ it("an undo on GitHub is a commit of its own", async () => {
   expect(await git(origin, "log", "-1", "--format=%B", "main")).toBe(
     `sagwan: undo 2 items in Tasks.md\n\nSagwan-Receipt: ${u.id}\nSagwan-Client: claude-code\n\n`,
   );
+});
+
+it("undoes a save logged before 2.8, which stored a sync state", async () => {
+  const s = await save(deps, { file: "vault:Tasks.md", items: [{ text: "A" }], provenance: PROV });
+  await deps.log.append({ ...s, sync: { state: "not_checked" } } as Receipt);
+  await doUndo(s.id);
+  expect(await readFile(path.join(dir, "sources/vault/Tasks.md"), "utf8")).toBe(START);
 });

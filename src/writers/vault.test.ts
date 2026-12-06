@@ -246,6 +246,36 @@ describe("quiet period (Q119)", () => {
   });
 });
 
+describe("a note being replaced by `ob` (Q134)", () => {
+  it("is left alone until the download is over, and the save survives it", async () => {
+    let asked = 0;
+    const w = writer({
+      replacing: async (root, rel) => {
+        expect([root, rel]).toEqual([vault, NOTE]);
+        if (asked++ > 0) return false;
+        // `ob` was mid-download; by the next look it has overwritten the note.
+        await writeFile(notePath(), "## Tasks\n- [ ] from the phone\n");
+        return true;
+      },
+    });
+    const id = newReceiptId();
+    const out = await w.update(vault, NOTE, add("mine", id));
+    expect(out.attempts).toBe(2);
+    expect(await readFile(notePath(), "utf8")).toBe(
+      `## Tasks\n- [ ] from the phone\n- [ ] mine ^sg-${id}-1\n`,
+    );
+    expect(await readdir(tmp)).toEqual([]);
+  });
+
+  it("gives CONFLICT, with nothing written, when the download doesn't end", async () => {
+    const w = writer({ attempts: 2, replacing: () => Promise.resolve(true) });
+    const err = await errorOf(w.update(vault, NOTE, add("mine")));
+    expect((err as WriteError).code).toBe("CONFLICT");
+    expect(await readFile(notePath(), "utf8")).toBe("## Tasks\n- [ ] first\n");
+    expect(await readdir(tmp)).toEqual([]);
+  });
+});
+
 describe("prepareTmpDir (Q115)", () => {
   it("removes temp files a crash left behind, and nothing else", async () => {
     await writeFile(path.join(tmp, "Tasks.md.0123.sagwan.tmp"), "half");

@@ -7,6 +7,8 @@ export type WriteErrorCode =
   | "FILE_UNREADABLE"
   | "CONFLICT"
   | "CROSS_DEVICE"
+  /** The file is missing while sync is still running (Q95). */
+  | "SYNC_PENDING"
   | "SYMLINK"
   | "SOURCE_MISMATCH"
   | "GIT_FAILED"
