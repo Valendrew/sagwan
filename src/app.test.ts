@@ -184,7 +184,51 @@ describe("the endpoint (R-MCP-01, R-MCP-02, R-AUTH-01)", () => {
   });
 
   it("has no other path", async () => {
-    for (const p of ["/", "/mcp2", "/mcp/x", "/healthz"]) expect(await status(auth, p)).toBe(404);
+    for (const p of ["/", "/mcp2", "/mcp/x", "/healthz/x"]) expect(await status(auth, p)).toBe(404);
+  });
+});
+
+describe("/healthz (R-DEP-04, Q143)", () => {
+  const health = async (headers: Record<string, string> = {}) => {
+    const res = await fetch(new URL("/healthz", url), { headers });
+    return { code: res.status, body: await res.json() };
+  };
+  const auth = { Authorization: `Bearer ${TOKEN}` };
+
+  it("says ready, with each vault's sync only for the token", async () => {
+    await start();
+    expect(await health()).toEqual({ code: 200, body: { state: "ready" } });
+    expect(await health({ Authorization: "Bearer wrong" })).toEqual(await health());
+    expect(await health(auth)).toEqual({
+      code: 200,
+      body: { state: "ready", sync: { vault: { state: "ok" } } },
+    });
+  });
+
+  it("gives the reasons of a block only for the token", async () => {
+    await rm(note());
+    await start();
+    expect(await health()).toEqual({ code: 503, body: { state: "blocked" } });
+    const { code, body } = await health(auth);
+    expect(code).toBe(503);
+    expect(body).toMatchObject({
+      state: "blocked",
+      reasons: [expect.stringContaining(`${VAULT} is missing`)],
+    });
+  });
+
+  it("says starting before the first sync", async () => {
+    await rm(syncLog());
+    await start();
+    expect(await health()).toEqual({ code: 503, body: { state: "starting" } });
+    expect((await health(auth)).body).toMatchObject({ sync: { vault: { state: "starting" } } });
+  });
+
+  it("only reads, and only for this PC", async () => {
+    await start();
+    const post = await fetch(new URL("/healthz", url), { method: "POST" });
+    expect(post.status).toBe(405);
+    expect((await health({ Origin: "https://evil.example" })).code).toBe(403);
   });
 });
 

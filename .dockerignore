@@ -1,0 +1,8 @@
+# Only what the image is built from: no .env, no configuration, no history.
+*
+!package.json
+!package-lock.json
+!tsconfig.json
+!tsconfig.build.json
+!src
+src/**/*.test.ts

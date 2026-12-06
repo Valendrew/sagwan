@@ -53,7 +53,7 @@ describe("parseEnv (R-CFG-02)", () => {
     expect(
       secretValues({
         SAGWAN_BEARER_TOKEN: "bearer-value",
-        OBSIDIAN_VAULT_PASSWORD: "",
+        OBSIDIAN_AUTH_TOKEN: "",
         SAGWAN_PORT: "3000",
       }),
     ).toEqual(["bearer-value"]);

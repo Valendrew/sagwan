@@ -121,11 +121,12 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 - **Done when:** `save`, `read`, `list_items`, `undo` and `receipts` work over `/mcp` with the bearer token; `read` with no file returns the map, and its description tells the agent to fetch it once per conversation; `HEADING_NOT_FOUND` and a wrong `file` return what the agent needs to retry without another call (Q79); tool descriptions match the code; `receipts` shows whether each saved line is there, changed or missing (Q135); read-only mode hides write tools; MCP Inspector lists and calls them.
 - **Notes:** `startApp()` in `src/app.ts` builds one of each stateful part; `src/main.ts` runs it (`npm run dev`, or `npm run build` and `npm start`). Tools in `src/mcp/tools.ts`, HTTP in `src/mcp/http.ts` (Host and Origin, path, token, then the MCP handler), reading in `src/memory/read.ts`. Errors reach the agent as `CODE: what to do`. Tool arguments are never logged. Tested over HTTP with the official client in both protocol eras, and with MCP Inspector 2.17 on made-up data. For 2.10: set `SAGWAN_HOST` inside the container, and the Host check accepts only localhost names (the public name comes in 3.1). Known limits: a missing GitHub file fails that call with `FILE_MISSING` instead of blocking Sagwan; reading a note in the millisecond `ob` rewrites it can show it empty. R-AUTH-01 is finished by 2.11; R-MCP-02 by 3.3, whose tokens expire; R-GH-05's remaining warning can't trigger, since tools refuse any file that isn't a destination, so it waits only for the README (5.1).
 
-### 2.10 Docker image and Compose · `todo`
+### 2.10 Docker image and Compose · `doing`
 - **Requirements:** R-DEP-01, R-DEP-02, R-DEP-04, R-DEP-05
 - **Needs:** 2.9, 1.4
-- **Done when:** the `sync` launcher runs one `ob` per vault (Q99); the vault on this PC moves to `sources/<name>`, with `ob sync-setup` run again for the new path (its `config.json` stores `vaultPath`); one image (amd64 + arm64) with Sagwan and `obsidian-headless`; `compose.yaml` with `app` and `sync` and memory limits; `/healthz`; running on this PC with the test vault.
-- **Notes:** several vaults are experimental (Q97): unit-tested, not tried on a real multi-vault setup.
+- **Questions:** Q140, Q141, Q142, Q143, Q144, Q145
+- **Done when:** the `sync` launcher runs one `ob` per vault (Q99); the vault on this PC is downloaded again into `sources/<name>` (Q141), with `ob sync-setup` run for the new path (its `config.json` stores `vaultPath`); one image (amd64, Q144) with Sagwan and `obsidian-headless`; `compose.yaml` with `app` and `sync` and memory limits; `/healthz`; running on this PC with the test vault.
+- **Notes:** several vaults are experimental (Q97): unit-tested, not tried on a real multi-vault setup. `docker compose up -d --build`; the launcher is `src/sync/launcher.ts` (entry `src/sync-main.ts`). It never creates a vault folder (`ob sync-setup` does) and reads `sagwan.yaml` once: restart `sync` after adding a vault. `ob` keeps its state where `XDG_CONFIG_HOME` points. Each container gets only its own secrets, though `app` can read the folder with `ob`'s keys: saves need one mount. Image 546 MB; `app` used 39 MB at rest. Tested in containers with a fake `ob` and made-up data: save, undo, block and unblock, stop. **Left:** run with the real vault. `/healthz` gains the index in 4.1.
 
 ### 2.11 👤 Step 2 demo · `todo`
 - **Requirements:** R-AUTH-01, R-WRT-05, R-GH-01
@@ -175,7 +176,7 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 **Demo:** in a new chat, ask "what tasks are open for the résumé repo?" and the agent answers from Sagwan, citing the file.
 
 ### 4.1 Index, chunker and rebuild · `todo`
-- **Requirements:** R-IDX-01, R-IDX-02, R-IDX-04
+- **Requirements:** R-IDX-01, R-IDX-02, R-IDX-04, R-DEP-04
 - **Needs:** 2.1
 - **Done when:** SQLite schema with `principal` and `space`, heading chunker with frontmatter fields, startup scan by mtime + hash, full rebuild gives identical results.
 
