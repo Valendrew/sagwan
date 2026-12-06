@@ -14,6 +14,7 @@ describe("parseEnv (R-CFG-02)", () => {
     const env = parseEnv({ SAGWAN_GITHUB_TOKEN: "", SAGWAN_PORT: "" });
     expect(env).toEqual({
       SAGWAN_PORT: 3000,
+      SAGWAN_HOST: "127.0.0.1",
       SAGWAN_DATA_DIR: "/data/sagwan",
       SAGWAN_CONFIG: "/config/sagwan.yaml",
       SAGWAN_READ_ONLY: false,

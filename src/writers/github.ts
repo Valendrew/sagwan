@@ -23,7 +23,7 @@ import { constants } from "node:fs";
 import { mkdir, readdir, realpath } from "node:fs/promises";
 import path from "node:path";
 import { performance } from "node:perf_hooks";
-import { isErrno, openNoFollow, PathError, resolveInside } from "../config/paths.js";
+import { isErrno, openNoFollow, PathError, readInside, resolveInside } from "../config/paths.js";
 import { KeyedLock } from "./lock.js";
 import { applyTransform, decode, missing, WriteError } from "./text.js";
 import type { Transformed, WriteOutcome } from "./types.js";
@@ -87,6 +87,9 @@ export function undoSubject(file: string, count: number): string {
 
 export class GitHubWriter {
   readonly #locks = new KeyedLock();
+  /** Per source: which clone has been prepared, and when it last matched GitHub. */
+  readonly #prepared = new Map<string, string>();
+  readonly #fresh = new Map<string, number>();
   readonly #token: string | undefined;
   readonly #attempts: number;
   readonly #beforePush: ((source: GitSource) => Promise<void>) | undefined;
@@ -101,41 +104,104 @@ export class GitHubWriter {
 
   /** Clones the repository, or checks and resets an existing clone (Q123). */
   async prepare(source: GitSource): Promise<void> {
-    await this.#locks.run(source.name, async () => {
-      if (await isClone(source.dir)) {
-        // The folder itself must be the clone's top level, not a folder inside another repo.
-        const top = (await this.#git(source.dir, ["rev-parse", "--show-toplevel"])).trim();
-        if (top !== (await realpath(source.dir)))
-          throw new WriteError("SOURCE_MISMATCH", `${source.dir} is not the top of a git clone`);
-        const url = (await this.#git(source.dir, ["config", "--get", "remote.origin.url"])).trim();
-        if (url !== source.url)
-          throw new WriteError(
-            "SOURCE_MISMATCH",
-            `${source.name}: the clone at ${source.dir} points to ${url}, not ${source.url}; move it away or fix sagwan.yaml`,
-          );
-        await this.#git(source.dir, ["config", "core.symlinks", "false"]);
-        await this.#fetch(source);
-        await this.#git(source.dir, ["checkout", "-q", "-f", "-B", source.branch, remote(source)]);
-        await this.#git(source.dir, ["clean", "-q", "-ffdx"]);
-        return;
+    await this.#locks.run(source.name, () => this.#prepare(source));
+  }
+
+  /** Once per process for each clone; again only if it failed or sagwan.yaml changed it. */
+  async #ensurePrepared(source: GitSource): Promise<void> {
+    if (this.#prepared.get(source.name) !== cloneKey(source)) await this.#prepare(source);
+  }
+
+  async #prepare(source: GitSource): Promise<void> {
+    await this.#makeClone(source);
+    this.#prepared.set(source.name, cloneKey(source));
+    this.#fresh.set(source.name, Date.now());
+  }
+
+  async #makeClone(source: GitSource): Promise<void> {
+    if (await isClone(source.dir)) {
+      await this.#checkClone(source);
+      await this.#fetch(source);
+      await this.#checkout(source);
+      return;
+    }
+    await mkdir(path.dirname(source.dir), { recursive: true });
+    // git clones into a missing or empty folder and refuses anything else.
+    await this.#git(path.dirname(source.dir), [
+      "clone",
+      "-q",
+      "--branch",
+      source.branch,
+      "--single-branch",
+      "--no-tags",
+      "-c",
+      "core.symlinks=false",
+      "-c",
+      "core.autocrlf=false",
+      source.url,
+      source.dir,
+    ]);
+  }
+
+  /** That the folder is this source's clone. Needs no network. */
+  async #checkClone(source: GitSource): Promise<void> {
+    // The folder itself must be the clone's top level, not a folder inside another repo.
+    const top = (await this.#git(source.dir, ["rev-parse", "--show-toplevel"])).trim();
+    if (top !== (await realpath(source.dir)))
+      throw new WriteError("SOURCE_MISMATCH", `${source.dir} is not the top of a git clone`);
+    const url = (await this.#git(source.dir, ["config", "--get", "remote.origin.url"])).trim();
+    if (url !== source.url)
+      throw new WriteError(
+        "SOURCE_MISMATCH",
+        `${source.name}: the clone at ${source.dir} points to ${url}, not ${source.url}; move it away or fix sagwan.yaml`,
+      );
+    await this.#git(source.dir, ["config", "core.symlinks", "false"]);
+  }
+
+  /** Puts the clone's files at what was last fetched. */
+  async #checkout(source: GitSource): Promise<void> {
+    await this.#git(source.dir, ["checkout", "-q", "-f", "-B", source.branch, remote(source)]);
+    await this.#git(source.dir, ["clean", "-q", "-ffdx"]);
+  }
+
+  /** Prepares a clone to be read: true if only an old copy could be had (Q136). */
+  async #prepareToRead(source: GitSource): Promise<boolean> {
+    try {
+      await this.#ensurePrepared(source);
+      return false;
+    } catch (err) {
+      const unreachable = err instanceof WriteError && err.code === "GIT_FAILED";
+      if (!unreachable || !(await isClone(source.dir))) throw err;
+      try {
+        await this.#checkClone(source);
+        await this.#checkout(source);
+      } catch {
+        throw err; // no usable copy either: the first error says why
       }
-      await mkdir(path.dirname(source.dir), { recursive: true });
-      // git clones into a missing or empty folder and refuses anything else.
-      await this.#git(path.dirname(source.dir), [
-        "clone",
-        "-q",
-        "--branch",
-        source.branch,
-        "--single-branch",
-        "--no-tags",
-        "-c",
-        "core.symlinks=false",
-        "-c",
-        "core.autocrlf=false",
-        source.url,
-        source.dir,
-      ]);
+      return true;
+    }
+  }
+
+  /**
+   * The file's text, from a clone no older than `maxAgeMs`. `stale` when it should have been
+   * refreshed and GitHub couldn't be reached (Q136).
+   */
+  async read(
+    source: GitSource,
+    rel: string,
+    maxAgeMs: number,
+  ): Promise<{ text: string; stale: boolean }> {
+    // Under the lock: a write under way changes the files in the clone.
+    const { value } = await this.#locks.run(source.name, async () => {
+      let stale = await this.#prepareToRead(source);
+      if (!stale && Date.now() - (this.#fresh.get(source.name) ?? 0) > maxAgeMs)
+        await this.#resetToRemote(source, true).catch(() => (stale = true));
+      await this.#refuseLinks(source, rel);
+      const text = await readInside(source.dir, rel);
+      if (text === undefined) throw missing(rel);
+      return { text, stale };
     });
+    return value;
   }
 
   /**
@@ -152,6 +218,7 @@ export class GitHubWriter {
   ): Promise<GitWriteOutcome<T>> {
     const start = performance.now();
     const locked = await this.#locks.run(source.name, async () => {
+      await this.#ensurePrepared(source);
       try {
         for (let attempt = 1; attempt <= this.#attempts; attempt++) {
           if (attempt > 1) await this.#resetToRemote(source, true);
@@ -239,6 +306,7 @@ export class GitHubWriter {
         `${failed.message}; the change (receipt ${info.receiptId}) may or may not have reached GitHub. If it did, it can't be undone through Sagwan. Saving the same items again is safe: those already there are skipped`,
       );
     }
+    this.#fresh.set(source.name, Date.now());
     const sha = (await this.#git(source.dir, ["rev-parse", "HEAD"])).trim();
     return { result, before, after, changed: true, commit: sha };
   }
@@ -271,7 +339,10 @@ export class GitHubWriter {
   }
 
   async #resetToRemote(source: GitSource, fetch: boolean): Promise<void> {
-    if (fetch) await this.#fetch(source);
+    if (fetch) {
+      await this.#fetch(source);
+      this.#fresh.set(source.name, Date.now());
+    }
     await this.#git(source.dir, ["reset", "-q", "--hard", remote(source)]);
     await this.#git(source.dir, ["clean", "-q", "-ffdx"]);
   }
@@ -298,6 +369,10 @@ interface GitResult {
   readonly code: number;
   readonly stdout: string;
   readonly stderr: string;
+}
+
+function cloneKey(source: GitSource): string {
+  return JSON.stringify([source.dir, source.url, source.branch]);
 }
 
 function remote(source: GitSource): string {

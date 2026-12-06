@@ -16,8 +16,7 @@ import { insertLines, isBlank, joinLines, type Line } from "./lines.js";
 import {
   formatAbove,
   MAX_PATH_PARTS,
-  outline,
-  outlineText,
+  headingNotFound,
   parseDoc,
   type Doc,
   type Format,
@@ -92,7 +91,7 @@ export function appendItems(fileText: string, req: AppendRequest): AppendResult 
   const doc = parseDoc(fileText);
   const { items, skipped } = skipDuplicates(doc, checked);
   const warnings: string[] = [];
-  const { found, parent } = resolve(doc, path, warnings);
+  const { found, parent } = resolveHeading(doc, path, warnings);
 
   let after: number;
   let headingLines: string[] = [];
@@ -100,13 +99,7 @@ export function appendItems(fileText: string, req: AppendRequest): AppendResult 
   let defaultFormat: Format = "bullet";
   if (found < path.length) {
     if (!req.createHeading) {
-      const missing = path.slice(0, found + 1);
-      const o = outline(doc);
-      throw new MarkdownError(
-        "HEADING_NOT_FOUND",
-        `no heading ${showPath(missing)} in this file; its outline is:\n${outlineText(o)}`,
-        { heading: path, missing, outline: o },
-      );
+      throw headingNotFound(doc, path, found);
     }
     if (items.length === 0) return unchanged(fileText, [], skipped, warnings);
     ({ after, headingLines, createdPaths } = planHeadings(doc, parent, path.slice(found)));
@@ -232,7 +225,7 @@ function normalise(title: string): string {
 }
 
 /** How many leading parts of `path` exist, and the deepest heading found. */
-function resolve(
+export function resolveHeading(
   doc: Doc,
   path: readonly string[],
   warnings: string[],
@@ -366,9 +359,10 @@ export function definitions(root: Root): string {
   return JSON.stringify(ids.sort());
 }
 
-function walk(node: Nodes, visit: (n: Nodes) => void): void {
+export function walk(node: Nodes, visit: (n: Nodes) => void, leave?: (n: Nodes) => void): void {
   visit(node);
-  if ("children" in node) for (const c of node.children) walk(c, visit);
+  if ("children" in node) for (const c of node.children) walk(c, visit, leave);
+  leave?.(node);
 }
 
 /** The list item that starts and ends on 1-based `line`, directly inside a top-level list. */

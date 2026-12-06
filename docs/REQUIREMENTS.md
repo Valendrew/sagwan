@@ -16,7 +16,7 @@ When a requirement is met, change its box to `[x]` and run `node scripts/build-p
 
 ## Memory model (Q38–Q41, Q54)
 
-- [ ] **R-MEM-01** (R1) Release 1 writes **list items only**, with no kind (Q114): `save` takes `items[]` and a call without items fails with a typed error. Kinds return in release 2 (R-MEM-07). *Check:* `save` schema test.
+- [x] **R-MEM-01** (R1) Release 1 writes **list items only**, with no kind (Q114): `save` takes `items[]` and a call without items fails with a typed error. Kinds return in release 2 (R-MEM-07). *Check:* `save` schema test.
 - [x] **R-MEM-02** (R1) Items are written as lines under the heading the agent names, or at the end of the file when it names none, in the `format` it picks: `bullet` (`- text`) or `checkbox` (`- [ ] text`), plus the receipt marker. If `format` is omitted, the line copies the format of the item directly above it, else `bullet` (Q79). *Check:* unit tests on the rendered lines for each format and for the default.
 - [ ] **R-MEM-03** (R2) Facts and preferences are appended to a dated log note (`- YYYY-MM-DD [kind] text ^receipt-id`). Existing lines are never rewritten by an agent. Postponed until memory management is designed (Q92). *Check:* unit test: two writes give two lines, the first unchanged.
 - [ ] **R-MEM-04** (R2) Decisions and projects are entity notes with frontmatter: `type`, `status` (`active`; `superseded` comes with R-MEM-05), `created`, `valid_from`, `source`. Postponed with folders (Q89). *Check:* frontmatter schema test.
@@ -44,9 +44,9 @@ When a requirement is met, change its box to `[x]` and run `node scripts/build-p
 - [ ] **R-WRT-04** (R1) Reads and writes only reach configured destinations (Q62, Q79). `../` and absolute paths are rejected. A symlink anywhere in the path is refused, for reads and writes; files are opened with `O_NOFOLLOW`. GitHub clones use `core.symlinks=false`, and paths git records as links (mode `120000`) are refused (Q82). *Check:* tests with `../`, an absolute path, a symlinked file, a symlinked parent folder, a git-tracked link and an unconfigured folder.
 - [x] **R-WRT-05** (R1) Retries: a repeated `save` skips each item still open in the target file (R-WRT-08), whatever its MCP request id and after a restart, and gets a receipt of its own. Each skipped item names the save that wrote it, if that receipt is in the log for that file (Q128). *Check:* a lost reply + retry gives one entry on each kind of source; after the item is ticked or removed, the same save writes it again.
 - [ ] **R-WRT-06** (R2) Feedback-loop guard: a write whose text substantially repeats text returned to the same client by `search`/`get_context` in the last hour is refused with a typed `ECHO_OF_RECALL` error, unless the agent passes `confirm_new: true`. *Check:* unit test.
-- [ ] **R-WRT-07** (R1) Read-only mode (env flag) hides and refuses every write tool. *Check:* tool list and call test.
+- [x] **R-WRT-07** (R1) Read-only mode (env flag) hides and refuses every write tool. *Check:* tool list and call test.
 - [x] **R-WRT-08** (R1) Every `save` skips items whose exact text is already in the target file as an open item (bullet or unticked checkbox, any depth; ticked checkboxes don't count), comparing after NFC and ignoring case, spacing, the bullet or checkbox and a trailing block ID; a repeat within the call keeps the first. Skipped items are listed in the receipt with their heading and line; the other items are written. No override flag (Q83, Q110). *Check:* unit tests with a duplicate under another heading, a ticked duplicate and a repeat in one call.
-- [ ] **R-WRT-09** (R1) Sync gating (Q93–Q95): until `ob`'s `sync.log` first says `Fully synced`, every call returns "starting: vault syncing". After that Sagwan never waits on sync: a write to an existing file goes ahead during a sync; a missing target file while a sync runs or is stalled gives `SYNC_PENDING` with nothing written. Sync state comes from watching `sync.log`, not polling. *Check:* tests with a scripted `sync.log`.
+- [x] **R-WRT-09** (R1) Sync gating (Q93–Q95): until `ob`'s `sync.log` first says `Fully synced`, every call returns "starting: vault syncing". After that Sagwan never waits on sync: a write to an existing file goes ahead during a sync; a missing target file while a sync runs or is stalled gives `SYNC_PENDING` with nothing written. Sync state comes from watching `sync.log`, not polling. *Check:* tests with a scripted `sync.log`.
 - [x] **R-WRT-10** (R1) Text check (Q106–Q108): item text and heading titles outside the allowed grammar are refused with `TEXT_INVALID` (field, reason code, span), never rewritten; then the assembled file is parsed before and after with a CommonMark parser and the write is refused unless the new line is exactly one list item of allowed pieces and nothing else changed. *Check:* unit tests per refused construct (line breaks, images, embeds, HTML, hidden-target links, shortcut references, fences, `%%`, `^sg-`, other schemes, Dataview and Tasks markers, leading markers, bidi, length) and per context case (reference defined elsewhere, divider, unclosed fence above).
 
 ## GitHub (Q61)
@@ -88,21 +88,21 @@ When a requirement is met, change its box to `[x]` and run `node scripts/build-p
 
 Tool descriptions must describe exactly what the code does (no promises of atomicity or "no partial results" unless true). Release 1 has six tools: `save`, `undo`, `read`, `list_items`, `search`, `receipts` (Q91).
 
-- [ ] **R-TOOL-01** (R1) `save(items[], file, heading?, create_heading?, format?, agent?, conversation?)` is the only write tool. `file` is required and must be a destination; items go under `heading` (a list of up to 3 titles, Q102–Q104), or at the end of the file without one. Item text follows R-WRT-10. Its description says to fetch the map first (Q79, Q86, Q114).
+- [x] **R-TOOL-01** (R1) `save(items[], file, heading?, create_heading?, format?, agent?, conversation?)` is the only write tool. `file` is required and must be a destination; items go under `heading` (a list of up to 3 titles, Q102–Q104), or at the end of the file without one. Item text follows R-WRT-10. Its description says to fetch the map first (Q79, Q86, Q114).
 - [ ] **R-TOOL-02** (R2) `save` with a note kind creates a new note from `title` and `body` in the right shape (R-MEM-04), in a folder destination (Q89).
 - [ ] **R-TOOL-03** (R2) `edit_section(destination, heading, op, content, expected_checksum?)`: append, prepend or replace a section in a configured destination (replace needs the checksum).
-- [ ] **R-TOOL-04** (R1) `read(path?)`: with a path, the file's content plus checksum, only inside configured destinations (R-WRT-04). With no path, the map (Q79). Its description tells the agent to fetch the map once per conversation and reuse it. *Check:* the map of a sample destination lists files, heading outlines and formats, and no item text.
-- [ ] **R-TOOL-05** (R1) `list_items(file, heading?)`: items under a heading, plus sync health.
+- [x] **R-TOOL-04** (R1) `read(file?)`: with a file, its content plus checksum, only inside configured destinations (R-WRT-04). With no file, the map (Q79). Its description tells the agent to fetch the map once per conversation and reuse it. *Check:* the map of a sample destination lists files, heading outlines and formats, and no item text.
+- [x] **R-TOOL-05** (R1) `list_items(file, heading?)`: every item in the file, or under a heading and its sub-headings, ticked or not (Q138), plus a warning when sync is unhealthy.
 - [ ] **R-TOOL-06** (R1) `search(query, sources?, status?, limit?)`: keyword search with snippets, paths and checksums (hybrid in release 2).
 - [ ] **R-TOOL-07** (R2) `get_context()`: preferences, active decisions and current projects, for the start of a chat. Dropped from release 1 until memory management is designed (Q91).
 - [ ] **R-TOOL-08** (R2) `links(path)` and `backlinks(path)`.
-- [ ] **R-TOOL-09** (R1) `undo(receipt_id)` and `receipts(limit?)`: recent writes, with the current sync health and, for each saved line, whether it is there, changed or missing (Q135).
-- [ ] **R-TOOL-10** (R1) `format` is an enum. A `file` outside the destinations fails with a typed error listing the allowed files, so a model can't write to an invented target (Q79, Q114).
-- [ ] **R-TOOL-11** (R1) Write tool descriptions say: call only when the user asks to save; if only suspected, ask first (Q13).
+- [x] **R-TOOL-09** (R1) `undo(receipt_id)` and `receipts(limit?)`: recent writes, with the current sync health and, for each saved line, whether it is there, changed or missing (Q135).
+- [x] **R-TOOL-10** (R1) `format` is an enum. A `file` outside the destinations fails with a typed error listing the allowed files, so a model can't write to an invented target (Q79, Q114).
+- [x] **R-TOOL-11** (R1) Write tool descriptions say: call only when the user asks to save; if only suspected, ask first (Q13).
 
 ## MCP transport
 
-- [ ] **R-MCP-01** (R1) Streamable HTTP, stateless (spec 2026-07-28), one endpoint `/mcp`, using the official TypeScript SDK. *Check:* MCP Inspector connects and lists tools.
+- [x] **R-MCP-01** (R1) Streamable HTTP, stateless (spec 2026-07-28), one endpoint `/mcp`, using the official TypeScript SDK. *Check:* MCP Inspector connects and lists tools.
 - [ ] **R-MCP-02** (R1) The token is checked on every request (no per-connection auth). *Check:* an expired token fails the next call.
 
 ## Auth (Q43, Q48, Q50)

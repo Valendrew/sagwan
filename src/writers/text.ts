@@ -44,6 +44,10 @@ export function decode(bytes: Uint8Array, rel: string): string {
   }
 }
 
+export function hideBom(text: string): string {
+  return text.startsWith(BOM) ? text.slice(BOM.length) : text;
+}
+
 /**
  * Runs `transform` on `before`. A byte-order mark stays in the file but is hidden from the
  * Markdown layer, whose parser would otherwise read it as part of the first heading.
@@ -53,6 +57,6 @@ export function applyTransform<T>(
   transform: (text: string) => Transformed<T>,
 ): { after: string; result: T } {
   const bom = before.startsWith(BOM) ? BOM : "";
-  const { text, result } = transform(before.slice(bom.length));
+  const { text, result } = transform(hideBom(before));
   return { after: bom + text, result };
 }

@@ -7,6 +7,7 @@
 //   - own content: from below the heading to its first sub-heading (where items go);
 //   - section: down to the next heading of the same or a higher level.
 import type { List, Root, RootContent } from "mdast";
+import { MarkdownError } from "./errors.js";
 import { splitLines, type Line } from "./lines.js";
 import { parseMarkdown } from "./parse.js";
 
@@ -154,4 +155,19 @@ export function outlineText(o: Outline): string {
   };
   walk(o.headings, 0);
   return out.length > 0 ? out.join("\n") : "(no headings)";
+}
+
+/** HEADING_NOT_FOUND, with the real outline so the agent can retry at once (Q79). */
+export function headingNotFound(
+  doc: Doc,
+  heading: readonly string[],
+  found: number,
+): MarkdownError {
+  const missing = heading.slice(0, found + 1);
+  const o = outline(doc);
+  return new MarkdownError(
+    "HEADING_NOT_FOUND",
+    `no heading ${missing.join(" › ")} in this file; its outline is:\n${outlineText(o)}`,
+    { heading, missing, outline: o },
+  );
 }
