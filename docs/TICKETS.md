@@ -128,10 +128,11 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 - **Done when:** the `sync` launcher runs one `ob` per vault (Q99); the vault on this PC is downloaded again into `sources/<name>` (Q141), with `ob sync-setup` run for the new path (its `config.json` stores `vaultPath`); one image (amd64, Q144) with Sagwan and `obsidian-headless`; `compose.yaml` with `app` and `sync` and memory limits; `/healthz`; running on this PC with the test vault.
 - **Notes:** several vaults are experimental (Q97): unit-tested, not tried on a real multi-vault setup. `docker compose up -d --build`; the launcher is `src/sync/launcher.ts` (entry `src/sync-main.ts`). It never creates a vault folder (`ob sync-setup` does) and reads `sagwan.yaml` once: restart `sync` after adding a vault. `ob` keeps its state where `XDG_CONFIG_HOME` points. Each container gets only its own secrets, though `app` can read the folder with `ob`'s keys: saves need one mount. Image 546 MB; `app` used 39 MB at rest. Tested in containers with a fake `ob` and made-up data: save, undo, block and unblock, stop. With the real vault (6 Dec 2026): first sync about 6 s, ready at once, no uploads, files identical to the old copy; a killed `ob` came back, and both containers restarted cleanly; `sync` used 37 MB. Saving to the real vault is 2.11. `/healthz` gains the index in 4.1; R-DEP-05 is finished by 5.2.
 
-### 2.11 👤 Step 2 demo · `todo`
+### 2.11 👤 Step 2 demo · `doing`
 - **Requirements:** R-AUTH-01, R-WRT-05, R-GH-01
 - **Needs:** 2.10, 2.8
 - **Done when:** Claude Code and Codex, connected to Sagwan in Docker on this PC, save a task to the test vault and to the scratch repo, get receipts, and undo one; the concurrent-write, GitHub-conflict and retry tests pass against the running containers.
+- **Notes:** live tests on 6 Dec 2026 against the containers, the real vault and the scratch repo. Four parallel saves all landed (vault about 0.1 s; GitHub one at a time, about 1.6 s each); a lost reply and two retries gave one entry; during the saves and undos, `ob` uploaded only the test note (R-DEP-07). **Bug found and fixed:** when two pushes reach GitHub together, the slower gets `[remote rejected] (cannot lock ref … is at … but expected …)`, not `[rejected]`; Sagwan failed with `GIT_FAILED` instead of rebuilding (Q122).
 
 ## Release 1 · Step 3 · OAuth and claude.ai
 

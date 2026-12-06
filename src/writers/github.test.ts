@@ -19,6 +19,7 @@ import {
   AUTHOR,
   GitHubWriter,
   gitEnv,
+  isOutOfDate,
   runGit,
   saveSubject,
   type GitHubWriterOptions,
@@ -333,7 +334,24 @@ describe("GitHub writer (R-GH-01, R-GH-02, R-GH-03, Q120–Q123)", () => {
     await git(origin, "config", "core.bare", "false"); // main is now "checked out" there
     const err = await errorOf(w.update(source, NOTE, add("x"), info()));
     expect((err as WriteError).code).toBe("GIT_FAILED");
+    expect((err as Error).message).toContain("[remote rejected]"); // the remote's reason
     expect(await status()).toBe("");
+  });
+
+  // What GitHub really answers (ticket 2.11); two local pushes don't reproduce it reliably.
+  it.each([
+    ["[rejected] (fetch first)", true],
+    ["[rejected] (non-fast-forward)", true],
+    [
+      "[remote rejected] (cannot lock ref 'refs/heads/main': is at 16d4ef30 but expected 69e4f75a)",
+      true,
+    ],
+    ["[remote rejected] (cannot lock ref 'refs/heads/main': Permission denied)", false],
+    ["[remote rejected] (protected branch hook declined)", false],
+    ["[remote rejected] (pre-receive hook declined)", false],
+  ])("retries only a push that came too late: %s → %s", (answer, retry) => {
+    const line = `!\tHEAD:refs/heads/main\t${answer}`;
+    expect(isOutOfDate(`To https://github.com/o/r.git\n${line}\nDone\n`)).toBe(retry);
   });
 
   it("writes once when a push lands but its answer is lost (R-WRT-05, Q128)", async () => {
