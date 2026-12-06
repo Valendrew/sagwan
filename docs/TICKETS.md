@@ -149,16 +149,16 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 - **Read:** RFC 9728, RFC 8707; the OAuth section of [reading-list.md](reading-list.md)
 - **Notes:** the public port is `src/mcp/public.ts`; both ports share `src/mcp/handler.ts`. `startApp()` takes a `verify` function, which refuses every token until 3.2 supplies a real one. Set up with `sudo tailscale up --hostname=sagwan` and `sudo tailscale funnel --bg 3001`; `SAGWAN_PUBLIC_URL` opens the port. Tested on 7 Dec 2026 through Funnel's public relay: Funnel passes on the Host header the caller sends, so a forged one gets `403`; neither port answers on the LAN or tailnet address. On this PC the public name resolves to the tailnet address, so test the relay with `curl --resolve`. R-AUTH-02 waits for a real login (3.3); R-DEP-09 for MCP Inspector (3.4) and the README (5.1).
 
-### 3.2 Authorization server on a library · `todo`
+### 3.2 Authorization server on a library · `doing`
 - **Requirements:** R-AUTH-03, R-AUTH-12, R-AUTH-13
-- **Questions:** Q152, Q153, Q154
+- **Questions:** Q152, Q153, Q154, Q155, Q156
 - **Needs:** 3.1
-- **Done when:** `oidc-provider` (Q152) runs on the public port, its state in SQLite so that logins survive a restart; a first real connection from Claude is tried early (how it sends the client secret is undocumented); RFC 8414 metadata, authorize with PKCE S256, `iss` in the response, token endpoint, short-lived access tokens, rotating refresh tokens (Q153), separate signing key; the one registered client (Q154); tests for each.
+- **Done when:** password login (Q155, Q156); `oidc-provider` (Q152) runs on the public port, its state in SQLite so that logins survive a restart; a first real connection from Claude is tried early (how it sends the client secret is undocumented); RFC 8414 metadata, authorize with PKCE S256, `iss` in the response, token endpoint, short-lived access tokens, rotating refresh tokens (Q153), separate signing key; the one registered client (Q154); tests for each.
 
 ### 3.3 Login, consent and scopes · `todo`
 - **Requirements:** R-MCP-02, R-AUTH-06, R-AUTH-07, R-PRV-01
 - **Needs:** 3.2
-- **Done when:** password login; consent page where the user picks `read` or `write`; the chosen scope is stored on the grant; every write tool checks scope first; receipts record the OAuth client; tests for both directions.
+- **Done when:** consent page where the user picks `read` or `write`; the chosen scope is stored on the grant; every write tool checks scope first; receipts record the OAuth client; tests for both directions.
 
 ### 3.4 👤 Client matrix and claude.ai · `todo`
 - **Requirements:** R-AUTH-10

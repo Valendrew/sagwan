@@ -169,6 +169,8 @@ Status: ✅ decided · ↪ superseded (see the newer item) · ❓ open
 | Q152 | The OAuth library is **`oidc-provider`, pinned to exactly 9.16.0**, without its experimental CIMD feature (Q154). Two outside checks to remember: it gives the smaller of the granted and the requested scope, so Q50 needs a hook that asks for both scopes before consent; and its default storage forgets every login at a restart, so logins go in SQLite. | ✅ |
 | Q153 | Access tokens last **1 hour**; refresh tokens rotate and expire after **30 days without use**, then the user logs in again. | ✅ |
 | Q154 | **Only Claude may connect from the internet, registered by hand:** one client id and secret, pasted once into Claude, and one fixed return address (`https://claude.ai/api/mcp/auth_callback`). Apps registering themselves (CIMD, DCR), JSON token requests and CORS move to release 2 (R2.10), with ChatGPT: they need URL-fetch protection, quotas and allowlists that one user doesn't need. Connecting takes both the secret and the password. | ✅ |
+| Q155 | The **password page is built in 3.2**, not 3.3, so a real Claude connection can be tried early without an unsafe placeholder. Until 3.3 adds the read/write choice, Claude can only read. The password is asked each time Claude is connected, not each time it is used. | ✅ |
+| Q156 | **After 5 wrong passwords, nobody can log in for 15 minutes**; existing logins keep working. One limit for everyone, because callers can't be told apart behind Docker and Tailscale. Reaching the page takes the random client id, which only the user and Claude have. | ✅ |
 
 ## Stack, hosting and deploy
 
@@ -216,4 +218,4 @@ Status: ✅ decided · ↪ superseded (see the newer item) · ❓ open
 
 ## Open
 
-None. New questions get the next free number (Q155).
+None. New questions get the next free number (Q157).

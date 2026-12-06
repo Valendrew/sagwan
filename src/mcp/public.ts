@@ -1,11 +1,12 @@
 // The public port (Q150), which Tailscale Funnel forwards to: /mcp with an OAuth access token,
-// and the metadata that tells a client where to get one (R-AUTH-02, R-AUTH-08, R-AUTH-09).
+// the metadata that tells a client where to get one, and the OAuth server that gives it
+// (R-AUTH-02, R-AUTH-08, R-AUTH-09).
 //
 // It never sees the static token, so a leaked one is useless from the internet. Anyone can send
 // anything here: the Host must be the public name, the Origin (if any) the public address, and
 // every address in a reply is built from SAGWAN_PUBLIC_URL, never from the request.
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
-import { bearerToken, type VerifyToken } from "../auth/index.js";
+import { bearerToken, refuseAll, type OAuthServer } from "../auth/index.js";
 import type { Logger } from "../log.js";
 import { tokenIdOf } from "../receipts/index.js";
 import { mcpHandler } from "./handler.js";
@@ -17,13 +18,15 @@ const SCOPES = ["read", "write"];
 export interface PublicOptions {
   /** SAGWAN_PUBLIC_URL: `https://<name>`, no slash at the end. */
   readonly url: string;
-  readonly verify: VerifyToken;
+  /** Undefined when Claude's login isn't set up: every call is refused. */
+  readonly oauth: Pick<OAuthServer, "verify" | "handle"> | undefined;
   readonly tools: ToolDeps;
   readonly logger: Logger;
 }
 
-export function createPublicServer({ url, verify, tools, logger }: PublicOptions): Server {
+export function createPublicServer({ url, oauth, tools, logger }: PublicOptions): Server {
   const handle = mcpHandler(tools, logger);
+  const verify = oauth?.verify ?? refuseAll;
   const { host } = new URL(url);
   const resource = `${url}/mcp`;
   const metadata = JSON.stringify({
@@ -84,7 +87,7 @@ export function createPublicServer({ url, verify, tools, logger }: PublicOptions
       res.writeHead(403).end();
       return;
     }
-    const pathname = (req.url ?? "").split("?")[0];
+    const pathname = (req.url ?? "").split("?")[0] ?? "";
     if (pathname === "/mcp") {
       mcp(req, res).catch((error: unknown) => {
         logger.error("cannot check a token", { error });
@@ -97,6 +100,6 @@ export function createPublicServer({ url, verify, tools, logger }: PublicOptions
           .writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" })
           .end(metadata);
       else res.writeHead(405, { Allow: "GET, HEAD" }).end();
-    } else res.writeHead(404).end();
+    } else if (!oauth?.handle(req, res, pathname)) res.writeHead(404).end();
   });
 }
