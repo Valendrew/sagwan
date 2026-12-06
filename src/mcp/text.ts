@@ -110,10 +110,13 @@ export function receiptsText(
   const parts = [...warningLines(warnings), DATA_NOTE];
   for (const s of receipts) {
     const r = s.receipt;
+    // What the agent calls itself, else its app: a label, not proof (Q149).
+    const name = r.provenance.agent ?? r.provenance.client;
+    const by = name === undefined ? "" : ` · by ${JSON.stringify(name)}`;
     parts.push("");
     if (r.op === "undo") {
       const removed = r.removed.map((t) => JSON.stringify(t)).join(", ");
-      parts.push(`${r.id} · ${r.time} · undid ${r.undoes} in ${r.target.id}: ${removed}`);
+      parts.push(`${r.id} · ${r.time}${by} · undid ${r.undoes} in ${r.target.id}: ${removed}`);
       continue;
     }
     const heading = r.target.heading.length ? ` › ${showPath(r.target.heading)}` : "";
@@ -125,7 +128,7 @@ export function receiptsText(
           ? `lines not checked: ${s.unchecked}`
           : undefined;
     parts.push(
-      `${r.id} · ${r.time} · save to ${r.target.id}${heading}${state === undefined ? "" : ` · ${state}`}`,
+      `${r.id} · ${r.time}${by} · save to ${r.target.id}${heading}${state === undefined ? "" : ` · ${state}`}`,
     );
     r.written.forEach((item, i) => {
       const status = s.lines?.[i];

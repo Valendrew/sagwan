@@ -320,7 +320,7 @@ describe.each([VAULT, REPO])("save, undo and receipts on %s", (file) => {
     file === VAULT ? readFile(note(), "utf8") : git(origin(), "show", "main:backlog.md");
 
   it("saves, shows the receipt, and takes it back (R-TOOL-01, R-TOOL-09)", async () => {
-    const s = await call("save", { file, heading: ["Work"], items: ["A", "B"] });
+    const s = await call("save", { file, heading: ["Work"], items: ["A", "B"], agent: "Codex" });
     const id = String(s.data?.receipt_id);
     expect(s.text).toContain(`Saved 2 items to ${file} › Work (receipt ${id}).`);
     expect(s.data).toMatchObject({
@@ -334,6 +334,7 @@ describe.each([VAULT, REPO])("save, undo and receipts on %s", (file) => {
 
     const listed = await call("receipts");
     expect(listed.text).toContain(`- "A": there\n- "B": there`);
+    expect(listed.text).toContain(` · by "Codex" · save to ${file}`);
 
     const u = await call("undo", { receipt_id: id });
     expect(u.text).toContain(`Undid receipt ${id}`);
@@ -341,7 +342,8 @@ describe.each([VAULT, REPO])("save, undo and receipts on %s", (file) => {
     expect(await content()).toBe(START);
     const after = await call("receipts");
     expect(after.text).toContain(`undone by ${String(u.data?.receipt_id)}`);
-    expect(after.text).toContain(`undid ${id} in ${file}: "A", "B"`);
+    // This undo gave no agent name: its app's is shown (Q149).
+    expect(after.text).toContain(` · by "test-client" · undid ${id} in ${file}: "A", "B"`);
   });
 
   it("writes once when a reply is lost, whatever the request id (R-WRT-05, Q128)", async () => {

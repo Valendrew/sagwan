@@ -103,6 +103,7 @@ Status: ✅ decided · ↪ superseded (see the newer item) · ❓ open
 | Q136 | **GitHub reads refresh the clone if it is more than 30 seconds old.** If GitHub can't be reached, they return the local copy with a warning, also after a restart. Writes still need GitHub. | ✅ |
 | Q137 | **Agents see only what they need of a receipt**: its id, time, where, what was saved, skipped or removed, the commit link, delivery and warnings. The caller's IP address, the token's id and the text before and after stay in the log on this PC. | ✅ |
 | Q138 | `list_items` returns **every item, ticked or not**, with no filter flags for now, for simplicity and testing. | ✅ |
+| Q149 | `receipts` stays **one list shared by every agent**, so one agent can undo what another saved, and each line names **the agent** that did it (what it calls itself, else its app's name): a label, not proof. | ✅ |
 | Q139 | **No web framework**: one endpoint on Node's built-in HTTP server. Sagwan refuses to start without a bearer token of at least 32 characters, and listens only on this PC by default (`SAGWAN_HOST`). | ✅ |
 | Q89 | **Note kinds** (`decision`, `project`, `note`) are **postponed**: they need folders, file naming and frontmatter, and the first demo doesn't use them. | ✅ |
 | Q91 | **`get_context` is dropped from release 1.** It would make Sagwan a second memory next to each agent's own, before memory management is designed. Release 1 has six tools: `save`, `undo`, `read`, `list_items`, `search`, `receipts`. | ✅ |
@@ -210,4 +211,4 @@ Status: ✅ decided · ↪ superseded (see the newer item) · ❓ open
 
 ## Open
 
-None. New questions get the next free number (Q149).
+None. New questions get the next free number (Q150).

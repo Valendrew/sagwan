@@ -96,7 +96,7 @@ Tool descriptions must describe exactly what the code does (no promises of atomi
 - [ ] **R-TOOL-06** (R1) `search(query, sources?, status?, limit?)`: keyword search with snippets, paths and checksums (hybrid in release 2).
 - [ ] **R-TOOL-07** (R2) `get_context()`: preferences, active decisions and current projects, for the start of a chat. Dropped from release 1 until memory management is designed (Q91).
 - [ ] **R-TOOL-08** (R2) `links(path)` and `backlinks(path)`.
-- [x] **R-TOOL-09** (R1) `undo(receipt_id)` and `receipts(limit?)`: recent writes, with the current sync health and, for each saved line, whether it is there, changed or missing (Q135).
+- [x] **R-TOOL-09** (R1) `undo(receipt_id)` and `receipts(limit?)`: recent writes by every agent, with the agent's name (Q149), the current sync health and, for each saved line, whether it is there, changed or missing (Q135).
 - [x] **R-TOOL-10** (R1) `format` is an enum. A `file` outside the destinations fails with a typed error listing the allowed files, so a model can't write to an invented target (Q79, Q114).
 - [x] **R-TOOL-11** (R1) Write tool descriptions say: call only when the user asks to save; if only suspected, ask first (Q13).
 
