@@ -28,6 +28,7 @@ ENV NODE_ENV=production \
   SAGWAN_CONFIG=/config/sagwan.yaml \
   SAGWAN_HOST=0.0.0.0 \
   SAGWAN_PORT=3000 \
+  SAGWAN_PUBLIC_PORT=3001 \
   XDG_CONFIG_HOME=/data/sagwan
 # User 1000, like the first user of most Linux PCs: the owner of SAGWAN_DATA_DIR.
 USER node

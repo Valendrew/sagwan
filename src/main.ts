@@ -17,9 +17,16 @@ try {
   };
   process.once("SIGINT", stop);
   process.once("SIGTERM", stop);
-  app.http.on("error", (error) => {
-    logger.error("cannot listen", { error });
-    process.exit(1);
+  for (const server of [app.http, app.publicHttp])
+    server?.on("error", (error) => {
+      logger.error("cannot listen", { error });
+      process.exit(1);
+    });
+  app.publicHttp?.listen(env.SAGWAN_PUBLIC_PORT, env.SAGWAN_HOST, () => {
+    logger.info("listening for the public address", {
+      url: env.SAGWAN_PUBLIC_URL,
+      port: env.SAGWAN_PUBLIC_PORT,
+    });
   });
   app.http.listen(env.SAGWAN_PORT, env.SAGWAN_HOST, () => {
     logger.info("listening", {

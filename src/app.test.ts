@@ -232,6 +232,53 @@ describe("/healthz (R-DEP-04, Q143)", () => {
   });
 });
 
+describe("the public port (R-AUTH-13, Q150)", () => {
+  const post = (server: App["http"], token: string, host?: string) =>
+    new Promise<number>((resolve, reject) => {
+      const req = request(
+        {
+          host: "127.0.0.1",
+          port: (server.address() as AddressInfo).port,
+          path: "/mcp",
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            ...(host === undefined ? {} : { Host: host }),
+          },
+        },
+        (res) => {
+          res.resume();
+          resolve(res.statusCode ?? 0);
+        },
+      );
+      req.on("error", reject);
+      req.end("{}");
+    });
+
+  it("is closed without a public address", async () => {
+    await start();
+    expect(app.publicHttp).toBeUndefined();
+  });
+
+  it("refuses the static token, which still works on the local port", async () => {
+    await start({ SAGWAN_PUBLIC_URL: "https://sagwan.example.ts.net" });
+    const { publicHttp } = app;
+    if (!publicHttp) throw new Error("no public port");
+    await new Promise<void>((resolve) => publicHttp.listen(0, "127.0.0.1", resolve));
+    expect(await post(publicHttp, TOKEN, "sagwan.example.ts.net")).toBe(401);
+    expect(await post(publicHttp, TOKEN, "localhost")).toBe(403);
+    expect(await post(app.http, TOKEN)).not.toBe(401);
+    expect(await post(app.http, TOKEN, "sagwan.example.ts.net")).toBe(403);
+    await app.close();
+    expect(publicHttp.listening).toBe(false);
+  });
+
+  it("is the only port for an OAuth token", async () => {
+    await start();
+    expect(await post(app.http, "an-oauth-access-token")).toBe(401);
+  });
+});
+
 /** The receipt of a reply, as logged on disk. */
 async function savedReceipt(r: Reply): Promise<SaveReceipt> {
   const month = new Date().toISOString().slice(0, 7);

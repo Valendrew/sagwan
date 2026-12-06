@@ -19,10 +19,13 @@ x-service: &service
 services:
   app:
     <<: *service
-    ports: ["127.0.0.1:${SAGWAN_PORT:-3000}:3000"] # this PC only (Q139)
+    ports:
+      - "127.0.0.1:${SAGWAN_PORT:-3000}:3000" # this PC only (Q139)
+      - "127.0.0.1:${SAGWAN_PUBLIC_PORT:-3001}:3001" # for Tailscale Funnel (Q150)
     environment:
       SAGWAN_BEARER_TOKEN: ${SAGWAN_BEARER_TOKEN:-}
       SAGWAN_GITHUB_TOKEN: ${SAGWAN_GITHUB_TOKEN:-}
+      SAGWAN_PUBLIC_URL: ${SAGWAN_PUBLIC_URL:-}
       SAGWAN_READ_ONLY: ${SAGWAN_READ_ONLY:-false}
     volumes:
       # One mount, not one per folder: a save is renamed from tmp/ into sources/ (Q115), and

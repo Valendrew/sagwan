@@ -162,9 +162,13 @@ Status: ✅ decided · ↪ superseded (see the newer item) · ❓ open
 |---|---|---|
 | Q8 | One static secret header. | ↪ Q43 |
 | Q24 | Secret in the URL path for Claude; no per-client secrets, limits or rotation. | ↪ Q43, Q48 (secret URL never used) |
-| Q43 | **OAuth 2.1 built into the server** (CIMD + DCR, a login page with a password), plus a **bearer token for the CLIs**. Built on a **maintained library** (the MCP SDK's auth helpers or `oidc-provider`), not written from the RFCs (Q60). | ✅ |
+| Q43 | **OAuth 2.1 built into the server** (CIMD + DCR, a login page with a password), plus a **bearer token for the CLIs**. Built on a **maintained library** (the MCP SDK's auth helpers or `oidc-provider`), not written from the RFCs (Q60). | ✅ (client registration: ↪ Q154) |
 | Q48 | Staging: **step 2** works without claude.ai (Claude Code and Codex with the bearer token). **Step 3** adds OAuth, tested against several clients, and only then is claude.ai connected. | ✅ |
 | Q50 | The consent page lets the user choose the scope: `read` or `write` (release 1); `propose` in release 2. The scope comes from the consent page, never from the client's request. | ✅ |
+| Q150 | **Two ports.** The local port takes only the static token and serves `/healthz`. Funnel forwards only to a second, public port, which takes only OAuth tokens issued for the public `/mcp`, and serves the metadata, login and consent pages. A leaked static token is then useless from the internet, and nothing relies on the Host header or an IP address to tell local from public. Until OAuth works, the public port refuses every call. | ✅ |
+| Q152 | The OAuth library is **`oidc-provider`, pinned to exactly 9.16.0**, without its experimental CIMD feature (Q154). Two outside checks to remember: it gives the smaller of the granted and the requested scope, so Q50 needs a hook that asks for both scopes before consent; and its default storage forgets every login at a restart, so logins go in SQLite. | ✅ |
+| Q153 | Access tokens last **1 hour**; refresh tokens rotate and expire after **30 days without use**, then the user logs in again. | ✅ |
+| Q154 | **Only Claude may connect from the internet, registered by hand:** one client id and secret, pasted once into Claude, and one fixed return address (`https://claude.ai/api/mcp/auth_callback`). Apps registering themselves (CIMD, DCR), JSON token requests and CORS move to release 2 (R2.10), with ChatGPT: they need URL-fetch protection, quotas and allowlists that one user doesn't need. Connecting takes both the secret and the password. | ✅ |
 
 ## Stack, hosting and deploy
 
@@ -178,6 +182,7 @@ Status: ✅ decided · ↪ superseded (see the newer item) · ❓ open
 | Q42 | Main host: a **Hetzner 4 GB VPS** (CAX11 or CX23). The same image runs on a home Pi 5 or mini-PC. | ↪ Q29/Q67 for release 1 |
 | Q29, Q67 | Release 1 is **self-hosted on this PC** in Docker; the agent runs commands here with the user's approval per command. Later the same image moves to an always-on machine with only configuration changes. Obsidian desktop is removed from this PC, so **Headless Sync is the only Obsidian here**, for the test vault and later the real vault. | ✅ |
 | Q25 | Public HTTPS through **Tailscale Funnel** (`https://<pc>.<tailnet>.ts.net`): free, no domain, no certificates to manage. No Caddy on this PC. Switching to a bought domain later means a new `SAGWAN_PUBLIC_URL`, re-adding the Claude connector and logging in again (about 10 minutes). | ✅ |
+| Q151 | The public name is **`sagwan`** (`https://sagwan.<tailnet>.ts.net`), not the PC's name: names with HTTPS certificates are listed publicly. | ✅ |
 | Q30 | A **separate test vault** until step 5, then the real vault after a backup. A committed `.env.example` lists every secret; each is asked for only when its step needs it. | ↪ Q74 for the test vault |
 | Q74 | The Obsidian plan allows **one remote vault**, so there is no separate test vault: Headless Sync on this PC connects to the **real vault** with selective sync limited to **one test folder**, until step 5 widens the folder list. A folder outside the list must never appear on this PC (R-DEP-07). | ✅ |
 | Q44 | One-click deploy = **Docker Compose + `npx sagwan init`** on any Linux home server or VPS. No Railway or Render templates. Release 1 ships Compose with a hand-written `.env`; the `init` wizard and the home (`cloudflared`) profile are release 2 (Q60). | ✅ |
@@ -211,4 +216,4 @@ Status: ✅ decided · ↪ superseded (see the newer item) · ❓ open
 
 ## Open
 
-None. New questions get the next free number (Q150).
+None. New questions get the next free number (Q155).

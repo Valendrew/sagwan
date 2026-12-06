@@ -14,6 +14,7 @@ describe("parseEnv (R-CFG-02)", () => {
     const env = parseEnv({ SAGWAN_GITHUB_TOKEN: "", SAGWAN_PORT: "" });
     expect(env).toEqual({
       SAGWAN_PORT: 3000,
+      SAGWAN_PUBLIC_PORT: 3001,
       SAGWAN_HOST: "127.0.0.1",
       SAGWAN_DATA_DIR: "/data/sagwan",
       SAGWAN_CONFIG: "/config/sagwan.yaml",
@@ -25,6 +26,14 @@ describe("parseEnv (R-CFG-02)", () => {
     const env = parseEnv({ SAGWAN_PORT: "8080", SAGWAN_READ_ONLY: "true" });
     expect(env.SAGWAN_PORT).toBe(8080);
     expect(env.SAGWAN_READ_ONLY).toBe(true);
+  });
+
+  it("accepts only an https origin as the public URL", () => {
+    const url = (v: string) => parseEnv({ SAGWAN_PUBLIC_URL: v }).SAGWAN_PUBLIC_URL;
+    expect(url("https://Sagwan.example.ts.net/")).toBe("https://sagwan.example.ts.net");
+    expect(url("")).toBeUndefined();
+    for (const bad of ["http://a.example", "https://a.example/mcp", "https://u:p@a.example", "a"])
+      expect(() => url(bad), bad).toThrow("SAGWAN_PUBLIC_URL");
   });
 
   it("names the variable but never prints its value", () => {
