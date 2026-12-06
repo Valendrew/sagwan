@@ -6,7 +6,7 @@ import { DestinationError } from "../config/destinations.js";
 import { parseConfig } from "../config/load.js";
 import { MarkdownError } from "../markdown/index.js";
 import { ReceiptLog } from "../receipts/log.js";
-import { receiptText, tokenIdOf, type Provenance } from "../receipts/receipt.js";
+import { tokenIdOf, type Provenance } from "../receipts/receipt.js";
 import { GitHubWriter, gitEnv, runGit } from "../writers/github.js";
 import { prepareTmpDir, VaultWriter } from "../writers/vault.js";
 import { save } from "./save.js";
@@ -79,6 +79,7 @@ beforeEach(async () => {
     github,
     log: new ReceiptLog(path.join(dir, "receipts")),
     locks: new TargetLocks(),
+    sync: { settled: () => true },
     now: () => new Date("2026-12-04T18:00:00.000Z"),
     remoteUrl: () => origin,
   };
@@ -104,7 +105,6 @@ describe("save (R-RCP-01, R-RCP-02, R-PRV-01, R-PRV-02)", () => {
     expect(r.change?.after).toBe(`- [ ] Rotate keys ^sg-${r.id}-1\n`);
     // Self-reports are cleaned before they are stored (Q126).
     expect(r.provenance).toEqual({ ...PROV, client: "claude-code", agent: "Claude Code" });
-    expect(receiptText(r)).toContain("Sync: not checked yet.");
   });
 
   it("logs a call where every item was already there", async () => {
@@ -145,6 +145,15 @@ describe("save (R-RCP-01, R-RCP-02, R-PRV-01, R-PRV-02)", () => {
         provenance: PROV,
       }),
     ).rejects.toBeInstanceOf(MarkdownError);
+    expect(await deps.log.recent(10)).toEqual([]);
+  });
+
+  it("says SYNC_PENDING for a note missing while sync is unsettled (R-WRT-09, Q95)", async () => {
+    await rm(path.join(dir, "sources/vault/Sagwan-test/Tasks.md"));
+    const req = { file: "vault:Sagwan-test/Tasks.md", items: [{ text: "x" }], provenance: PROV };
+    await expect(save(deps, req)).rejects.toMatchObject({ code: "FILE_MISSING" });
+    const syncing = { ...deps, sync: { settled: () => false } };
+    await expect(save(syncing, req)).rejects.toMatchObject({ code: "SYNC_PENDING" });
     expect(await deps.log.recent(10)).toEqual([]);
   });
 });

@@ -107,16 +107,17 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 - **Done when:** a retry after a lost reply writes once and names the original receipt; undo takes back unchanged lines and refuses changed ones, for the vault and for GitHub.
 - **Notes:** `undo()` in `src/memory/undo.ts` (errors `RECEIPT_NOT_FOUND`, `NOTHING_TO_UNDO`, `CANNOT_UNDO_UNDO`, `LINES_CHANGED`), over the pure `removeItems` in `src/markdown/remove.ts`. An item that gained sub-items or a second line counts as changed. `save` and `undo` share `withTarget` (`src/memory/target.ts`), which holds a lock until the receipt is logged: 2.9 must create **one** `TargetLocks`, `ReceiptLog` and pair of writers per process, not per request. A push that fails without an answer is `PUSH_UNCERTAIN`. Known limits: a crash (or `PUSH_UNCERTAIN`) between a change and its receipt leaves a save that can't be undone, or an undo whose repeat says the lines are gone; undo leaves the final newline that a save added to a file without one. Left for later: the same and new request ids over the wire (2.9), real Obsidian Sync (2.8), what Claude Code and Codex really send after a lost reply (2.11).
 
-### 2.8 Sync health in receipts · `todo`
+### 2.8 Sync health in receipts · `done`
 - **Requirements:** R-RCP-05, R-WRT-09
 - **Needs:** 1.4, 2.6
-- **Done when:** a watcher on `sync.log` gives the sync state without polling; calls answer "starting" until the first `Fully synced`; a missing target during a sync gives `SYNC_PENDING` (Q93–Q95); receipts show `ok`, `pending` or `stalled <duration>`; tested with the sync service stopped.
-- **Notes:** from 2.4: add the `sync.log` half of the quiet period (Q119): no download of the target note in progress (`Downloading <file>` without its `Downloaded`). From 1.4: read sync state from `sync.log` and `state.db` (`pending_files`) in the `ob` config folder. After a write syncs, check the written line is still in the file (a `merge` can add a blank line; a same-line edit could mix text) and say so in the receipt (Q77).
+- **Questions:** Q132, Q133, Q134, Q135
+- **Done when:** a watcher on `sync.log` gives the sync state without polling; Sagwan is "starting" until the first `Fully synced`; a missing target during a sync gives `SYNC_PENDING` (Q93–Q95); replies show delivery and warn when sync is stalled; a note `ob` is replacing is not written; tested with sync stopped.
+- **Notes:** `SyncMonitor` in `src/sync/` (watches `$SAGWAN_DATA_DIR/obsidian-headless/sync/*/sync.log`, never opens `config.json` or `state.db`). To wire in 2.9: start one `SyncMonitor`; pass it to `ConfigState` and `WriteDeps` as `sync`, and its `replacing` to `VaultWriter`; answer every call with the reasons while `ConfigState.status` isn't `ready` (R-WRT-09 stays open until then); reply with `receiptText(receipt, deliveryOf(receipt, sync, root))`. The app needs `ob`'s folder and the vault at the same paths as `ob` (2.10). `ob` 0.0.14 handles one file at a time, so a note counts as being replaced only until the next log line about anything else. The real log of 3–4 Dec, replayed: heartbeats every 30 s, 94 replacements, longest 342 ms. Not tested: a running `ob` (2.11).
 
 ### 2.9 MCP server and tools · `todo`
-- **Requirements:** R-MCP-01, R-MCP-02, R-AUTH-01, R-TOOL-01, R-TOOL-04, R-TOOL-05, R-TOOL-09, R-TOOL-10, R-TOOL-11, R-WRT-07
-- **Needs:** 1.2, 2.3, 2.7
-- **Done when:** `save`, `read`, `list_items`, `undo` and `receipts` work over `/mcp` with the bearer token; `read` with no path returns the map, and its description tells the agent to fetch it once per conversation; `HEADING_NOT_FOUND` and a wrong `file` return what the agent needs to retry without another call (Q79); tool descriptions match the code; read-only mode hides write tools; MCP Inspector lists and calls them.
+- **Requirements:** R-WRT-09, R-MCP-01, R-MCP-02, R-AUTH-01, R-TOOL-01, R-TOOL-04, R-TOOL-05, R-TOOL-09, R-TOOL-10, R-TOOL-11, R-WRT-07
+- **Needs:** 1.2, 2.3, 2.7, 2.8
+- **Done when:** `save`, `read`, `list_items`, `undo` and `receipts` work over `/mcp` with the bearer token; `read` with no path returns the map, and its description tells the agent to fetch it once per conversation; `HEADING_NOT_FOUND` and a wrong `file` return what the agent needs to retry without another call (Q79); tool descriptions match the code; `receipts` shows whether each saved line is there, changed or missing (Q135); read-only mode hides write tools; MCP Inspector lists and calls them.
 
 ### 2.10 Docker image and Compose · `todo`
 - **Requirements:** R-DEP-01, R-DEP-02, R-DEP-04, R-DEP-05

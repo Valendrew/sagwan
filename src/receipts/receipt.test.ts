@@ -77,7 +77,6 @@ describe("receipt (R-RCP-01, R-RCP-03, R-RCP-06, R-PRV-01, R-PRV-02)", () => {
         checksumBefore: expect.stringMatching(/^sha256:[0-9a-f]{64}$/) as string,
         checksumAfter: expect.stringMatching(/^sha256:[0-9a-f]{64}$/) as string,
       },
-      sync: { state: "not_checked" },
       attempts: 1,
       lockWaitMs: 0,
       durationMs: 12.3,
@@ -99,7 +98,6 @@ describe("receipt (R-RCP-01, R-RCP-03, R-RCP-06, R-PRV-01, R-PRV-02)", () => {
         "Created heading Work › CI.",
         'Skipped 1 duplicate already in the file: "Buy milk" (line 2 under Home).',
         'Skipped 1 repeat within this call: "Rotate keys".',
-        "Sync: not checked yet.",
       ].join("\n"),
     );
   });

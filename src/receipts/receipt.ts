@@ -7,6 +7,7 @@ import { createHash } from "node:crypto";
 import type { AppendResult, Format, RemoveResult } from "../markdown/index.js";
 import { checksum, showPath } from "../markdown/index.js";
 import type { WriteOutcome } from "../writers/index.js";
+import { deliveryText, type Delivery } from "./delivery.js";
 import { changedRegion, type Region } from "./region.js";
 
 export const PRINCIPAL = "owner";
@@ -25,11 +26,6 @@ export interface Provenance {
   readonly conversation?: string;
   /** The address the request came from, as Sagwan sees it (may be a proxy). */
   readonly ip?: string;
-}
-
-/** Sync health; `ok`, `pending` and `stalled` come with ticket 2.8 (R-RCP-05). */
-export interface SyncState {
-  readonly state: "not_checked";
 }
 
 export type Receipt = SaveReceipt | UndoReceipt;
@@ -56,7 +52,6 @@ interface BaseReceipt {
   readonly warnings: readonly string[];
   /** The region for undo; absent when nothing changed (Q125). */
   readonly change?: Region & { readonly checksumBefore: string; readonly checksumAfter: string };
-  readonly sync: SyncState;
   readonly attempts: number;
   readonly lockWaitMs: number;
   readonly durationMs: number;
@@ -166,7 +161,6 @@ function common(input: Pick<SaveReceiptInput, "id" | "now" | "outcome" | "proven
           },
         }
       : {}),
-    sync: { state: "not_checked" as const },
     attempts: outcome.attempts,
     lockWaitMs: round(outcome.lockWaitMs),
     durationMs: round(outcome.durationMs),
@@ -174,9 +168,12 @@ function common(input: Pick<SaveReceiptInput, "id" | "now" | "outcome" | "proven
   };
 }
 
-/** The short text the model reads next to the structured receipt (Q127). */
-export function receiptText(r: Receipt): string {
-  return r.op === "undo" ? undoText(r) : saveText(r);
+/**
+ * The short text the model reads next to the structured receipt (Q127). A reply to a write
+ * adds how it was delivered (Q133).
+ */
+export function receiptText(r: Receipt, delivery: Delivery = {}): string {
+  return [r.op === "undo" ? undoText(r) : saveText(r), ...deliveryText(delivery)].join("\n");
 }
 
 function undoText(r: UndoReceipt): string {
@@ -188,7 +185,6 @@ function undoText(r: UndoReceipt): string {
   for (const h of r.keptHeadings)
     parts.push(`Kept heading ${showPath(h)}: something else is under it now.`);
   if (r.target.commitUrl) parts.push(`Commit: ${r.target.commitUrl}`);
-  if (r.target.type === "obsidian") parts.push(`Sync: ${syncText(r.sync)}.`);
   return parts.join("\n");
 }
 
@@ -221,14 +217,7 @@ function saveText(r: SaveReceipt): string {
   }
   for (const w of r.warnings) parts.push(`Warning: ${w}`);
   if (r.target.commitUrl) parts.push(`Commit: ${r.target.commitUrl}`);
-  if (r.target.type === "obsidian" && r.changed) parts.push(`Sync: ${syncText(r.sync)}.`);
   return parts.join("\n");
-}
-
-const SYNC_TEXT: Record<SyncState["state"], string> = { not_checked: "not checked yet" };
-
-function syncText(s: SyncState): string {
-  return SYNC_TEXT[s.state];
 }
 
 /** The first 12 hex characters of the token's SHA-256 (Q126). */
