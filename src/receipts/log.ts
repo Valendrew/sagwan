@@ -12,7 +12,7 @@ import { decodeTime } from "ulid";
 import { isErrno } from "../config/paths.js";
 import { RECEIPT_ID } from "../memory/ids.js";
 import { KeyedLock } from "../writers/lock.js";
-import type { Receipt } from "./receipt.js";
+import type { Receipt, UndoReceipt } from "./receipt.js";
 
 export class ReceiptError extends Error {
   override readonly name = "ReceiptError";
@@ -30,7 +30,12 @@ const MONTH_FILE = /^\d{4}-\d{2}\.jsonl$/;
 export function monthFileOf(id: string): string {
   if (!RECEIPT_ID.test(id))
     throw new ReceiptError("RECEIPT_ID_INVALID", `${id} is not a receipt id`);
-  return new Date(decodeTime(id.toUpperCase())).toISOString().slice(0, 7) + ".jsonl";
+  try {
+    return new Date(decodeTime(id.toUpperCase())).toISOString().slice(0, 7) + ".jsonl";
+  } catch {
+    // The right shape, but a time no clock gives.
+    throw new ReceiptError("RECEIPT_ID_INVALID", `${id} is not a receipt id`);
+  }
 }
 
 export class ReceiptLog {
@@ -78,6 +83,16 @@ export class ReceiptLog {
     const receipts = await this.#readMonth(monthFileOf(id));
     // The last one wins if a receipt was ever written twice.
     return receipts.findLast((r) => r.id === id);
+  }
+
+  /** The undo of save `id`, or undefined. An undo is never older than its save. */
+  async findUndoOf(id: string): Promise<UndoReceipt | undefined> {
+    const first = monthFileOf(id);
+    for (const month of (await this.#months()).filter((m) => m >= first)) {
+      for (const r of await this.#readMonth(month))
+        if (r.op === "undo" && r.undoes === id) return r;
+    }
+    return undefined;
   }
 
   /** The most recent receipts, newest first. */

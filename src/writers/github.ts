@@ -80,6 +80,11 @@ export function saveSubject(file: string, count: number, heading: readonly strin
   return `sagwan: save ${items} to ${file}${under}`;
 }
 
+/** `sagwan: undo 2 items in Projects/Tasks.md`. */
+export function undoSubject(file: string, count: number): string {
+  return `sagwan: undo ${count === 1 ? "1 item" : `${String(count)} items`} in ${file}`;
+}
+
 export class GitHubWriter {
   readonly #locks = new KeyedLock();
   readonly #token: string | undefined;
@@ -157,7 +162,9 @@ export class GitHubWriter {
             done = await this.#attempt(source, rel, transform, commit);
           } catch (err) {
             // Git itself failing (push, network) is not a matter of old text.
-            const refused = !(err instanceof WriteError && err.code === "GIT_FAILED");
+            const refused = !(
+              err instanceof WriteError && ["GIT_FAILED", "PUSH_UNCERTAIN"].includes(err.code)
+            );
             // If the refresh fails too, the refusal is still the more useful error.
             if (mayBeStale && refused && (await this.#wasStale(source).catch(() => false)))
               continue;
@@ -224,7 +231,13 @@ export class GitHubWriter {
       // Porcelain marks an out-of-date push `[rejected]`; anything else (auth, network,
       // a protected branch's `[remote rejected]`) is not fixed by trying again.
       if (push.stdout.includes("\t[rejected]")) return undefined;
-      throw this.#failed("push", push);
+      const failed = this.#failed("push", push);
+      // `!` is the remote's own "no". Without one, the push may have landed (Q128).
+      if (/^!\t/m.test(push.stdout)) throw failed;
+      throw new WriteError(
+        "PUSH_UNCERTAIN",
+        `${failed.message}; the change (receipt ${info.receiptId}) may or may not have reached GitHub. If it did, it can't be undone through Sagwan. Saving the same items again is safe: those already there are skipped`,
+      );
     }
     const sha = (await this.#git(source.dir, ["rev-parse", "HEAD"])).trim();
     return { result, before, after, changed: true, commit: sha };

@@ -9,7 +9,9 @@ export type WriteErrorCode =
   | "CROSS_DEVICE"
   | "SYMLINK"
   | "SOURCE_MISMATCH"
-  | "GIT_FAILED";
+  | "GIT_FAILED"
+  /** The push failed without an answer: it may have landed (Q128). */
+  | "PUSH_UNCERTAIN";
 
 export class WriteError extends Error {
   override readonly name = "WriteError";

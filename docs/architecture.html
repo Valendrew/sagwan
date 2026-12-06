@@ -254,7 +254,7 @@ Why: …</pre>
   <tr><td>Two writes to the same file at once</td><td>A per-file lock runs them one after another; vault writes are atomic (temp file, then rename). Writes to one GitHub repo also run one at a time.</td></tr>
   <tr><td>Someone pushed to the GitHub repo meanwhile</td><td>The push is rejected: fetch, reset the clone to the remote branch and apply again on the fresh text (Q122), up to 3 attempts, then fail with <code>CONFLICT</code> and leave the clone clean.</td></tr>
   <tr><td>Replacing text someone changed meanwhile (superseding; <code>edit_section</code> in release 2)</td><td>The checksum doesn't match: fail with <code>CHECKSUM_MISMATCH</code>; read again and retry.</td></tr>
-  <tr><td>The client timed out and retries a write that succeeded</td><td>The same request id returns the earlier receipt; an identical unchecked line in the last 10 minutes is skipped.</td></tr>
+  <tr><td>The client timed out and retries a write that succeeded</td><td>Items still open in the file are skipped, and the receipt names the save that wrote them (Q128).</td></tr>
   <tr><td>An agent tries to save what it just recalled (release 2)</td><td>Refused with <code>ECHO_OF_RECALL</code> unless it confirms the entry is new. This is the guard against mem0's feedback loop.</td></tr>
   <tr><td>You edit on your phone while Sagwan writes</td><td>Obsidian Sync reconciles; the <code>merge</code> or <code>conflict</code> strategy is chosen by a test (ticket 1.4).</td></tr>
   <tr><td>GitHub or the network is down</td><td>Fail fast with the reason. Nothing is queued, so nothing is silently "pending".</td></tr>

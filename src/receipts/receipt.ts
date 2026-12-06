@@ -4,7 +4,7 @@
 // changed and where, holds the changed region for undo (Q125), the provenance facts of the
 // call (Q126), the timings (Q96), and `principal`/`space`, fixed for now (Q51).
 import { createHash } from "node:crypto";
-import type { AppendResult, Format } from "../markdown/index.js";
+import type { AppendResult, Format, RemoveResult } from "../markdown/index.js";
 import { checksum, showPath } from "../markdown/index.js";
 import type { WriteOutcome } from "../writers/index.js";
 import { changedRegion, type Region } from "./region.js";
@@ -32,11 +32,12 @@ export interface SyncState {
   readonly state: "not_checked";
 }
 
-export interface Receipt {
+export type Receipt = SaveReceipt | UndoReceipt;
+
+interface BaseReceipt {
   readonly id: string;
   /** When the write finished, ISO 8601 UTC. */
   readonly time: string;
-  readonly op: "save";
   readonly principal: string;
   readonly space: string;
   readonly target: {
@@ -52,9 +53,6 @@ export interface Receipt {
   };
   /** False when every item was a duplicate: nothing was written. */
   readonly changed: boolean;
-  readonly written: readonly { text: string; format: Format; line: number }[];
-  readonly skipped: AppendResult["skipped"];
-  readonly createdHeadings: readonly (readonly string[])[];
   readonly warnings: readonly string[];
   /** The region for undo; absent when nothing changed (Q125). */
   readonly change?: Region & { readonly checksumBefore: string; readonly checksumAfter: string };
@@ -63,6 +61,24 @@ export interface Receipt {
   readonly lockWaitMs: number;
   readonly durationMs: number;
   readonly provenance: Provenance;
+}
+
+export interface SaveReceipt extends BaseReceipt {
+  readonly op: "save";
+  readonly written: readonly { text: string; format: Format; line: number }[];
+  readonly skipped: AppendResult["skipped"];
+  readonly createdHeadings: readonly (readonly string[])[];
+}
+
+export interface UndoReceipt extends BaseReceipt {
+  readonly op: "undo";
+  /** The receipt id of the save this took back. */
+  readonly undoes: string;
+  /** The texts of the items removed. */
+  readonly removed: readonly string[];
+  readonly removedHeadings: readonly (readonly string[])[];
+  /** Headings the save created, kept because something is under them now (Q130). */
+  readonly keptHeadings: readonly (readonly string[])[];
 }
 
 export interface SaveReceiptInput {
@@ -77,15 +93,11 @@ export interface SaveReceiptInput {
   readonly provenance: Provenance;
 }
 
-export function buildSaveReceipt(input: SaveReceiptInput): Receipt {
+export function buildSaveReceipt(input: SaveReceiptInput): SaveReceipt {
   const { append, outcome } = input;
-  const region = changedRegion(outcome.before, outcome.after);
   return {
-    id: input.id,
-    time: input.now.toISOString(),
+    ...common(input),
     op: "save",
-    principal: PRINCIPAL,
-    space: SPACE,
     target: {
       id: `${input.source}:${input.file}`,
       type: input.sourceType,
@@ -95,11 +107,56 @@ export function buildSaveReceipt(input: SaveReceiptInput): Receipt {
       ...(outcome.commit === undefined ? {} : { commit: outcome.commit }),
       ...(input.commitUrl === undefined ? {} : { commitUrl: input.commitUrl }),
     },
-    changed: outcome.changed,
     written: outcome.changed ? append.items : [],
     skipped: append.skipped,
     createdHeadings: outcome.changed ? append.created : [],
     warnings: append.warnings,
+  };
+}
+
+export interface UndoReceiptInput {
+  readonly id: string;
+  readonly now: Date;
+  readonly saved: SaveReceipt;
+  readonly removal: RemoveResult;
+  readonly outcome: WriteOutcome<unknown> & { readonly commit?: string };
+  readonly commitUrl?: string;
+  readonly provenance: Provenance;
+}
+
+export function buildUndoReceipt(input: UndoReceiptInput): UndoReceipt {
+  const { saved, removal, outcome } = input;
+  const { id, type, source, file, heading } = saved.target;
+  return {
+    ...common(input),
+    op: "undo",
+    undoes: saved.id,
+    target: {
+      id,
+      type,
+      source,
+      file,
+      heading,
+      ...(outcome.commit === undefined ? {} : { commit: outcome.commit }),
+      ...(input.commitUrl === undefined ? {} : { commitUrl: input.commitUrl }),
+    },
+    removed: saved.written.map((w) => w.text),
+    removedHeadings: removal.removedHeadings,
+    keptHeadings: removal.keptHeadings,
+    warnings: [],
+  };
+}
+
+/** What every receipt records, whatever the operation. */
+function common(input: Pick<SaveReceiptInput, "id" | "now" | "outcome" | "provenance">) {
+  const { outcome } = input;
+  const region = changedRegion(outcome.before, outcome.after);
+  return {
+    id: input.id,
+    time: input.now.toISOString(),
+    principal: PRINCIPAL,
+    space: SPACE,
+    changed: outcome.changed,
     ...(outcome.changed
       ? {
           change: {
@@ -109,7 +166,7 @@ export function buildSaveReceipt(input: SaveReceiptInput): Receipt {
           },
         }
       : {}),
-    sync: { state: "not_checked" },
+    sync: { state: "not_checked" as const },
     attempts: outcome.attempts,
     lockWaitMs: round(outcome.lockWaitMs),
     durationMs: round(outcome.durationMs),
@@ -119,6 +176,23 @@ export function buildSaveReceipt(input: SaveReceiptInput): Receipt {
 
 /** The short text the model reads next to the structured receipt (Q127). */
 export function receiptText(r: Receipt): string {
+  return r.op === "undo" ? undoText(r) : saveText(r);
+}
+
+function undoText(r: UndoReceipt): string {
+  const items = r.removed.map((t) => `"${t}"`).join(", ");
+  const parts = [
+    `Undid receipt ${r.undoes} in ${r.target.id}: removed ${items} (receipt ${r.id}, ${r.time}).`,
+  ];
+  for (const h of r.removedHeadings) parts.push(`Removed heading ${showPath(h)}.`);
+  for (const h of r.keptHeadings)
+    parts.push(`Kept heading ${showPath(h)}: something else is under it now.`);
+  if (r.target.commitUrl) parts.push(`Commit: ${r.target.commitUrl}`);
+  if (r.target.type === "obsidian") parts.push(`Sync: ${syncText(r.sync)}.`);
+  return parts.join("\n");
+}
+
+function saveText(r: SaveReceipt): string {
   const where = r.target.heading.length
     ? `${r.target.id} › ${showPath(r.target.heading)}`
     : `${r.target.id} (end of file)`;
@@ -132,12 +206,15 @@ export function receiptText(r: Receipt): string {
   if (fromFile.length) {
     const list = fromFile.map((s) => {
       const at = s.heading?.length ? ` under ${showPath(s.heading)}` : "";
-      return `"${s.text}" (line ${String(s.line)}${at})`;
+      const by = s.savedBy === undefined ? "" : `, saved by receipt ${s.savedBy}`;
+      return `"${s.text}" (line ${String(s.line)}${at}${by})`;
     });
     parts.push(
       `Skipped ${plural(fromFile.length, "duplicate")} already in the file: ${list.join(", ")}.`,
     );
   }
+  if (fromFile.some((s) => s.savedBy !== undefined))
+    parts.push("Undoing an earlier receipt removes everything that save wrote.");
   if (fromCall.length) {
     const list = fromCall.map((s) => `"${s.text}"`).join(", ");
     parts.push(`Skipped ${plural(fromCall.length, "repeat")} within this call: ${list}.`);
