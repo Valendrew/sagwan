@@ -57,7 +57,17 @@ A part whose field is absent disappears with its own "before" and "after", so fi
 
 Field descriptions are for an assistant that will see a few real entries next to them, and will take style, tone, language and length from those. So describe only what the entries can't show: what belongs in the field, the pattern of ids or dates, and any rule the file itself gives for it.`;
 
-export async function learnFormat(fileText: string, model: FormatModel): Promise<LearnedFormat> {
+/** What the user wants changed in a format they were shown. */
+export interface Correction {
+  readonly format: FileFormat;
+  readonly request: string;
+}
+
+export async function learnFormat(
+  fileText: string,
+  model: FormatModel,
+  correction?: Correction,
+): Promise<LearnedFormat> {
   if (fileText.trim() === "")
     throw new FormatError("EMPTY", "the file is empty, so there is no format to learn");
   if (fileText.length > MAX_CHARS)
@@ -66,8 +76,16 @@ export async function learnFormat(fileText: string, model: FormatModel): Promise
       `the file has more than ${String(MAX_CHARS)} characters, too many to learn from`,
     );
 
-  const file = `<file>\n${fileText}\n</file>\n\nHow are this file's entries written?`;
-  let prompt = file;
+  const question = [
+    `<file>\n${fileText}\n</file>\n\nHow are this file's entries written?`,
+    ...(correction
+      ? [
+          `You answered:\n${JSON.stringify(correction.format)}`,
+          `The file's owner wants this changed, and the rest kept:\n${correction.request}`,
+        ]
+      : []),
+  ].join("\n\n");
+  let prompt = question;
   let problems: readonly string[] = [];
   for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
     const answer = await model({ system: SYSTEM, prompt });
@@ -81,7 +99,7 @@ export async function learnFormat(fileText: string, model: FormatModel): Promise
       problems = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
     }
     prompt = [
-      file,
+      question,
       `An earlier answer was wrong:\n${JSON.stringify(answer)}`,
       `Problems:\n${problems.map((p) => `- ${p}`).join("\n")}`,
       ...(different.length > 0
