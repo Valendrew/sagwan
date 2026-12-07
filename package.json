@@ -13,6 +13,7 @@
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "auth:setup": "tsx src/auth-setup.ts",
+    "format:learn": "tsx --env-file-if-exists=.env src/format-learn.ts",
     "dev": "tsx --env-file-if-exists=.env src/main.ts",
     "start": "node dist/main.js",
     "test": "vitest run --passWithNoTests",
@@ -37,6 +38,7 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "@modelcontextprotocol/node": "^2.1.2",
     "@modelcontextprotocol/server": "^2.4.0",
     "better-sqlite3": "^13.2.0",
