@@ -10,6 +10,7 @@ import { mkdir, open, readdir, readFile, type FileHandle } from "node:fs/promise
 import path from "node:path";
 import { decodeTime } from "ulid";
 import { isErrno } from "../config/paths.js";
+import { itemKey } from "../markdown/index.js";
 import { RECEIPT_ID } from "../memory/ids.js";
 import { KeyedLock } from "../writers/lock.js";
 import type { Receipt, UndoReceipt } from "./receipt.js";
@@ -73,7 +74,7 @@ export class ReceiptLog {
     } catch (err) {
       throw new ReceiptError(
         "RECEIPT_NOT_SAVED",
-        `the write landed, but its receipt ${receipt.id} could not be saved (${(err as Error).message}); its lines carry ^sg-${receipt.id}`,
+        `the write landed, but its receipt ${receipt.id} could not be saved (${(err as Error).message}), so it can't be undone through Sagwan`,
       );
     }
   }
@@ -93,6 +94,27 @@ export class ReceiptLog {
         if (r.op === "undo" && r.undoes === id) return r;
     }
     return undefined;
+  }
+
+  /**
+   * What saves wrote to a file and no undo took back: the key of each text (`itemKey`), and
+   * the last save that wrote it. This is all that ties a line to its save (Q174).
+   */
+  async savesTo(target: string): Promise<Map<string, string>> {
+    const saves = new Map<string, readonly string[]>();
+    for (const month of await this.#months())
+      for (const r of await this.#readMonth(month)) {
+        if (r.target.id !== target) continue;
+        if (r.op === "undo") saves.delete(r.undoes);
+        else
+          saves.set(
+            r.id,
+            r.written.map((w) => itemKey(w.text)),
+          );
+      }
+    const found = new Map<string, string>();
+    for (const [id, keys] of saves) for (const key of keys) found.set(key, id);
+    return found;
   }
 
   /** The most recent receipts, newest first. */

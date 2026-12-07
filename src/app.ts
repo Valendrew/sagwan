@@ -11,6 +11,7 @@ import {
   type OAuthSettings,
 } from "./auth/index.js";
 import { ConfigState, EnvError, sourceDir, sourceRoots, type Env } from "./config/index.js";
+import { FormatStore } from "./formats/store.js";
 import type { Logger } from "./log.js";
 import { createHttpServer, createPublicServer } from "./mcp/index.js";
 import { gitSource, TargetLocks, type WriteDeps } from "./memory/index.js";
@@ -79,6 +80,7 @@ export async function startApp({ env, logger, ...opts }: AppOptions): Promise<Ap
       ),
       log: new ReceiptLog(dir("receipts")),
       locks: new TargetLocks(),
+      formats: new FormatStore(dir("formats")),
       sync,
       ...(opts.remoteUrl === undefined ? {} : { remoteUrl: opts.remoteUrl }),
     };

@@ -9,9 +9,17 @@
 //
 // A retry is recognised by the file alone (Q128): items still open there are skipped, and
 // each names the save that wrote it.
-import { appendItems, type AppendItem, type SkippedItem } from "../markdown/index.js";
+import { addEntries } from "../formats/add.js";
+import type { Values } from "../formats/schema.js";
+import {
+  appendItems,
+  itemKey,
+  MarkdownError,
+  type AppendItem,
+  type AppendResult,
+  type SkippedItem,
+} from "../markdown/index.js";
 import { buildSaveReceipt, type Provenance, type SaveReceipt } from "../receipts/receipt.js";
-import type { ReceiptLog } from "../receipts/log.js";
 import { saveSubject } from "../writers/github.js";
 import { newReceiptId } from "./ids.js";
 import { cleanProvenance, withTarget, type WriteDeps } from "./target.js";
@@ -21,7 +29,10 @@ export interface SaveRequest {
   readonly file: string;
   readonly heading?: readonly string[];
   readonly createHeading?: boolean;
-  readonly items: readonly AppendItem[];
+  /** For a file without a format. */
+  readonly items?: readonly AppendItem[];
+  /** For a file with one: the fields of each entry (Q167). */
+  readonly entries?: readonly Values[];
   readonly provenance: Provenance;
 }
 
@@ -29,14 +40,10 @@ export async function save(deps: WriteDeps, req: SaveRequest): Promise<SaveRecei
   return withTarget(deps, req.file, async (target) => {
     const id = (deps.newId ?? newReceiptId)();
     const provenance = cleanProvenance(req.provenance);
+    const add = await adder(deps, req);
     const outcome = await target.update(
       (text) => {
-        const result = appendItems(text, {
-          ...(req.heading === undefined ? {} : { heading: req.heading }),
-          ...(req.createHeading === undefined ? {} : { createHeading: req.createHeading }),
-          items: req.items,
-          receiptId: id,
-        });
+        const result = add(text);
         return { text: result.text, result };
       },
       (result) => ({
@@ -44,9 +51,7 @@ export async function save(deps: WriteDeps, req: SaveRequest): Promise<SaveRecei
         receiptId: id,
       }),
     );
-    const skipped = await Promise.all(
-      outcome.result.skipped.map((s) => confirmSavedBy(deps.log, target.dest.id, s)),
-    );
+    const skipped = await withSavedBy(deps, target.dest.id, outcome.result.skipped);
     const receipt = buildSaveReceipt({
       id,
       now: (deps.now ?? (() => new Date()))(),
@@ -63,17 +68,42 @@ export async function save(deps: WriteDeps, req: SaveRequest): Promise<SaveRecei
   });
 }
 
+/** How this file is added to: in its format if the user approved one, else as list items. */
+async function adder(deps: WriteDeps, req: SaveRequest): Promise<(text: string) => AppendResult> {
+  const format = await deps.formats.get(req.file);
+  const { items = [], entries = [] } = req;
+  const where = {
+    ...(req.heading === undefined ? {} : { heading: req.heading }),
+    ...(req.createHeading === undefined ? {} : { createHeading: req.createHeading }),
+  };
+  const fail = (message: string): never => {
+    throw new MarkdownError("FIELDS_INVALID", message);
+  };
+  if (format) {
+    if (items.length > 0 || entries.length === 0)
+      fail(
+        `${req.file} has a format: send \`entries\`, not \`items\`. Call \`read\` with \`fields: true\` to see its fields`,
+      );
+    return (text) => addEntries(text, format, { ...where, entries });
+  }
+  if (entries.length > 0 || items.length === 0)
+    fail(`${req.file} has no format: send \`items\`, not \`entries\``);
+  return (text) => appendItems(text, { ...where, items });
+}
+
 /**
- * Keeps `savedBy` only if that save is in the log, for this file (Q128): a marker can be
- * copied, or outlive its receipt. Never fails: the write has already landed.
+ * Names the save that wrote each item already there, if it is in the log for this file (Q128).
+ * Never fails: the write has already landed.
  */
-async function confirmSavedBy(
-  log: ReceiptLog,
+async function withSavedBy(
+  deps: WriteDeps,
   target: string,
-  item: SkippedItem,
-): Promise<SkippedItem> {
-  const { savedBy, ...rest } = item;
-  if (savedBy === undefined) return rest;
-  const receipt = await log.find(savedBy).catch(() => undefined);
-  return receipt?.op === "save" && receipt.target.id === target ? item : rest;
+  skipped: readonly SkippedItem[],
+): Promise<readonly SkippedItem[]> {
+  if (skipped.length === 0) return skipped;
+  const saves = await deps.log.savesTo(target).catch(() => new Map<string, string>());
+  return skipped.map((s) => {
+    const savedBy = s.reason === "file" ? saves.get(itemKey(s.text)) : undefined;
+    return savedBy === undefined ? s : { ...s, savedBy };
+  });
 }

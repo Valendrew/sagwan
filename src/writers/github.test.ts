@@ -83,9 +83,9 @@ async function ready(options: GitHubWriterOptions = {}): Promise<GitHubWriter> {
   return w;
 }
 
-function add(text: string, receiptId = newReceiptId()) {
+function add(text: string) {
   return (file: string) => {
-    const r = appendItems(file, { heading: ["Tasks"], items: [{ text }], receiptId });
+    const r = appendItems(file, { heading: ["Tasks"], items: [{ text }] });
     return { text: r.text, result: r };
   };
 }
@@ -130,11 +130,11 @@ describe("GitHub writer (R-GH-01, R-GH-02, R-GH-03, Q120–Q123)", () => {
   it("commits as Sagwan with the receipt trailer and pushes (R-GH-03)", async () => {
     const w = await ready();
     const id = newReceiptId();
-    const out = await w.update(source, NOTE, add("second", id), info(id));
+    const out = await w.update(source, NOTE, add("second"), info(id));
     expect(out.changed).toBe(true);
     expect(out.attempts).toBe(1);
     expect(out.commit).toBe(await originHead());
-    expect(await originNote()).toBe(`## Tasks\n- [ ] first\n- [ ] second ^sg-${id}-1\n`);
+    expect(await originNote()).toBe(`## Tasks\n- [ ] first\n- [ ] second\n`);
     const log = await git(origin, "log", "-1", "--format=%an <%ae>|%cn <%ce>|%B", "main");
     const [author, committer, body] = log.split("|");
     expect(author).toBe(`${AUTHOR.name} <${AUTHOR.email}>`);
@@ -153,11 +153,11 @@ describe("GitHub writer (R-GH-01, R-GH-02, R-GH-03, Q120–Q123)", () => {
       },
     });
     const id = newReceiptId();
-    const out = await w.update(source, NOTE, add("from Sagwan", id), info(id));
+    const out = await w.update(source, NOTE, add("from Sagwan"), info(id));
     expect(out.attempts).toBe(2);
     expect(out.before).toBe("## Tasks\n- [ ] first\n- [ ] from elsewhere\n");
     expect(await originNote()).toBe(
-      `## Tasks\n- [ ] first\n- [ ] from elsewhere\n- [ ] from Sagwan ^sg-${id}-1\n`,
+      `## Tasks\n- [ ] first\n- [ ] from elsewhere\n- [ ] from Sagwan\n`,
     );
     expect(await status()).toBe("");
   });
@@ -198,7 +198,7 @@ describe("GitHub writer (R-GH-01, R-GH-02, R-GH-03, Q120–Q123)", () => {
     const texts = Array.from({ length: 8 }, (_, i) => `parallel ${String(i)}`);
     const outs = await Promise.all(texts.map((t) => w.update(source, NOTE, add(t), info())));
     const final = await originNote();
-    for (const t of texts) expect(final).toContain(`- [ ] ${t} ^sg-`);
+    for (const t of texts) expect(final).toContain(`- [ ] ${t}\n`);
     expect(outs.every((o) => o.attempts === 1)).toBe(true);
     expect(await git(origin, "rev-list", "--count", "main")).toBe("9");
   });
@@ -217,10 +217,10 @@ describe("GitHub writer (R-GH-01, R-GH-02, R-GH-03, Q120–Q123)", () => {
       const w = await ready();
       await editElsewhere("- [ ] first", "- [x] first");
       const id = newReceiptId();
-      const out = await w.update(source, NOTE, add("first", id), info(id));
+      const out = await w.update(source, NOTE, add("first"), info(id));
       expect(out.changed).toBe(true);
       expect(out.attempts).toBe(2);
-      expect(await originNote()).toBe(`## Tasks\n- [x] first\n- [ ] first ^sg-${id}-1\n`);
+      expect(await originNote()).toBe(`## Tasks\n- [x] first\n- [ ] first\n`);
     });
 
     it("finds a heading added on GitHub since", async () => {
@@ -364,14 +364,14 @@ describe("GitHub writer (R-GH-01, R-GH-02, R-GH-03, Q120–Q123)", () => {
       },
     });
     const id = newReceiptId();
-    const err = await errorOf(w.update(source, NOTE, add("once", id), info(id)));
+    const err = await errorOf(w.update(source, NOTE, add("once"), info(id)));
     expect((err as WriteError).code).toBe("PUSH_UNCERTAIN");
     expect((err as Error).message).toContain(id);
     await rename(origin + ".gone", origin);
     const retry = await w.update(source, NOTE, add("once"), info());
     expect(retry.changed).toBe(false);
-    expect(retry.result.skipped[0]?.savedBy).toBe(id);
-    expect(await originNote()).toBe(`## Tasks\n- [ ] first\n- [ ] once ^sg-${id}-1\n`);
+    expect(retry.result.skipped).toHaveLength(1);
+    expect(await originNote()).toBe(`## Tasks\n- [ ] first\n- [ ] once\n`);
   });
 });
 

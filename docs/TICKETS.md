@@ -199,11 +199,12 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 - **Done when:** a file added to `sagwan.yaml` gets a proposed format, the user approves or corrects it, and only then is it kept and used.
 - **Notes:** `npm run format:learn` goes through the files in `sagwan.yaml` without an approved format; with a file's name (`-- "vault:Books.md"`) it learns that one again. The user answers yes, no, or what to change, which goes back to the LLM. It needs a terminal, so an agent can't approve by accident. Approved formats are in `$SAGWAN_DATA_DIR/formats/`; 4.3 reads them with `FormatStore.get(id)`, which the running app can do at any time. An empty file has nothing to learn from and stays a simple list. Until 4.3, a file added to `sagwan.yaml` still gets plain list items.
 
-### 4.3 Save in the file's format · `todo`
+### 4.3 Save in the file's format · `done`
 - **Requirements:** R-FMT-02, R-FMT-03, R-FMT-04
-- **Questions:** Q170, Q171, Q172
+- **Questions:** Q170, Q171, Q172, Q174, Q175, Q176
 - **Needs:** 4.2, 2.7, 2.9
 - **Done when:** agents see each file's fields and examples; `save` takes the fields and Sagwan writes the row or section in its place; receipts and undo work for both, on the vault and on GitHub.
+- **Notes:** `read` with `fields: true` gives an agent the fields, the headings with entries and three examples spread over the file; `save` takes `entries`. `addEntries` (`src/formats/add.ts`) finds the place, writes and checks; `buildEntry` (`render.ts`) checks the fields; `locate` (`src/markdown/locate.ts`) finds saved text again. Without `heading`, a save is refused if entries are under several headings. A new heading can't hold rows, since Sagwan makes no tables. Fields follow the text rules of list items (Q106), so backticks and links inside a field are refused even in files that use them. On 7 Dec 2026 a book and a row were saved and undone on the two copies (Q173) through the running app; both files came back exactly as before.
 
 ### 4.4 👤 Step 4 demo · `todo`
 - **Requirements:** R-FMT-03
@@ -259,7 +260,7 @@ Not ordered yet. Planned after release 1 works.
 
 ### R2.1 Vector search and rank fusion · `todo`
 - **Requirements:** R-IDX-06, R-IDX-07
-- **Done when:** a small local embedding model is chosen (candidates: EmbeddingGemma-300M, Qwen3-Embedding-0.6B) and hybrid search merges keyword and vector results.
+- **Done when:** a small local embedding model is chosen (candidates: EmbeddingGemma-300M, Qwen3-Embedding-0.6B) and hybrid search merges keyword and vector results. Near-duplicates on saving (Q83, Q175) build on it, after a dataset to test them.
 
 ### R2.2 Reranker · `todo`
 - **Requirements:** R-IDX-10

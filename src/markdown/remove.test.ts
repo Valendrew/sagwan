@@ -3,8 +3,6 @@ import { appendItems } from "./append.js";
 import { MarkdownError } from "./errors.js";
 import { removeItems } from "./remove.js";
 
-const ID = "01m912r39j1k169d8nedb8y38k";
-
 /** Saves `texts`, lets `edit` change the file, then removes what was saved. */
 function roundTrip(
   file: string,
@@ -16,10 +14,9 @@ function roundTrip(
     heading,
     createHeading: true,
     items: texts.map((text) => ({ text })),
-    receiptId: ID,
   });
   const edited = edit(saved.text);
-  return removeItems(edited, { receiptId: ID, items: saved.items, created: saved.created });
+  return removeItems(edited, { items: saved.items, created: saved.created });
 }
 
 function refusal(...args: Parameters<typeof roundTrip>): string {
@@ -50,26 +47,27 @@ describe("removeItems (R-RCP-04, Q129, Q130)", () => {
 
   it("leaves edits elsewhere alone and finds moved lines", () => {
     const r = roundTrip(FILE, ["T", "Work"], ["A", "B"], (t) => {
-      const line = `- [ ] A ^sg-${ID}-1\n`;
+      const line = `- [ ] A\n`;
       return t.replace(line, "").replace("- Buy milk\n", `- Buy bread\n- Buy milk\n${line}`);
     });
     expect(r.text).toBe(FILE.replace("- Buy milk\n", "- Buy bread\n- Buy milk\n"));
   });
 
-  it("is not confused by a link to the line", () => {
-    const link = `See [[Tasks#^sg-${ID}-1]]\n`;
-    expect(roundTrip(FILE, ["T", "Work"], ["A"], (t) => t + "\n" + link).text).toContain(link);
+  it("finds a line saved before Q174, with its mark", () => {
+    const mark = " ^sg-01m912r39j1k169d8nedb8y38k-1";
+    const r = roundTrip(FILE, ["T", "Work"], ["A"], (t) => t.replace("] A", `] A${mark}`));
+    expect(r.text).toBe(FILE);
   });
 
   it.each<[string, (t: string) => string, string]>([
-    ["ticked", (t) => t.replace("- [ ] B", "- [x] B"), '"B" was changed (line 6)'],
-    ["reworded", (t) => t.replace("- [ ] B", "- [ ] B2"), '"B" was changed'],
-    ["indented", (t) => t.replace("- [ ] B", "  - [ ] B"), '"B" was changed'],
-    ["deleted", (t) => t.replace(/^.*-2\n/m, ""), '"B" is no longer there'],
-    ["copied", (t) => t + `- [ ] B ^sg-${ID}-2\n`, '"B" is there 2 times'],
-    ["given a sub-item", (t) => t.replace("-2\n", "-2\n  - sub\n"), '"B" was changed'],
-    ["given a second line", (t) => t.replace("-2\n", "-2\nmore\n"), '"B" was changed'],
-    ["fenced off", (t) => t.replace("- [ ] B", "```\n- [ ] B"), '"B" was changed'],
+    ["ticked", (t) => t.replace("- [ ] B", "- [x] B"), '"B" is no longer there'],
+    ["reworded", (t) => t.replace("- [ ] B", "- [ ] B2"), '"B" is no longer there'],
+    ["indented", (t) => t.replace("- [ ] B", "  - [ ] B"), '"B" is no longer there'],
+    ["deleted", (t) => t.replace(/^.*\] B\n/m, ""), '"B" is no longer there'],
+    ["copied", (t) => t + `- [ ] B\n`, '"B" is there 2 times'],
+    ["given a sub-item", (t) => t.replace("] B\n", "] B\n  - sub\n"), '"B" is no longer there'],
+    ["given a second line", (t) => t.replace("] B\n", "] B\nmore\n"), '"B" is no longer there'],
+    ["fenced off", (t) => t.replace("- [ ] B", "```\n- [ ] B"), '"B" is no longer there'],
   ])("refuses the whole save when one line was %s", (_, edit, message) => {
     expect(refusal(FILE, ["T", "Work"], ["A", "B"], edit)).toContain(message);
   });

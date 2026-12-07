@@ -4,8 +4,8 @@
 // changed and where, holds the changed region for undo (Q125), the provenance facts of the
 // call (Q126), the timings (Q96), and `principal`/`space`, fixed for now (Q51).
 import { createHash } from "node:crypto";
-import type { AppendResult, Format, RemoveResult } from "../markdown/index.js";
-import { checksum, showPath } from "../markdown/index.js";
+import type { AppendResult, RemoveResult } from "../markdown/index.js";
+import { checksum, shortText, showPath } from "../markdown/index.js";
 import type { WriteOutcome } from "../writers/index.js";
 import { deliveryText, type Delivery } from "./delivery.js";
 import { changedRegion, type Region } from "./region.js";
@@ -60,7 +60,7 @@ interface BaseReceipt {
 
 export interface SaveReceipt extends BaseReceipt {
   readonly op: "save";
-  readonly written: readonly { text: string; format: Format; line: number }[];
+  readonly written: AppendResult["items"];
   readonly skipped: AppendResult["skipped"];
   readonly createdHeadings: readonly (readonly string[])[];
 }
@@ -135,7 +135,7 @@ export function buildUndoReceipt(input: UndoReceiptInput): UndoReceipt {
       ...(outcome.commit === undefined ? {} : { commit: outcome.commit }),
       ...(input.commitUrl === undefined ? {} : { commitUrl: input.commitUrl }),
     },
-    removed: saved.written.map((w) => w.text),
+    removed: saved.written.map((w) => shortText(w.text)),
     removedHeadings: removal.removedHeadings,
     keptHeadings: removal.keptHeadings,
     warnings: [],
@@ -203,7 +203,7 @@ function saveText(r: SaveReceipt): string {
     const list = fromFile.map((s) => {
       const at = s.heading?.length ? ` under ${showPath(s.heading)}` : "";
       const by = s.savedBy === undefined ? "" : `, saved by receipt ${s.savedBy}`;
-      return `"${s.text}" (line ${String(s.line)}${at}${by})`;
+      return `"${shortText(s.text)}" (line ${String(s.line)}${at}${by})`;
     });
     parts.push(
       `Skipped ${plural(fromFile.length, "duplicate")} already in the file: ${list.join(", ")}.`,
@@ -212,7 +212,7 @@ function saveText(r: SaveReceipt): string {
   if (fromFile.some((s) => s.savedBy !== undefined))
     parts.push("Undoing an earlier receipt removes everything that save wrote.");
   if (fromCall.length) {
-    const list = fromCall.map((s) => `"${s.text}"`).join(", ");
+    const list = fromCall.map((s) => `"${shortText(s.text)}"`).join(", ");
     parts.push(`Skipped ${plural(fromCall.length, "repeat")} within this call: ${list}.`);
   }
   for (const w of r.warnings) parts.push(`Warning: ${w}`);

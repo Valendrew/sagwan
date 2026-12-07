@@ -6,6 +6,7 @@
 // and two undos of one receipt can't both run. One instance per process, like the writers.
 import { findDestination } from "../config/destinations.js";
 import type { Config, Destination, SourceConfig } from "../config/schema.js";
+import type { FormatStore } from "../formats/store.js";
 import { githubCommitUrl, cleanReport, type Provenance } from "../receipts/receipt.js";
 import type { ReceiptLog } from "../receipts/log.js";
 import {
@@ -30,6 +31,8 @@ export interface WriteDeps {
   readonly github: GitHubWriter;
   readonly log: ReceiptLog;
   readonly locks: TargetLocks;
+  /** The formats the user approved (R-FMT-01). */
+  readonly formats: Pick<FormatStore, "get">;
   readonly sync: Pick<SyncView, "settled" | "health" | "mergeFailedAt">;
   readonly newId?: IdFactory;
   readonly now?: () => Date;

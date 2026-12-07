@@ -11,6 +11,7 @@ import type { Logger } from "../log.js";
 import { MarkdownError } from "../markdown/index.js";
 import {
   readDestination,
+  readFields,
   readItems,
   readMap,
   readReceipts,
@@ -28,7 +29,8 @@ import {
 } from "../receipts/index.js";
 import type { SyncView } from "../sync/index.js";
 import { WriteError } from "../writers/index.js";
-import { fileText, itemsText, mapText, receiptsText, receiptView } from "./text.js";
+import { FormatDamagedError } from "../formats/store.js";
+import { fieldsText, fileText, itemsText, mapText, receiptsText, receiptView } from "./text.js";
 
 export interface ToolDeps {
   readonly status: () => Status;
@@ -143,13 +145,18 @@ export function buildServer(deps: ToolDeps, caller: Caller): McpServer {
       title: "Read the map or a file",
       description:
         "Without `file`: returns the map, which lists every file you can use, with its headings and the format of the items under them, but no item text. Call it once per conversation, before the first `save` or `list_items`, and reuse it. " +
-        "With `file`: returns that file's whole content and checksum. Changes nothing.",
-      inputSchema: z.object({ file: FILE.optional() }),
+        "With `file`: returns that file's whole content and checksum. " +
+        "With `file` and `fields: true`: returns instead how to save to a file that has a format: its fields and a few of its entries. Changes nothing.",
+      inputSchema: z.object({
+        file: FILE.optional(),
+        fields: z.boolean().optional().describe("Only together with `file`."),
+      }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    ({ file }) =>
+    ({ file, fields }) =>
       run("read", async () => {
         const write = deps.write();
+        if (file !== undefined && fields) return text(fieldsText(await readFields(write, file)));
         return text(
           file === undefined
             ? mapText(await readMap(write))
@@ -179,7 +186,7 @@ export function buildServer(deps: ToolDeps, caller: Caller): McpServer {
     {
       title: "Recent saves and undos",
       description:
-        "Lists recent saves and undos by every agent, newest first, each with the name its agent gave, which is not verified, or else how it connected (a login or the local token). For each saved item it says whether its line is `there` (exactly as saved), `changed` (edited, ticked, moved under another item or copied) or `missing` from the file now. It can't tell why: the user may have edited the file, or a sync merge may have lost the line. Changes nothing.",
+        "Lists recent saves and undos by every agent, newest first, each with the name its agent gave, which is not verified, or else how it connected (a login or the local token). For each saved item it says whether it is `there` (exactly as saved) or `missing` from the file now. It can't tell why one is missing: the user may have edited, ticked or deleted it, or a sync merge may have lost it. Changes nothing.",
       inputSchema: z.object({
         limit: z.int().min(1).max(50).default(10).describe("How many, at most 50."),
       }),
@@ -197,11 +204,13 @@ export function buildServer(deps: ToolDeps, caller: Caller): McpServer {
   server.registerTool(
     "save",
     {
-      title: "Save items",
+      title: "Save items or entries",
       description:
-        "Adds one or more list items to one of the user's files. Call it only when the user asks to save, capture, note or add something; if you only suspect something is worth saving, ask first. " +
+        "Adds to one of the user's files: list items (`items`), or `entries` in a file the map says has a format, which Sagwan writes as that file's rows, sections or items. Send one of the two. Call it only when the user asks to save, capture, note or add something; if you only suspect something is worth saving, ask first. " +
         "Call `read` without `file` first, once per conversation, to see the files and headings. " +
-        "Items go at the end of the heading's own items, or at the end of the file without `heading`. An item already open in the file is skipped, so calling again after a lost reply is safe. " +
+        "Before saving to a file with a format, call `read` with that file and `fields: true`. " +
+        "Items go at the end of the heading's own items, or at the end of the file without `heading`. Entries go with the others under the heading; without `heading`, the save fails if entries are under several. " +
+        "An item already open in the file, or an entry with exactly the same text, is skipped, so calling again after a lost reply is safe. " +
         "Returns a receipt; give its id to `undo` to take the save back.",
       inputSchema: z.object({
         file: FILE,
@@ -210,19 +219,30 @@ export function buildServer(deps: ToolDeps, caller: Caller): McpServer {
           .min(1)
           .max(50)
           .describe(
-            "The text of each item: one line, at most 500 characters, without a leading bullet or checkbox. Bold, italic, highlights, #tags, [[wikilinks]] and plain web addresses are allowed; other Markdown or HTML is refused.",
-          ),
+            "The text of each item: one line, at most 500 characters, without a leading bullet or checkbox. Bold, italic, highlights, #tags, [[wikilinks]], email addresses and full https:// addresses are allowed; other Markdown or HTML is refused.",
+          )
+          .optional(),
+        entries: z
+          .array(z.record(z.string(), z.string()))
+          .min(1)
+          .max(50)
+          .describe(
+            "For a file with a format: the fields of each entry, by name. Leave out optional fields you have nothing for. Each is one line, at most 10,000 characters, with the same Markdown allowed as in `items`. A web address is written out in full, even where other entries hide it behind text.",
+          )
+          .optional(),
         heading: HEADING.optional(),
         create_heading: z
           .boolean()
           .optional()
           .describe(
-            "Create the headings in `heading` that don't exist. Without it, a missing heading fails and the error lists the real ones.",
+            "Create the headings in `heading` that don't exist, except in a file whose entries are table rows. Without it, a missing heading fails and the error lists the real ones.",
           ),
         format: z
           .enum(["bullet", "checkbox"])
           .optional()
-          .describe("Without it, the format of the item directly above, else `bullet`."),
+          .describe(
+            "For `items` only. Without it, the format of the item directly above, else `bullet`.",
+          ),
         agent: z.string().optional().describe("Your name, for the receipt."),
         conversation: z
           .string()
@@ -236,9 +256,14 @@ export function buildServer(deps: ToolDeps, caller: Caller): McpServer {
         const write = deps.write();
         const receipt = await save(write, {
           file: args.file,
-          items: args.items.map((t) =>
-            args.format === undefined ? { text: t } : { text: t, format: args.format },
-          ),
+          ...(args.items === undefined
+            ? {}
+            : {
+                items: args.items.map((t) =>
+                  args.format === undefined ? { text: t } : { text: t, format: args.format },
+                ),
+              }),
+          ...(args.entries === undefined ? {} : { entries: args.entries }),
           ...(args.heading === undefined ? {} : { heading: args.heading }),
           ...(args.create_heading === undefined ? {} : { createHeading: args.create_heading }),
           provenance: provenance(args),
@@ -252,7 +277,7 @@ export function buildServer(deps: ToolDeps, caller: Caller): McpServer {
     {
       title: "Undo a save",
       description:
-        "Takes back one save: removes every item it wrote, and the headings it created that are now empty. Call it only when the user asks. If any of those lines was changed since, nothing is removed and the error says where to look. Undoing the same save again changes nothing. An undo can't be undone; save the items again instead.",
+        "Takes back one save: removes every item or entry it wrote, found by its exact text, and the headings it created that are now empty. Call it only when the user asks. If any of them was changed since, or is there twice, nothing is removed and the error says where to look. Undoing the same save again changes nothing. An undo can't be undone; save the items again instead.",
       inputSchema: z.object({
         receipt_id: z.string().describe("The receipt id of the save."),
         agent: z.string().optional().describe("Your name, for the receipt."),
@@ -298,7 +323,8 @@ function knownError(err: unknown): string | undefined {
     err instanceof MarkdownError ||
     err instanceof WriteError ||
     err instanceof ReceiptError ||
-    err instanceof UndoError
+    err instanceof UndoError ||
+    err instanceof FormatDamagedError
     ? err.code
     : undefined;
 }

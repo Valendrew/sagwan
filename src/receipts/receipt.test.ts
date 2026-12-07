@@ -25,7 +25,6 @@ function vaultReceipt(before: string, heading: string[], texts: string[], create
     heading,
     createHeading: create,
     items: texts.map((text) => ({ text })),
-    receiptId: ID,
   });
   const outcome: WriteOutcome<unknown> = {
     result: append,
@@ -72,7 +71,7 @@ describe("receipt (R-RCP-01, R-RCP-03, R-RCP-06, R-PRV-01, R-PRV-02)", () => {
       change: {
         startLine: 3,
         before: "",
-        after: `- [ ] Rotate keys ^sg-${ID}-1\n`,
+        after: `- [ ] Rotate keys\n`,
         checksumBefore: expect.stringMatching(/^sha256:[0-9a-f]{64}$/) as string,
         checksumAfter: expect.stringMatching(/^sha256:[0-9a-f]{64}$/) as string,
       },
@@ -115,7 +114,6 @@ describe("receipt (R-RCP-01, R-RCP-03, R-RCP-06, R-PRV-01, R-PRV-02)", () => {
     const append = appendItems("## Tasks\n", {
       heading: ["Tasks"],
       items: [{ text: "x" }],
-      receiptId: ID,
     });
     const gh = buildSaveReceipt({
       id: ID,

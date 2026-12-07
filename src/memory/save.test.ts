@@ -78,6 +78,7 @@ beforeEach(async () => {
     github,
     log: new ReceiptLog(path.join(dir, "receipts")),
     locks: new TargetLocks(),
+    formats: { get: () => Promise.resolve(undefined) },
     sync: { settled: () => true, health: () => ({ state: "ok" }), mergeFailedAt: () => undefined },
     now: () => new Date("2026-12-04T18:00:00.000Z"),
     remoteUrl: () => origin,
@@ -97,11 +98,11 @@ describe("save (R-RCP-01, R-RCP-02, R-PRV-01, R-PRV-02)", () => {
       provenance: PROV,
     });
     const note = await readFile(path.join(dir, "sources/vault/Sagwan-test/Tasks.md"), "utf8");
-    expect(note).toBe(`## Work\n- [ ] Fix CI\n- [ ] Rotate keys ^sg-${r.id}-1\n`);
+    expect(note).toBe(`## Work\n- [ ] Fix CI\n- [ ] Rotate keys\n`);
     expect(await deps.log.find(r.id)).toEqual(r);
     expect(r.principal).toBe("owner");
     expect(r.space).toBe("personal");
-    expect(r.change?.after).toBe(`- [ ] Rotate keys ^sg-${r.id}-1\n`);
+    expect(r.change?.after).toBe(`- [ ] Rotate keys\n`);
     // Self-reports are cleaned before they are stored (Q126).
     expect(r.provenance).toEqual({ ...PROV, agent: "Claude Code" });
   });

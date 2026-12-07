@@ -17,7 +17,7 @@ When a requirement is met, change its box to `[x]` and run `node scripts/build-p
 ## Memory model (Q38–Q41, Q54)
 
 - [x] **R-MEM-01** (R1) Release 1 writes **list items only**, with no kind (Q114): `save` takes `items[]` and a call without items fails with a typed error. Kinds return in release 2 (R-MEM-07). *Check:* `save` schema test.
-- [x] **R-MEM-02** (R1) Items are written as lines under the heading the agent names, or at the end of the file when it names none, in the `format` it picks: `bullet` (`- text`) or `checkbox` (`- [ ] text`), plus the receipt marker. If `format` is omitted, the line copies the format of the item directly above it, else `bullet` (Q79). *Check:* unit tests on the rendered lines for each format and for the default.
+- [x] **R-MEM-02** (R1) Items are written as lines under the heading the agent names, or at the end of the file when it names none, in the `format` it picks: `bullet` (`- text`) or `checkbox` (`- [ ] text`). If `format` is omitted, the line copies the format of the item directly above it, else `bullet` (Q79). *Check:* unit tests on the rendered lines for each format and for the default.
 - [ ] **R-MEM-03** (R2) Facts and preferences are appended to a dated log note (`- YYYY-MM-DD [kind] text ^receipt-id`). Existing lines are never rewritten by an agent. Postponed until memory management is designed (Q92). *Check:* unit test: two writes give two lines, the first unchanged.
 - [ ] **R-MEM-04** (R2) Decisions and projects are entity notes with frontmatter: `type`, `status` (`active`; `superseded` comes with R-MEM-05), `created`, `valid_from`, `source`. Postponed with folders (Q89). *Check:* frontmatter schema test.
 - [ ] **R-MEM-05** (R2) Superseding marks the old entry (`status: superseded`, `valid_until`, or an inline `~superseded by ^id` marker) with a checksum-guarded edit, and the new entry links to the old one. Moved to release 2 with vector search (Q81). *Check:* test that both entries exist and link both ways.
@@ -47,14 +47,14 @@ When a requirement is met, change its box to `[x]` and run `node scripts/build-p
 - [x] **R-WRT-07** (R1) Read-only mode (env flag) hides and refuses every write tool. *Check:* tool list and call test.
 - [x] **R-WRT-08** (R1) Every `save` skips items whose exact text is already in the target file as an open item (bullet or unticked checkbox, any depth; ticked checkboxes don't count), comparing after NFC and ignoring case, spacing, the bullet or checkbox and a trailing block ID; a repeat within the call keeps the first. Skipped items are listed in the receipt with their heading and line; the other items are written. No override flag (Q83, Q110). *Check:* unit tests with a duplicate under another heading, a ticked duplicate and a repeat in one call.
 - [x] **R-WRT-09** (R1) Sync gating (Q93–Q95): until `ob`'s `sync.log` first says `Fully synced`, every call returns "starting: vault syncing". After that Sagwan never waits on sync: a write to an existing file goes ahead during a sync; a missing target file while a sync runs or is stalled gives `SYNC_PENDING` with nothing written. Sync state comes from watching `sync.log`, not polling. *Check:* tests with a scripted `sync.log`.
-- [x] **R-WRT-10** (R1) Text check (Q106–Q108): item text and heading titles outside the allowed grammar are refused with `TEXT_INVALID` (field, reason code, span), never rewritten; then the assembled file is parsed before and after with a CommonMark parser and the write is refused unless the new line is exactly one list item of allowed pieces and nothing else changed. *Check:* unit tests per refused construct (line breaks, images, embeds, HTML, hidden-target links, shortcut references, fences, `%%`, `^sg-`, other schemes, Dataview and Tasks markers, leading markers, bidi, length) and per context case (reference defined elsewhere, divider, unclosed fence above).
+- [x] **R-WRT-10** (R1) Text check (Q106–Q108, Q176): item text and heading titles outside the allowed grammar are refused with `TEXT_INVALID` (field, reason code, span), never rewritten; then the assembled file is parsed before and after with a CommonMark parser and the write is refused unless the new line is exactly one list item of allowed pieces and nothing else changed. *Check:* unit tests per refused construct (line breaks, images, embeds, HTML, links other than a full `https://` address, shortcut references, fences, `%%`, `^sg-`, other schemes, Dataview and Tasks markers, leading markers, bidi, length) and per context case (reference defined elsewhere, divider, unclosed fence above).
 
 ## Writing in the file's format (Q166–Q168)
 
-- [ ] **R-FMT-01** (R1) A learned format is used only after the user has approved it on this PC (Q169), and stays until the user asks to learn the file again. *Check:* an unapproved format is never used.
-- [ ] **R-FMT-02** (R1) Agents see the fields of the file they picked and about three real entries from it, with one instruction to match their style and not their content. No style or length rules (Q170, Q171). *Check:* tool output test.
-- [ ] **R-FMT-03** (R1) `save` takes the fields, and Sagwan's code writes the entry in its place. A missing required field is refused, naming it. *Check:* unit tests for a list item, a table row and a heading with text.
-- [ ] **R-FMT-04** (R1) Receipts and undo work for rows and sections as they do for list items. *Check:* save and undo tests on each kind of source.
+- [x] **R-FMT-01** (R1) A learned format is used only after the user has approved it on this PC (Q169), and stays until the user asks to learn the file again. *Check:* an unapproved format is never used.
+- [x] **R-FMT-02** (R1) Agents see the fields of the file they picked and about three real entries from it, with one instruction to match their style and not their content. No style or length rules (Q170, Q171). *Check:* tool output test.
+- [x] **R-FMT-03** (R1) `save` takes the fields, and Sagwan's code writes the entry in its place. A missing required field is refused, naming it. *Check:* unit tests for a list item, a table row and a heading with text.
+- [x] **R-FMT-04** (R1) Receipts and undo work for rows and sections as they do for list items. *Check:* save and undo tests on each kind of source.
 
 ## GitHub (Q61)
 
@@ -74,7 +74,7 @@ When a requirement is met, change its box to `[x]` and run `node scripts/build-p
 - [x] **R-RCP-06** (R1) Each receipt in the JSONL log records the call's duration and its time waiting for a lock (Q96). *Check:* receipt fields test.
 - [x] **R-PRV-01** (R1) Every receipt records provenance facts: the OAuth client id or name, or "bearer token"; the agent's own `agent`/`conversation` fields; token id, time and IP. *Check:* receipt fields test for each auth path.
 - [x] **R-PRV-02** (R1) Every receipt and index record has `principal` and `space` fields (owner / `personal` for now). *Check:* schema test.
-- [x] **R-PRV-03** (R1) Each line written by Sagwan ends with the block ID `^sg-<ulid>-<n>`: the receipt id (ULID in lowercase) and the line's position in that write (Q81, Q109, Q111). *Check:* unit test.
+- [x] **R-PRV-03** (R1) Sagwan adds no mark of its own to what it saves; the receipt log ties each text to its save (Q174). *Check:* unit test.
 - [ ] **R-PRV-04** (R2) Receipts label provenance with trust levels: *verified* (CIMD client id URL), *claimed* (DCR `client_name`, agent self-report), *observed* (token, time, IP) (Q49). *Check:* receipt label test for each auth path.
 
 ## Index and retrieval (Q40, Q45, Q46)
@@ -95,7 +95,7 @@ When a requirement is met, change its box to `[x]` and run `node scripts/build-p
 
 Tool descriptions must describe exactly what the code does (no promises of atomicity or "no partial results" unless true). Release 1 has six tools: `save`, `undo`, `read`, `list_items`, `search`, `receipts` (Q91).
 
-- [x] **R-TOOL-01** (R1) `save(items[], file, heading?, create_heading?, format?, agent?, conversation?)` is the only write tool. `file` is required and must be a destination; items go under `heading` (a list of up to 3 titles, Q102–Q104), or at the end of the file without one. Item text follows R-WRT-10. Its description says to fetch the map first (Q79, Q86, Q114).
+- [x] **R-TOOL-01** (R1) `save(file, items[]?, entries[]?, heading?, create_heading?, format?, agent?, conversation?)` is the only tool that adds: `items` to a plain file, `entries` to one with a format (R-FMT-03). `file` is required and must be a destination; items go under `heading` (a list of up to 3 titles, Q102–Q104), or at the end of the file without one. Item text follows R-WRT-10. Its description says to fetch the map first (Q79, Q86, Q114).
 - [ ] **R-TOOL-02** (R2) `save` with a note kind creates a new note from `title` and `body` in the right shape (R-MEM-04), in a folder destination (Q89).
 - [ ] **R-TOOL-03** (R2) `edit_section(destination, heading, op, content, expected_checksum?)`: append, prepend or replace a section in a configured destination (replace needs the checksum).
 - [x] **R-TOOL-04** (R1) `read(file?)`: with a file, its content plus checksum, only inside configured destinations (R-WRT-04). With no file, the map (Q79). Its description tells the agent to fetch the map once per conversation and reuse it. *Check:* the map of a sample destination lists files, heading outlines and formats, and no item text.
@@ -103,7 +103,7 @@ Tool descriptions must describe exactly what the code does (no promises of atomi
 - [ ] **R-TOOL-06** (R1) `search(query, sources?, status?, limit?)`: keyword search with snippets, paths and checksums (hybrid in release 2).
 - [ ] **R-TOOL-07** (R2) `get_context()`: preferences, active decisions and current projects, for the start of a chat. Dropped from release 1 until memory management is designed (Q91).
 - [ ] **R-TOOL-08** (R2) `links(path)` and `backlinks(path)`.
-- [x] **R-TOOL-09** (R1) `undo(receipt_id)` and `receipts(limit?)`: recent writes by every agent, with the agent's name (Q149), the current sync health and, for each saved line, whether it is there, changed or missing (Q135).
+- [x] **R-TOOL-09** (R1) `undo(receipt_id)` and `receipts(limit?)`: recent writes by every agent, with the agent's name (Q149), the current sync health and, for each saved line, whether it is there or missing (Q135, Q174).
 - [x] **R-TOOL-10** (R1) `format` is an enum. A `file` outside the destinations fails with a typed error listing the allowed files, so a model can't write to an invented target (Q79, Q114).
 - [x] **R-TOOL-11** (R1) Write tool descriptions say: call only when the user asks to save; if only suspected, ask first (Q13).
 

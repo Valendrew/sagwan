@@ -10,7 +10,7 @@
 //    sub-heading), or at the end of the file with no heading.
 // 4. Parse the result and refuse it unless each new line is exactly the list item intended
 //    and nothing else in the file changed meaning (Q107).
-import type { Nodes, Root } from "mdast";
+import type { Link, Nodes, Root } from "mdast";
 import { MarkdownError } from "./errors.js";
 import { insertLines, isBlank, joinLines, type Line } from "./lines.js";
 import {
@@ -22,7 +22,7 @@ import {
   type Format,
   type Heading,
 } from "./outline.js";
-import { lineMarker, parseLineMarker } from "../memory/ids.js";
+import type { EntryFormat } from "./locate.js";
 import { checkText } from "./text.js";
 
 export interface AppendItem {
@@ -36,8 +36,6 @@ export interface AppendRequest {
   readonly heading?: readonly string[];
   readonly createHeading?: boolean;
   readonly items: readonly AppendItem[];
-  /** The receipt id; each written line then ends with `^sg-<id>-<n>` (Q109). */
-  readonly receiptId?: string;
 }
 
 /** An item not written because it is already there (R-WRT-08, Q83, Q110). */
@@ -49,13 +47,13 @@ export interface SkippedItem {
   readonly heading?: readonly string[];
   /** …and its 1-based line in the file as it was. */
   readonly line?: number;
-  /** For `file`: the receipt id in the existing item's block ID, if Sagwan wrote it (Q128). */
+  /** For `file`: the save that wrote it, according to the receipt log (Q128). */
   readonly savedBy?: string;
 }
 
 export interface AppendedItem {
   readonly text: string;
-  readonly format: Format;
+  readonly format: EntryFormat;
   /** 1-based line in the new file. */
   readonly line: number;
 }
@@ -89,7 +87,7 @@ export function appendItems(fileText: string, req: AppendRequest): AppendResult 
     );
 
   const doc = parseDoc(fileText);
-  const { items, skipped } = skipDuplicates(doc, checked);
+  const { items, skipped } = skipDuplicates(openItems(doc), checked);
   const warnings: string[] = [];
   const { found, parent } = resolveHeading(doc, path, warnings);
 
@@ -114,10 +112,9 @@ export function appendItems(fileText: string, req: AppendRequest): AppendResult 
   const resolvedPath = parent ? [...parent.path] : [];
   if (items.length === 0) return unchanged(fileText, resolvedPath, skipped, warnings);
 
-  const rendered = items.map((item, i) => {
+  const rendered = items.map((item) => {
     const format = item.format ?? defaultFormat;
-    const marker = req.receiptId === undefined ? undefined : lineMarker(req.receiptId, i + 1);
-    return { text: item.text, format, line: itemLine(item.text, format, marker) };
+    return { text: item.text, format, line: itemLine(item.text, format) };
   });
   const lines = insertLines(doc.lines, after, [...headingLines, ...rendered.map((r) => r.line)]);
   const text = joinLines(lines);
@@ -146,11 +143,11 @@ export function appendItems(fileText: string, req: AppendRequest): AppendResult 
 }
 
 /** The line written for an item; undo looks for exactly this (Q129). */
-export function itemLine(text: string, format: Format, marker?: string): string {
-  return (format === "checkbox" ? "- [ ] " : "- ") + text + (marker ? ` ${marker}` : "");
+export function itemLine(text: string, format: Format): string {
+  return (format === "checkbox" ? "- [ ] " : "- ") + text;
 }
 
-function unchanged(
+export function unchanged(
   text: string,
   heading: readonly string[],
   skipped: readonly SkippedItem[],
@@ -175,9 +172,9 @@ export function itemKey(text: string): string {
 }
 
 /** Open items already in the file: bullets and unticked checkboxes, at any depth. */
-type Existing = Required<Pick<SkippedItem, "heading" | "line">> & Pick<SkippedItem, "savedBy">;
+export type Existing = Required<Pick<SkippedItem, "heading" | "line">>;
 
-function openItems(doc: Doc): Map<string, Existing> {
+export function openItems(doc: Doc): Map<string, Existing> {
   const found = new Map<string, Existing>();
   walk(doc.root, (n) => {
     if (n.type !== "listItem" || n.checked === true) return;
@@ -189,21 +186,18 @@ function openItems(doc: Doc): Map<string, Existing> {
     if (key === "" || found.has(key)) return;
     const line = p.start.line;
     const above = doc.headings.filter((h) => h.startLine < line).at(-1);
-    const savedBy = parseLineMarker(/\S+$/.exec(text.trimEnd())?.[0] ?? "")?.receiptId;
     found.set(key, {
       heading: above ? [...above.path] : [],
       line,
-      ...(savedBy === undefined ? {} : { savedBy }),
     });
   });
   return found;
 }
 
-function skipDuplicates<T extends { text: string }>(
-  doc: Doc,
+export function skipDuplicates<T extends { text: string }>(
+  existing: ReadonlyMap<string, Existing>,
   items: readonly T[],
 ): { items: T[]; skipped: SkippedItem[] } {
-  const existing = openItems(doc);
   const seen = new Set<string>();
   const kept: T[] = [];
   const skipped: SkippedItem[] = [];
@@ -255,7 +249,7 @@ export function resolveHeading(
  * its parent's section, one level below it; a top-level heading goes at the end of the file,
  * at the level of the last top-level heading, or `##` in a file without headings.
  */
-function planHeadings(
+export function planHeadings(
   doc: Doc,
   parent: Heading | undefined,
   missing: readonly string[],
@@ -286,12 +280,12 @@ function planHeadings(
 }
 
 /** The last non-blank line index in [from, to), if any. */
-function lastNonBlank(lines: readonly Line[], from: number, to: number): number | undefined {
+export function lastNonBlank(lines: readonly Line[], from: number, to: number): number | undefined {
   for (let i = to - 1; i >= from; i--) if (!isBlank(lines[i]?.content ?? "")) return i;
   return undefined;
 }
 
-function unsafe(message: string, line?: number): never {
+export function unsafe(message: string, line?: number): never {
   throw new MarkdownError("INSERT_UNSAFE", message, line === undefined ? {} : { line });
 }
 
@@ -305,7 +299,7 @@ interface Expected {
 
 const INLINE_ALLOWED = new Set(["text", "emphasis", "strong", "delete", "link"]);
 
-function verify(before: Doc, afterText: string, expected: Expected): void {
+export function verify(before: Doc, afterText: string, expected: Expected): void {
   const after = parseDoc(afterText);
 
   // The outline is unchanged apart from the headings Sagwan created.
@@ -385,13 +379,17 @@ function disallowedInline(para: Nodes, source: string): string | undefined {
       return;
     }
     if (n.type === "link") {
-      // Only GFM autolinks: the visible text is the link itself, so no target is hidden.
-      const p = n.position;
-      const shown = p ? source.slice(p.start.offset, p.end.offset) : "";
-      const child = n.children[0];
-      const visible = n.children.length === 1 && child?.type === "text" && child.value === shown;
-      if (!visible || !/^(https?:\/\/|mailto:)/i.test(n.url)) bad = "a link with a hidden target";
+      if (!isPlainLink(n, source)) bad = "a link that isn't a plain https address";
     }
   });
   return bad;
+}
+
+/** Only an address written out, so no target is hidden, and only https or email (Q176). */
+export function isPlainLink(link: Link, source: string): boolean {
+  const p = link.position;
+  const shown = p ? source.slice(p.start.offset, p.end.offset) : "";
+  const child = link.children[0];
+  const visible = link.children.length === 1 && child?.type === "text" && child.value === shown;
+  return visible && /^(https:\/\/|mailto:)/i.test(link.url);
 }

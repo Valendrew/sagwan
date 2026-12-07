@@ -1,7 +1,7 @@
 // The text grammar for item text and heading titles (R-WRT-10, Q106, Q108).
 //
 // The agent controls the words; Sagwan controls the structure around them (the `- ` or
-// `- [ ] ` prefix, the `##`, the `^sg-` marker). This check keeps the words from carrying
+// `- [ ] ` prefix, the `##`). This check keeps the words from carrying
 // structure or active content of their own: line breaks that forge headings, remote images
 // that leak data when the note is viewed, links whose target is hidden behind other text,
 // code that plugins run, comments that hide the rest of a note, fake markers.
@@ -10,10 +10,13 @@
 // check in append.ts then catches what a line picks up from its place in the file (Q107).
 import { MarkdownError } from "./errors.js";
 
-export type TextField = "item" | "heading";
+/** `field`: one field of an entry, in a file with a format (Q167). */
+export type TextField = "item" | "heading" | "field";
 
 /** Longest accepted text, in Unicode code points (Q106). */
 export const MAX_TEXT_LENGTH = 500;
+/** A field may be a whole paragraph; this only stops a document pasted by mistake (Q172). */
+export const MAX_FIELD_LENGTH = 10_000;
 
 export type TextReason =
   | "EMPTY"
@@ -73,7 +76,11 @@ const RULES: readonly Rule[] = [
     re: /&(?:#\d+|#[xX][0-9a-fA-F]+|[A-Za-z][A-Za-z0-9]*);/,
     message: "must not contain HTML character references like `&#8238;`",
   },
-  { reason: "SAGWAN_MARKER", re: /\^sg-/i, message: "must not contain `^sg-`; Sagwan adds it" },
+  {
+    reason: "SAGWAN_MARKER",
+    re: /\^sg-/i,
+    message: "must not contain `^sg-`, which Sagwan has used for its own marks",
+  },
   {
     reason: "BLOCK_ID",
     re: /\s\^[A-Za-z0-9-]+$/,
@@ -82,8 +89,8 @@ const RULES: readonly Rule[] = [
   },
   {
     reason: "URL_SCHEME",
-    re: /\b(?!https?:\/\/)[A-Za-z][A-Za-z0-9+.-]*:\/\/|\b(?:javascript|data|vbscript|file|obsidian):/i,
-    message: "links may only be visible http(s) URLs",
+    re: /\b(?!https:\/\/)[A-Za-z][A-Za-z0-9+.-]*:\/\/|\bwww\.|\b(?:javascript|data|vbscript|file|obsidian):/i,
+    message: "may contain web addresses only in full, starting with `https://`",
   },
   {
     reason: "DATAVIEW_FIELD",
@@ -107,10 +114,10 @@ const RULES: readonly Rule[] = [
  * Checks `text` and returns it with the outer spaces trimmed (the only change Sagwan ever
  * makes to the agent's text). Throws MarkdownError TEXT_INVALID otherwise.
  */
-export function checkText(field: TextField, text: string): string {
+export function checkText(field: TextField, text: string, name: string = field): string {
   const t = text.trim();
   const fail = (reason: TextReason, message: string, excerpt: string): never => {
-    throw new MarkdownError("TEXT_INVALID", `${field} text ${message}`, {
+    throw new MarkdownError("TEXT_INVALID", `${name} text ${message}`, {
       field,
       reason,
       excerpt,
@@ -120,12 +127,9 @@ export function checkText(field: TextField, text: string): string {
   // Q106 counts code points, not UTF-16 units or grapheme clusters.
   // eslint-disable-next-line @typescript-eslint/no-misused-spread
   const length = [...t].length;
-  if (length > MAX_TEXT_LENGTH)
-    fail(
-      "TOO_LONG",
-      `is ${String(length)} characters; the limit is ${String(MAX_TEXT_LENGTH)}`,
-      "",
-    );
+  const limit = field === "field" ? MAX_FIELD_LENGTH : MAX_TEXT_LENGTH;
+  if (length > limit)
+    fail("TOO_LONG", `is ${String(length)} characters; the limit is ${String(limit)}`, "");
 
   for (const rule of RULES) {
     if (rule.fields && !rule.fields.includes(field)) continue;

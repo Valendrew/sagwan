@@ -129,19 +129,8 @@ describe("format (R-MEM-02)", () => {
     expect(r.text).toBe(NOTE + "- [ ] a\n- b\n");
   });
 
-  it("ends each line with the receipt id and its position (R-PRV-03, Q109)", () => {
-    const id = "01jfz8k3m2q7r5t9v4w6x8y0za";
-    const r = appendItems("", { receiptId: id, items: items("a", "b") });
-    expect(r.text).toBe(`- a ^sg-${id}-1\n- b ^sg-${id}-2\n`);
-    expect(() => appendItems("", { receiptId: "BAD", items: items("a") })).toThrow(
-      /invalid receipt id/,
-    );
-  });
-
-  it("numbers only the lines written, after skipping duplicates", () => {
-    const id = "01jfz8k3m2q7r5t9v4w6x8y0za";
-    const r = appendItems(md("- a"), { receiptId: id, items: items("a", "b") });
-    expect(r.text).toBe(md("- a", `- b ^sg-${id}-1`));
+  it("adds no mark of its own (R-PRV-03, Q174)", () => {
+    expect(appendItems("", { items: items("a", "b") }).text).toBe("- a\n- b\n");
   });
 });
 
@@ -165,7 +154,6 @@ describe("duplicates (R-WRT-08, Q83, Q110)", () => {
         reason: "file",
         heading: ["Title", "Work"],
         line: 3,
-        savedBy: "01jfz8k3m2q7r5t9v4w6x8y0za",
       },
     ]);
     expect(r.items.map((i) => i.text)).toEqual(["new"]);
@@ -368,7 +356,7 @@ describe("text check and the parser check (R-WRT-10)", () => {
   });
 
   it("accepts visible autolinks, emphasis and wikilinks", () => {
-    const text = "see https://example.com, www.example.org, me@example.com, **bold** and [[Note]]";
+    const text = "see https://example.com, me@example.com, **bold** and [[Note]]";
     expect(appendItems("", { items: items(text) }).text).toBe(`- ${text}\n`);
   });
 

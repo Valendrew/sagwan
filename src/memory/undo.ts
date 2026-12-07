@@ -3,7 +3,7 @@
 // Removes the lines that save wrote, if all of them are still exactly as written, and the
 // headings it created that are now empty. The undo gets a receipt of its own. Undoing the same
 // save again changes nothing and returns that first undo's receipt; an undo can't be undone.
-import { MarkdownError, removeItems } from "../markdown/index.js";
+import { itemKey, MarkdownError, removeItems, shortText } from "../markdown/index.js";
 import {
   buildUndoReceipt,
   type Provenance,
@@ -51,6 +51,17 @@ export async function undo(deps: WriteDeps, req: UndoRequest): Promise<UndoRecei
     const earlier = await deps.log.findUndoOf(saved.id);
     if (earlier) return earlier;
 
+    // The same text saved again later is that save's, not this one's.
+    const saves = await deps.log.savesTo(saved.target.id);
+    for (const { text } of saved.written) {
+      const owner = saves.get(itemKey(text));
+      if (owner !== undefined && owner !== saved.id)
+        throw new UndoError(
+          "LINES_CHANGED",
+          `nothing was undone in ${saved.target.id}: "${shortText(text)}" was saved again by receipt ${owner}`,
+        );
+    }
+
     const id = (deps.newId ?? newReceiptId)();
     const provenance = cleanProvenance(req.provenance);
     let outcome;
@@ -58,7 +69,6 @@ export async function undo(deps: WriteDeps, req: UndoRequest): Promise<UndoRecei
       outcome = await target.update(
         (text) => {
           const result = removeItems(text, {
-            receiptId: saved.id,
             items: saved.written,
             created: saved.createdHeadings,
           });

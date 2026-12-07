@@ -1,13 +1,6 @@
 // R-PRV-03, Q109, Q111: receipt ids and line markers, and the `ulid` edge cases we rely on.
 import { describe, expect, it } from "vitest";
-import {
-  createIdFactory,
-  LINE_MARKER,
-  lineMarker,
-  newReceiptId,
-  parseLineMarker,
-  RECEIPT_ID,
-} from "./ids.js";
+import { createIdFactory, LINE_MARKER, newReceiptId, parseLineMarker, RECEIPT_ID } from "./ids.js";
 
 const T = Date.UTC(2026, 11, 4, 12, 0, 0);
 
@@ -62,14 +55,11 @@ describe("line markers", () => {
   const id = "01jfz8k3m2q7r5t9v4w6x8y0za";
 
   it("are ^sg-<receipt id>-<n>", () => {
-    expect(lineMarker(id, 1)).toBe(`^sg-${id}-1`);
-    expect(lineMarker(id, 12)).toMatch(LINE_MARKER);
+    expect(`^sg-${id}-12`).toMatch(LINE_MARKER);
     expect(parseLineMarker(`^sg-${id}-12`)).toEqual({ receiptId: id, n: 12 });
   });
 
   it("refuse bad parts", () => {
-    expect(() => lineMarker("01JFZ8K3M2Q7R5T9V4W6X8Y0ZA", 1)).toThrow();
-    expect(() => lineMarker(id, 0)).toThrow();
     expect(parseLineMarker(`^sg-${id}`)).toBeUndefined();
     expect(parseLineMarker(`^sg-${id}-01`)).toBeUndefined();
   });

@@ -14,6 +14,11 @@ const approvedSchema = z.object({
   format: formatSchema,
 });
 
+export class FormatDamagedError extends Error {
+  override readonly name = "FormatDamagedError";
+  readonly code = "FORMAT_DAMAGED";
+}
+
 export class FormatStore {
   readonly #dir: string;
 
@@ -37,7 +42,7 @@ export class FormatStore {
     } catch {
       // Not JSON, or not a format: reported below.
     }
-    throw new Error(
+    throw new FormatDamagedError(
       `the approved format of ${id} is damaged; learn it again: npm run format:learn -- "${id}"`,
     );
   }
