@@ -61,6 +61,12 @@ const ROW: FileFormat = {
   position: "first",
 };
 
+/** What Haiku once proposed: every `why` would end at its first word. */
+const splitByASpace: Partial<FileFormat> = {
+  fields: [...BOOK.fields, f("note", false)],
+  body: [[p("", "plot"), p(" **Why:** ", "why"), p(" ", "note"), p(" [Shop](", "link", ").")]],
+};
+
 describe("checkFormat", () => {
   it("takes headings with text apart, with and without an optional field", () => {
     const check = checkFormat(BOOKS, BOOK);
@@ -133,11 +139,15 @@ describe("checkFormat", () => {
     ["no such entries", { level: 5 }],
     ["not used", { fields: [...BOOK.fields, f("extra")] }],
     ["not listed", { fields: BOOK.fields.slice(1) }],
-    ["no fixed text between", { title: [p("", "title"), p("", "author")] }],
+    ["separates the fields title and author", { title: [p("", "title"), p("", "author")] }],
+    ["separates the fields title and author", { title: [p("", "title", " "), p("", "author")] }],
+    ["separates the fields why and note", splitByASpace],
     ["line break", { title: [p("", "title", "\n"), p("", "author")] }],
     ["same name", { fields: [...BOOK.fields, f("title")] }],
     ["level must be", { level: 0 }],
     ["bullet or checkbox", { kind: "item", title: [p("- [ ] ", "title")] }],
+    ["bullet or checkbox", { kind: "item", title: [p("[ ] ", "title")] }],
+    ["bullet or checkbox", { kind: "item", title: [p("[", "title", "] "), p("", "author")] }],
     ["one body entry per column", { kind: "row", title: [] }],
   ] as [string, Partial<FileFormat>][])("refuses a format with: %s", (problem, change) => {
     expect(checkFormat(BOOKS, { ...BOOK, ...change }).problems.join()).toContain(problem);

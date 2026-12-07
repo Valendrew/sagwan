@@ -8,6 +8,10 @@ export type MarkdownErrorCode =
   | "HEADING_NEEDED"
   | "TABLE_NOT_FOUND"
   | "FIELDS_INVALID"
+  /** The file is no longer written in its approved format (Q177). */
+  | "FORMAT_OUTDATED"
+  /** A simple item would land among other things than a list (Q178). */
+  | "NOT_A_LIST"
   | "TEXT_INVALID"
   | "INSERT_UNSAFE"
   | "LINES_CHANGED";

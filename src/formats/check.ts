@@ -60,7 +60,7 @@ export function checkFormat(fileText: string, format: FileFormat): FormatCheck {
 }
 
 /** What is wrong with the format itself, whatever the file. */
-function shapeProblems(format: FileFormat): string[] {
+export function shapeProblems(format: FileFormat): string[] {
   const { kind, fields, title, body, columns } = format;
   const problems: string[] = [];
   const names = fields.map((f) => f.name);
@@ -82,8 +82,10 @@ function shapeProblems(format: FileFormat): string[] {
     if (line.length > MAX_PARTS) problems.push(`more than ${String(MAX_PARTS)} parts in a line`);
     if (line.some((p) => /[\r\n]/.test(p.before + p.after)))
       problems.push("fixed text contains a line break; use one array per line");
-    if (line.some((p, i) => touches(p, line[i + 1])))
-      problems.push("two fields have no fixed text between them");
+    for (const [a, b] of inseparable(line))
+      problems.push(
+        `nothing but spaces separates the fields ${a} and ${b}, so a program can't tell where one ends: make them one field`,
+      );
   }
 
   if (kind === "section" && (format.level < 1 || format.level > 6))
@@ -91,7 +93,9 @@ function shapeProblems(format: FileFormat): string[] {
   if (kind !== "row" && title.length === 0) problems.push("title is empty");
   if (kind !== "row" && !title.some((p) => requiredFields(format).has(p.field)))
     problems.push("title has no required field");
-  if (kind === "item" && /^(?:[-*+] |\[)/.test(title[0]?.before ?? ""))
+  // `[ ] `, or `[{done}] ` with the tick as a field; `[{label}](…` is a link.
+  const start = (title[0]?.before ?? "") + "x" + (title[0]?.after ?? "");
+  if (kind === "item" && /^(?:[-*+] |\[[ xX]\] ?)(?!\()/.test(start))
     problems.push("an item's title includes its bullet or checkbox: leave them out");
   if (kind === "item" && body.length > 0) problems.push("an item has no body");
   if (kind === "row" && title.length > 0) problems.push("a row has no title");
@@ -100,8 +104,22 @@ function shapeProblems(format: FileFormat): string[] {
   return problems;
 }
 
-function touches(part: Part, next: Part | undefined): boolean {
-  return (
-    next !== undefined && part.field !== "" && next.field !== "" && part.after + next.before === ""
-  );
+/**
+ * Neighbouring fields with only spaces between them. A field ends where the fixed text after it
+ * begins, so the first would end at its first space.
+ */
+function inseparable(line: readonly Part[]): [string, string][] {
+  const pairs: [string, string][] = [];
+  let previous = "";
+  let between = "";
+  for (const { before, field, after } of line) {
+    between += before;
+    if (field !== "") {
+      if (previous !== "" && between.trim() === "") pairs.push([previous, field]);
+      previous = field;
+      between = "";
+    }
+    between += after;
+  }
+  return pairs;
 }

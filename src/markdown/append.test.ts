@@ -30,7 +30,6 @@ const NOTE = md(
   "- idea",
   "",
   "## Home",
-  "Plain text",
 );
 
 describe("append under a heading (R-WRT-01)", () => {
@@ -49,7 +48,7 @@ describe("append under a heading (R-WRT-01)", () => {
     expect(r.items.map((i) => i.line)).toEqual([11, 12]);
   });
 
-  it("last section, after a paragraph", () => {
+  it("last section, with nothing in it", () => {
     const r = appendItems(NOTE, { heading: ["Title", "Home"], items: items("z") });
     expect(r.text).toBe(NOTE + "- z\n");
   });
@@ -66,8 +65,8 @@ describe("append under a heading (R-WRT-01)", () => {
 
   it("without a heading, goes at the end of the file", () => {
     expect(appendItems(NOTE, { items: items("end") }).text).toBe(NOTE + "- end\n");
-    expect(appendItems(md("text", "", ""), { items: items("end") }).text).toBe(
-      md("text", "- end", "", ""),
+    expect(appendItems(md("- text", "", ""), { items: items("end") }).text).toBe(
+      md("- text", "- end", "", ""),
     );
     expect(appendItems("", { items: items("only") }).text).toBe("- only\n");
   });
@@ -200,7 +199,7 @@ describe("duplicates (R-WRT-08, Q83, Q110)", () => {
   });
 
   it("text in a paragraph or a heading is not an item", () => {
-    const r = appendItems(md("## Buy milk", "Buy milk"), { items: items("Buy milk") });
+    const r = appendItems(md("## Buy milk", "Buy milk", "", "- x"), { items: items("Buy milk") });
     expect(r.skipped).toEqual([]);
   });
 });
@@ -341,7 +340,7 @@ describe("text check and the parser check (R-WRT-10)", () => {
 
   it("refuses when an HTML block above swallows the line", () => {
     const e = error(() => appendItems(md("## A", "<div>"), { heading: ["A"], items: items("x") }));
-    expect(e.code).toBe("INSERT_UNSAFE");
+    expect(e.code).toBe("NOT_A_LIST");
   });
 
   it("refuses when an unclosed fence swallows a created heading", () => {
@@ -360,9 +359,19 @@ describe("text check and the parser check (R-WRT-10)", () => {
     expect(appendItems("", { items: items(text) }).text).toBe(`- ${text}\n`);
   });
 
-  it("a line after a table is still a list item", () => {
-    const table = md("## A", "| a | b |", "|---|---|", "| 1 | 2 |");
-    expect(appendItems(table, { heading: ["A"], items: items("x") }).text).toBe(table + "- x\n");
+  it.each([
+    ["a table", md("| a | b |", "|---|---|", "| 1 | 2 |")],
+    ["a paragraph", md("- item", "", "text")],
+    ["a divider", md("- item", "", "---")],
+  ])("refuses to follow %s, unless the item is already there (Q178)", (_, content) => {
+    const text = md("## Other", "- x", "## A") + content;
+    const add = (item: string, req = {}) =>
+      appendItems(text, { heading: ["A"], items: items(item), ...req });
+    expect(error(() => add("new")).code).toBe("NOT_A_LIST");
+    expect(error(() => add("new", { heading: [] })).code).toBe("NOT_A_LIST");
+    expect(add("x").skipped).toHaveLength(1);
+    const made = add("new", { heading: ["A", "New"], createHeading: true });
+    expect(made.text).toBe(text + md("", "### New", "- new"));
   });
 });
 

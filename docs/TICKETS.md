@@ -206,10 +206,12 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 - **Done when:** agents see each file's fields and examples; `save` takes the fields and Sagwan writes the row or section in its place; receipts and undo work for both, on the vault and on GitHub.
 - **Notes:** `read` with `fields: true` gives an agent the fields, the headings with entries and three examples spread over the file; `save` takes `entries`. `addEntries` (`src/formats/add.ts`) finds the place, writes and checks; `buildEntry` (`render.ts`) checks the fields; `locate` (`src/markdown/locate.ts`) finds saved text again. Without `heading`, a save is refused if entries are under several headings. A new heading can't hold rows, since Sagwan makes no tables. Fields follow the text rules of list items (Q106), so backticks and links inside a field are refused even in files that use them. On 7 Dec 2026 a book and a row were saved and undone on the two copies (Q173) through the running app; both files came back exactly as before.
 
-### 4.4 👤 Step 4 demo · `todo`
+### 4.4 👤 Step 4 demo · `done`
 - **Requirements:** R-FMT-03
+- **Questions:** Q177, Q178
 - **Needs:** 4.3
 - **Done when:** the user saves books and a table row from a chat, and undoes them.
+- **Notes:** done in Claude on 7 Dec 2026: two books and a row saved and undone. It showed that the approved books format split one text into two fields at its first space: rebuilding entries exactly can't reveal that. Such formats are now refused, and Haiku is told why. With the same file it made that mistake in none of 6 new tries before the change, nor in 6 after, so it is occasional.
 
 ## Release 1 · Step 5 · Recall
 
