@@ -109,6 +109,8 @@ Status: ✅ decided · ↪ superseded (see the newer item) · ❓ open
 | Q169 | **The user approves a format on this PC**, with a command, where they already edit `sagwan.yaml`. In the chat, Sagwan would have to trust the agent's word that the user approved. | ✅ |
 | Q170 | **Agents get a short version of a format**, only for the file they picked: its fields and real entries. The checks, the fixed text and the place of new entries stay with Sagwan's code. | ✅ |
 | Q171 | **No style or length rules: agents learn those from about three real entries of the file**, alike in voice and different in subject, read when needed so that they follow the user's changes. One instruction goes with them, in English like every instruction in Sagwan, while the text saved follows the language of the entries: match each field's tone, usual length and detail; take the content from the conversation and the facts about the new entry; don't reuse the examples' sentences, details or opinions, or invent the user's. The learner's field descriptions say only what entries can't show. Research by the user and here agrees on examples, less on how many; nothing tests short Italian entries. | ✅ |
+| Q172 | **Entries with a format are free of the 500-character limit** (Q106), which would refuse a book's plot. Each field takes up to 10,000 characters, only to stop a whole document pasted by mistake. Simple list items keep the 500 limit. | ✅ |
+| Q173 | Step 4 is tested on **copies**: the vault's `Sagwan-test/Books test.md` (a copy of the books note) and the scratch repository's `open-work.md` (made-up rows). Live tests may write there too, and undo afterwards (extends Q148). No `Trips/` or `Study/` notes, nor the vault's `open-work.md`. | ✅ |
 | Q149 | `receipts` stays **one list shared by every agent**, so one agent can undo what another saved, and each line names **the agent** that did it (what it calls itself, else its app's name): a label, not proof. | ✅ (app name: ↪ Q160) |
 | Q139 | **No web framework**: one endpoint on Node's built-in HTTP server. Sagwan refuses to start without a bearer token of at least 32 characters, and listens only on this PC by default (`SAGWAN_HOST`). | ✅ |
 | Q89 | **Note kinds** (`decision`, `project`, `note`) are **postponed**: they need folders, file naming and frontmatter, and the first demo doesn't use them. | ✅ |
@@ -235,4 +237,4 @@ Status: ✅ decided · ↪ superseded (see the newer item) · ❓ open
 | Q164 | What does search's `status` filter mean? (step 5) | The state of each list item: open, done or plain. |
 | Q165 | Which date does search's date filter use? (step 5) | The day Sagwan saved the item. |
 
-New questions get the next free number (Q172).
+New questions get the next free number (Q173).

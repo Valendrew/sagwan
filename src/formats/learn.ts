@@ -57,18 +57,44 @@ A part whose field is absent disappears with its own "before" and "after", so fi
 
 Field descriptions are for an assistant that will see a few real entries next to them, and will take style, tone, language and length from those. So describe only what the entries can't show: what belongs in the field, the pattern of ids or dates, and any rule the file itself gives for it.`;
 
-export async function learnFormat(fileText: string, model: FormatModel): Promise<LearnedFormat> {
+/** What the user wants changed in a format they were shown. */
+export interface Correction {
+  readonly format: FileFormat;
+  readonly request: string;
+}
+
+/** Sagwan's own block IDs (Q109), which are no part of what the user writes. */
+const MARKERS = /[ \t]+\^sg-[0-9a-z]{26}-\d+(?=[ \t]*\r?$)/gm;
+
+export async function learnFormat(
+  original: string,
+  model: FormatModel,
+  correction?: Correction,
+): Promise<LearnedFormat> {
+  const fileText = original.replace(MARKERS, "");
   if (fileText.trim() === "")
-    throw new FormatError("EMPTY", "the file is empty, so there is no format to learn");
+    throw new FormatError(
+      "EMPTY",
+      "the file is empty. Add a few entries by hand and try again; until then, saves there are simple list items",
+    );
   if (fileText.length > MAX_CHARS)
     throw new FormatError(
       "TOO_LONG",
       `the file has more than ${String(MAX_CHARS)} characters, too many to learn from`,
     );
 
-  const file = `<file>\n${fileText}\n</file>\n\nHow are this file's entries written?`;
-  let prompt = file;
+  const question = [
+    `<file>\n${fileText}\n</file>\n\nHow are this file's entries written?`,
+    ...(correction
+      ? [
+          `You answered:\n${JSON.stringify(correction.format)}`,
+          `The file's owner wants this changed, and the rest kept:\n${correction.request}`,
+        ]
+      : []),
+  ].join("\n\n");
+  let prompt = question;
   let problems: readonly string[] = [];
+  let noEntries = false;
   for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
     const answer = await model({ system: SYSTEM, prompt });
     const parsed = formatSchema.safeParse(answer);
@@ -77,11 +103,13 @@ export async function learnFormat(fileText: string, model: FormatModel): Promise
       const check = checkFormat(fileText, parsed.data);
       if (check.problems.length === 0) return { ...check, format: parsed.data };
       ({ problems, different } = check);
+      noEntries = check.noEntries;
     } else {
+      noEntries = false;
       problems = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
     }
     prompt = [
-      file,
+      question,
       `An earlier answer was wrong:\n${JSON.stringify(answer)}`,
       `Problems:\n${problems.map((p) => `- ${p}`).join("\n")}`,
       ...(different.length > 0
@@ -89,5 +117,10 @@ export async function learnFormat(fileText: string, model: FormatModel): Promise
         : []),
     ].join("\n\n");
   }
+  if (noEntries)
+    throw new FormatError(
+      "EMPTY",
+      "I found no entries in this file to learn from. Add a few by hand and try again; until then, saves there are simple list items",
+    );
   throw new FormatError("NOT_LEARNED", `no format fits this file: ${problems.join("; ")}`);
 }

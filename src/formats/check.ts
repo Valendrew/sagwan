@@ -21,6 +21,8 @@ export interface FormatCheck {
   /** Entries in the file, and how many of them the format rebuilds exactly. */
   readonly total: number;
   readonly matched: number;
+  /** The format makes sense, but the file has nothing of its kind. */
+  readonly noEntries: boolean;
   /** The entry that uses the most fields. */
   readonly sample?: { readonly source: string; readonly values: Values };
   /** Entries written differently. */
@@ -29,7 +31,8 @@ export interface FormatCheck {
 
 export function checkFormat(fileText: string, format: FileFormat): FormatCheck {
   const problems = shapeProblems(format);
-  if (problems.length > 0) return { problems, total: 0, matched: 0, different: [] };
+  if (problems.length > 0)
+    return { problems, total: 0, matched: 0, noEntries: false, different: [] };
 
   const entries = findEntries(parseDoc(fileText), format);
   const different: string[] = [];
@@ -45,12 +48,20 @@ export function checkFormat(fileText: string, format: FileFormat): FormatCheck {
     if (Object.keys(values).length > Object.keys(sample?.values ?? {}).length)
       sample = { source: entry.source, values };
   }
-  if (entries.length === 0) problems.push("no such entries in the file");
+  const noEntries = entries.length === 0;
+  if (noEntries) problems.push("no such entries in the file");
   else if (matched * 2 < entries.length)
     problems.push(
       `only ${String(matched)} of the ${String(entries.length)} entries are written exactly like this`,
     );
-  return { problems, total: entries.length, matched, different, ...(sample ? { sample } : {}) };
+  return {
+    problems,
+    total: entries.length,
+    matched,
+    noEntries,
+    different,
+    ...(sample ? { sample } : {}),
+  };
 }
 
 function findEntries(doc: Doc, format: FileFormat): Found[] {
