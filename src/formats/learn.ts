@@ -63,13 +63,20 @@ export interface Correction {
   readonly request: string;
 }
 
+/** Sagwan's own block IDs (Q109), which are no part of what the user writes. */
+const MARKERS = /[ \t]+\^sg-[0-9a-z]{26}-\d+(?=[ \t]*\r?$)/gm;
+
 export async function learnFormat(
-  fileText: string,
+  original: string,
   model: FormatModel,
   correction?: Correction,
 ): Promise<LearnedFormat> {
+  const fileText = original.replace(MARKERS, "");
   if (fileText.trim() === "")
-    throw new FormatError("EMPTY", "the file is empty, so there is no format to learn");
+    throw new FormatError(
+      "EMPTY",
+      "the file is empty. Add a few entries by hand and try again; until then, saves there are simple list items",
+    );
   if (fileText.length > MAX_CHARS)
     throw new FormatError(
       "TOO_LONG",
@@ -87,6 +94,7 @@ export async function learnFormat(
   ].join("\n\n");
   let prompt = question;
   let problems: readonly string[] = [];
+  let noEntries = false;
   for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
     const answer = await model({ system: SYSTEM, prompt });
     const parsed = formatSchema.safeParse(answer);
@@ -95,7 +103,9 @@ export async function learnFormat(
       const check = checkFormat(fileText, parsed.data);
       if (check.problems.length === 0) return { ...check, format: parsed.data };
       ({ problems, different } = check);
+      noEntries = check.noEntries;
     } else {
+      noEntries = false;
       problems = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
     }
     prompt = [
@@ -107,5 +117,10 @@ export async function learnFormat(
         : []),
     ].join("\n\n");
   }
+  if (noEntries)
+    throw new FormatError(
+      "EMPTY",
+      "I found no entries in this file to learn from. Add a few by hand and try again; until then, saves there are simple list items",
+    );
   throw new FormatError("NOT_LEARNED", `no format fits this file: ${problems.join("; ")}`);
 }

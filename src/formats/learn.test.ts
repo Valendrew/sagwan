@@ -192,9 +192,38 @@ describe("learnFormat", () => {
   });
 
   it("gives up after a second wrong answer, in whatever shape", async () => {
-    const { model, prompts } = answering("what?", { ...BOOK, level: 5 });
+    const { model, prompts } = answering({ ...BOOK, level: 5 }, "what?");
     await expect(learnFormat(BOOKS, model)).rejects.toMatchObject({ code: "NOT_LEARNED" });
     expect(prompts).toHaveLength(2);
+  });
+
+  it("hides Sagwan's own block IDs from the model", async () => {
+    const item: FileFormat = {
+      ...BOOK,
+      kind: "item",
+      fields: [f("task")],
+      title: [p("", "task")],
+      body: [],
+    };
+    const { model, prompts } = answering(item);
+    const text = "- [ ] Call ^sg-01m96s2p3dcxkw4g1bxw079bth-1\n- Mine ^my-id\n";
+    expect(await learnFormat(text, model)).toMatchObject({ matched: 2 });
+    expect(prompts[0]).toContain("- [ ] Call\n- Mine ^my-id\n");
+  });
+
+  it("says so when the file has headings but no entries yet", async () => {
+    const item: FileFormat = {
+      ...BOOK,
+      kind: "item",
+      fields: [f("task")],
+      title: [p("", "task")],
+      body: [],
+    };
+    const { model } = answering(item, item);
+    await expect(learnFormat("# Backlog\n\n## Tasks\n", model)).rejects.toMatchObject({
+      code: "EMPTY",
+      message: expect.stringContaining("no entries") as string,
+    });
   });
 
   it("sends nothing for an empty or a very long file", async () => {
