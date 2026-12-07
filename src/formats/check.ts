@@ -1,19 +1,14 @@
 // Checks a proposed format against the file it describes (R-CFG-04). The LLM's word is never
 // taken: each entry in the file is taken apart with the format and must be rebuilt to the letter.
-import type { Table } from "mdast";
-import { listItems, parseDoc, type Doc } from "../markdown/index.js";
+import { parseDoc } from "../markdown/index.js";
+import { findEntries } from "./entries.js";
 import type { FileFormat, Part, Values } from "./schema.js";
-import { matchEntry, requiredFields, type EntryText } from "./template.js";
+import { matchEntry, requiredFields } from "./template.js";
 
 /** Bounds on a format, so that checking it stays quick. */
 const MAX_FIELDS = 20;
 const MAX_PARTS = 8;
 const MAX_LINES = 20;
-
-interface Found extends EntryText {
-  /** The entry as it is in the file. */
-  readonly source: string;
-}
 
 export interface FormatCheck {
   /** Why the format is wrong; empty if it can be proposed. */
@@ -62,49 +57,6 @@ export function checkFormat(fileText: string, format: FileFormat): FormatCheck {
     different,
     ...(sample ? { sample } : {}),
   };
-}
-
-function findEntries(doc: Doc, format: FileFormat): Found[] {
-  if (format.kind === "item")
-    return listItems(doc.text)
-      .items.filter((i) => i.depth === 0)
-      .map((i) => ({ title: i.text, body: [], source: i.text }));
-
-  if (format.kind === "section")
-    return doc.headings
-      .filter((h) => h.level === format.level)
-      .map((h) => {
-        const lines = doc.lines.slice(h.startLine, h.sectionEnd).map((l) => l.content);
-        const body = trimBlank(lines.slice(h.endLine - h.startLine + 1));
-        return { title: h.title, body, source: trimBlank(lines).join("\n") };
-      });
-
-  return doc.root.children
-    .filter((n): n is Table => n.type === "table")
-    .flatMap((table) => {
-      const [header, ...rows] = table.children;
-      const titles = header ? cells(doc, header) : [];
-      if (titles.join("\n") !== format.columns.join("\n")) return [];
-      return rows.map((row) => ({
-        title: "",
-        body: cells(doc, row),
-        source: doc.text.slice(row.position?.start.offset, row.position?.end.offset),
-      }));
-    });
-}
-
-function cells(doc: Doc, row: Table["children"][number]): string[] {
-  return row.children.map((cell) => {
-    const start = cell.children[0]?.position?.start.offset;
-    const end = cell.children.at(-1)?.position?.end.offset;
-    return start === undefined ? "" : doc.text.slice(start, end);
-  });
-}
-
-function trimBlank(lines: readonly string[]): string[] {
-  const from = lines.findIndex((l) => l.trim() !== "");
-  const to = lines.findLastIndex((l) => l.trim() !== "");
-  return from < 0 ? [] : lines.slice(from, to + 1);
 }
 
 /** What is wrong with the format itself, whatever the file. */

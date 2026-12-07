@@ -5,11 +5,13 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { DestinationError } from "../config/destinations.js";
 import { parseConfig } from "../config/load.js";
+import type { FileFormat } from "../formats/schema.js";
 import { ReceiptLog } from "../receipts/log.js";
 import { receiptText, type Provenance, type Receipt } from "../receipts/receipt.js";
 import { GitHubWriter, gitEnv, runGit } from "../writers/github.js";
 import { prepareTmpDir, VaultWriter } from "../writers/vault.js";
-import { lineMarker, newReceiptId } from "./ids.js";
+import { newReceiptId } from "./ids.js";
+import { readReceipts } from "./read.js";
 import { save } from "./save.js";
 import { TargetLocks, type WriteDeps } from "./target.js";
 import { undo, UndoError } from "./undo.js";
@@ -77,6 +79,7 @@ async function start(): Promise<TestDeps> {
     github,
     log: new TestLog(path.join(dir, "receipts")),
     locks: new TargetLocks(),
+    formats: { get: () => Promise.resolve(undefined) },
     sync: { settled: () => true, health: () => ({ state: "ok" }), mergeFailedAt: () => undefined },
     remoteUrl: () => origin,
   };
@@ -149,7 +152,7 @@ describe.each(["vault", "repo"])("on %s", (source) => {
       expect(retry.id).not.toBe(first.id);
       expect(retry.skipped[0]?.savedBy).toBe(first.id);
       expect(receiptText(retry)).toContain(`saved by receipt ${first.id}`);
-      expect(await read()).toBe(START + `- [ ] A ^sg-${first.id}-1\n`);
+      expect(await read()).toBe(START + `- [ ] A\n`);
       expect((await deps.log.recent(10)).map((r) => [r.id, r.changed])).toEqual([
         [retry.id, false],
         [first.id, true],
@@ -161,7 +164,7 @@ describe.each(["vault", "repo"])("on %s", (source) => {
       const wrote = all.filter((r) => r.changed);
       expect(wrote).toHaveLength(1);
       for (const r of all) if (!r.changed) expect(r.skipped[0]?.savedBy).toBe(wrote[0]?.id);
-      expect((await read()).match(/- \[ \] A /g)).toHaveLength(1);
+      expect((await read()).match(/- \[ \] A$/gm)).toHaveLength(1);
     });
 
     it("wait for the first save's receipt, so they can name it", async () => {
@@ -183,14 +186,14 @@ describe.each(["vault", "repo"])("on %s", (source) => {
 
     it.each([
       ["ticked", (t: string) => t.replace("- [ ] A", "- [x] A")],
-      ["deleted", (t: string) => t.replace(/^.*\] A .*\n/m, "")],
+      ["deleted", (t: string) => t.replace(/^.*\] A\n/m, "")],
       ["reworded", (t: string) => t.replace("- [ ] A", "- [ ] A2")],
     ])("a new save lands after the item was %s", async (_, change) => {
       const first = await add(["A"]);
       await edit(change);
       const again = await add(["A"]);
       expect(again.changed).toBe(true);
-      expect(await read()).toContain(`- [ ] A ^sg-${again.id}-1\n`);
+      expect(await read()).toContain(`- [ ] A\n`);
       expect(again.id).not.toBe(first.id);
     });
 
@@ -212,24 +215,16 @@ describe.each(["vault", "repo"])("on %s", (source) => {
         "Undoing an earlier receipt removes everything that save wrote.",
       );
       await doUndo(mixed.id);
-      expect(await read()).toBe(
-        START + `- [ ] A ^sg-${one.id}-1\n- [ ] A2 ^sg-${one.id}-2\n- [ ] B ^sg-${two.id}-1\n`,
-      );
+      expect(await read()).toBe(START + `- [ ] A\n- [ ] A2\n- [ ] B\n`);
     });
 
-    it("don't name a receipt that isn't in the log, or is for another file", async () => {
-      const elsewhere = await add(["Other"], ["Work"], `${source}:Other.md`);
-      const impossible = "z".repeat(26); // the right shape, past the end of ULID time
-      await edit(
-        (t) =>
-          t +
-          `- [ ] Unlogged ${lineMarker(newReceiptId(), 1)}\n` +
-          `- [ ] Copied ${lineMarker(elsewhere.id, 1)}\n` +
-          `- [ ] Odd ^sg-${impossible}-1\n`,
-      );
-      const r = await add(["Unlogged", "Copied", "Odd"]);
+    it("name only a save to the same file that wasn't undone", async () => {
+      await add(["Elsewhere"], ["Work"], `${source}:Other.md`);
+      await doUndo((await add(["Undone"])).id);
+      await edit((t) => t + "- [ ] Elsewhere\n- [ ] Undone\n");
+      const r = await add(["Elsewhere", "Undone"]);
       expect(r.changed).toBe(false);
-      expect(r.skipped.map((s) => s.savedBy)).toEqual([undefined, undefined, undefined]);
+      expect(r.skipped.map((s) => s.savedBy)).toEqual([undefined, undefined]);
       expect(receiptText(r)).not.toContain("Undoing");
     });
 
@@ -240,7 +235,7 @@ describe.each(["vault", "repo"])("on %s", (source) => {
       const retry = await add(["A"]);
       expect(retry.changed).toBe(false);
       expect(retry.skipped[0]?.savedBy).toBeUndefined();
-      expect((await read()).match(/- \[ \] A /g)).toHaveLength(1);
+      expect((await read()).match(/- \[ \] A$/gm)).toHaveLength(1);
     });
   });
 
@@ -258,7 +253,7 @@ describe.each(["vault", "repo"])("on %s", (source) => {
         keptHeadings: [],
         provenance: PROV,
       });
-      expect(u.change?.before).toContain(`^sg-${s.id}-1`);
+      expect(u.change?.before).toContain("- A\n- B\n");
       expect(await deps.log.find(u.id)).toEqual(u);
       expect(receiptText(u)).toContain(`Undid receipt ${s.id} in ${file}: removed "A", "B"`);
     });
@@ -277,7 +272,7 @@ describe.each(["vault", "repo"])("on %s", (source) => {
       const before = await read();
       const err = await undoError(s.id);
       expect(err.code).toBe("LINES_CHANGED");
-      expect(err.message).toContain('"A" was changed');
+      expect(err.message).toContain('"A" is no longer there as it was saved');
       expect(err.message).toContain(
         source === "vault" ? "version history in Obsidian" : (s.target.commitUrl ?? "?"),
       );
@@ -301,7 +296,16 @@ describe.each(["vault", "repo"])("on %s", (source) => {
       expect(again.changed).toBe(true);
       deps = await start();
       expect(await doUndo(s.id)).toEqual(u);
-      expect(await read()).toContain(`^sg-${again.id}-1`);
+      expect(await read()).toContain("- [ ] A\n");
+    });
+
+    it("never takes back the same text saved again later (Q174)", async () => {
+      const first = await add(["A"]);
+      await edit((t) => t.replace("- [ ] A", "- [x] A"));
+      const second = await add(["A"]);
+      const before = await read();
+      expect((await undoError(first.id)).message).toContain(`saved again by receipt ${second.id}`);
+      expect(await read()).toBe(before);
     });
 
     it("two undos at once run once", async () => {
@@ -329,7 +333,7 @@ describe.each(["vault", "repo"])("on %s", (source) => {
       await undone;
       const late = await pending;
       expect(late.changed).toBe(true); // the undo was first: a new save
-      expect(await read()).toBe(START + `- [ ] B ^sg-${late.id}-1\n`);
+      expect(await read()).toBe(START + `- [ ] B\n`);
     });
 
     it("does not guess after a crash between the undo and its receipt", async () => {
@@ -361,6 +365,68 @@ describe.each(["vault", "repo"])("on %s", (source) => {
       deps = { ...deps, config: { ...deps.config, destinations: [] } };
       await expect(doUndo(s.id)).rejects.toBeInstanceOf(DestinationError);
     });
+  });
+});
+
+describe.each(["vault", "repo"])("entries with a format on %s (R-FMT-03, R-FMT-04)", (source) => {
+  const file = `${source}:Tasks.md`;
+  const read = async (): Promise<string> =>
+    source === "vault"
+      ? readFile(path.join(dir, "sources", "vault", "Tasks.md"), "utf8")
+      : (await runGit(origin, ["show", "main:Tasks.md"], env)).stdout;
+  const write = async (text: string): Promise<void> => {
+    await writeFile(path.join(dir, "sources", "vault", "Tasks.md"), text);
+    await writeFile(path.join(seed, "Tasks.md"), text);
+    await git(seed, "commit", "-q", "-am", "format");
+    await git(seed, "push", "-q", "origin", "HEAD:main");
+  };
+  const base = { summary: "", level: 0, columns: [], title: [], body: [], position: "last" };
+  const field = (name: string) => ({ name, description: name, required: true });
+  const part = (name: string) => ({ before: "", field: name, after: "" });
+  const FORMATS = {
+    item: {
+      text: "## A\n\n- one: two\n",
+      added: "## A\n\n- one: two\n- x: y\n",
+      format: { ...base, title: [{ ...part("a"), after: ": " }, part("b")] },
+    },
+    row: {
+      text: "| A | B |\n|---|---|\n| one | two |\n",
+      added: "| A | B |\n|---|---|\n| one | two |\n| x | y |\n",
+      format: { ...base, columns: ["A", "B"], body: [[part("a")], [part("b")]] },
+    },
+    section: {
+      text: "# T\n\n## one\n\ntwo\n",
+      added: "# T\n\n## one\n\ntwo\n\n## x\n\ny\n",
+      format: { ...base, level: 2, title: [part("a")], body: [[part("b")]] },
+    },
+  };
+
+  it.each(["item", "row", "section"] as const)("saves and undoes: %s", async (kind) => {
+    const { text, added, format } = FORMATS[kind];
+    await write(text);
+    const full = { ...format, kind, fields: [field("a"), field("b")] } as FileFormat;
+    deps = { ...deps, formats: { get: () => Promise.resolve(full) } };
+    const req = { file, entries: [{ a: "x", b: "y" }], provenance: PROV };
+    const s = await save(deps, req);
+    expect(await read()).toBe(added);
+
+    const again = await save(deps, req);
+    expect(again.changed).toBe(false);
+    expect(again.skipped[0]?.savedBy).toBe(s.id);
+    expect((await readReceipts(deps, 10)).receipts.at(-1)?.lines).toEqual(["there"]);
+
+    await doUndo(s.id);
+    expect(await read()).toBe(text);
+    await expect(save(deps, { file, items: [{ text: "x" }], provenance: PROV })).rejects.toThrow(
+      "has a format",
+    );
+  });
+
+  it("refuses entries where no format was approved (R-FMT-01)", async () => {
+    await expect(save(deps, { file, entries: [{ a: "x" }], provenance: PROV })).rejects.toThrow(
+      "has no format",
+    );
+    expect(await read()).toBe(START);
   });
 });
 

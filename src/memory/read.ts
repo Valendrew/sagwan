@@ -8,16 +8,18 @@ import { readInside } from "../config/paths.js";
 import type { Destination } from "../config/schema.js";
 import {
   checksum,
-  lineStatus,
+  itemKey,
   listItems,
+  locate,
   outline,
   parseDoc,
-  type LineStatus,
   type ListedItem,
   type Outline,
 } from "../markdown/index.js";
 import { deliveryText } from "../receipts/delivery.js";
 import type { Receipt } from "../receipts/receipt.js";
+import { exampleEntries, groupsOf } from "../formats/entries.js";
+import type { FileFormat, Values } from "../formats/schema.js";
 import { hideBom, missing } from "../writers/text.js";
 import { gitSource, syncPending, type WriteDeps } from "./target.js";
 
@@ -76,6 +78,8 @@ async function load(
 export interface MapEntry {
   readonly id: string;
   readonly outline?: Outline;
+  /** Only if the user approved one. */
+  readonly format?: FileFormat;
   /** Why the file could not be read; the others are still listed. */
   readonly error?: string;
   readonly warnings: readonly string[];
@@ -87,7 +91,13 @@ export async function readMap(deps: WriteDeps): Promise<MapEntry[]> {
     deps.config.destinations.map(async (dest) => {
       try {
         const file = await read(deps, dest);
-        return { id: dest.id, outline: outline(parseDoc(file.text)), warnings: file.warnings };
+        const format = await deps.formats.get(dest.id);
+        return {
+          id: dest.id,
+          outline: outline(parseDoc(file.text)),
+          ...(format ? { format } : {}),
+          warnings: file.warnings,
+        };
       } catch (err) {
         return { id: dest.id, error: (err as Error).message, warnings: [] };
       }
@@ -102,7 +112,42 @@ export async function readItems(
 ): Promise<{ items: ListedItem[]; warnings: string[] }> {
   const file = await readDestination(deps, id);
   const { items, warnings } = listItems(file.text, heading);
-  return { items, warnings: [...file.warnings, ...warnings] };
+  const saves = await deps.log.savesTo(id);
+  return {
+    items: items.map((item) => {
+      const receiptId = saves.get(itemKey(item.text));
+      return receiptId === undefined ? item : { ...item, receiptId };
+    }),
+    warnings: [...file.warnings, ...warnings],
+  };
+}
+
+/** `missing`: not there as it was saved; it may have been edited or deleted (Q174). */
+export type LineStatus = "there" | "missing";
+
+export interface FieldsRead {
+  readonly id: string;
+  /** Undefined: the file takes simple list items. */
+  readonly format?: FileFormat;
+  readonly examples: readonly Values[];
+  /** The headings that have entries. */
+  readonly headings: readonly (readonly string[])[];
+  readonly warnings: readonly string[];
+}
+
+/** What an agent needs to save to a file with a format (R-FMT-02, Q170, Q171). */
+export async function readFields(deps: WriteDeps, id: string): Promise<FieldsRead> {
+  const { text, warnings } = await readDestination(deps, id);
+  const format = await deps.formats.get(id);
+  if (!format) return { id, examples: [], headings: [], warnings };
+  const doc = parseDoc(text);
+  return {
+    id,
+    format,
+    examples: exampleEntries(doc, format),
+    headings: groupsOf(doc, format).flatMap((h) => (h ? [h.path] : [])),
+    warnings,
+  };
 }
 
 export interface ReceiptStatus {
@@ -141,7 +186,9 @@ export async function readReceipts(
       const { text, warnings: found } = await file;
       for (const w of found) warnings.add(`${id}: ${w}`);
       const doc = parseDoc(text);
-      const lines = receipt.written.map((item, i) => lineStatus(doc, receipt.id, i + 1, item));
+      const lines = receipt.written.map((item) =>
+        locate(doc, item).length > 0 ? "there" : "missing",
+      );
       receipts.push({ receipt, lines });
     } catch (err) {
       receipts.push({ receipt, unchecked: (err as Error).message });

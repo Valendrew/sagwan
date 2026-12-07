@@ -14,7 +14,6 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { PathError } from "../config/paths.js";
 import { appendItems, MarkdownError } from "../markdown/index.js";
-import { newReceiptId } from "../memory/ids.js";
 import { KeyedLock } from "./lock.js";
 import { WriteError } from "./text.js";
 import { prepareTmpDir, VaultWriter, type VaultWriterOptions } from "./vault.js";
@@ -44,9 +43,9 @@ function writer(options: Partial<VaultWriterOptions> = {}): VaultWriter {
 }
 
 /** A transform that appends `text` under `## Tasks`, as `save` will. */
-function add(text: string, receiptId = newReceiptId()) {
+function add(text: string) {
   return (file: string) => {
-    const r = appendItems(file, { heading: ["Tasks"], items: [{ text }], receiptId });
+    const r = appendItems(file, { heading: ["Tasks"], items: [{ text }] });
     return { text: r.text, result: r };
   };
 }
@@ -68,7 +67,7 @@ describe("vault writer (R-WRT-03, Q115–Q118)", () => {
     expect(out.attempts).toBe(1);
     expect(out.before).toBe("## Tasks\n- [ ] first\n");
     expect(await readFile(notePath(), "utf8")).toBe(out.after);
-    expect(out.after).toMatch(/^- \[ \] second \^sg-[0-9a-z]{26}-1$/m);
+    expect(out.after).toMatch(/^- \[ \] second$/m);
     expect(await readdir(tmp)).toEqual([]);
     expect(out.durationMs).toBeGreaterThanOrEqual(out.lockWaitMs);
   });
@@ -78,7 +77,7 @@ describe("vault writer (R-WRT-03, Q115–Q118)", () => {
     const texts = Array.from({ length: 25 }, (_, i) => `parallel ${String(i)}`);
     const outs = await Promise.all(texts.map((t) => w.update(vault, NOTE, add(t))));
     const final = await readFile(notePath(), "utf8");
-    for (const t of texts) expect(final).toContain(`- [ ] ${t} ^sg-`);
+    for (const t of texts) expect(final).toContain(`- [ ] ${t}\n`);
     expect(final.split("\n").filter((l) => l.startsWith("- [ ]"))).toHaveLength(26);
     // Serialised, not rebuilt: each saw the one before it.
     expect(outs.every((o) => o.attempts === 1)).toBe(true);
@@ -123,13 +122,10 @@ describe("vault writer (R-WRT-03, Q115–Q118)", () => {
         if (calls++ === 0) await writeFile(file, "## Tasks\n- [ ] first\n- [ ] from the phone");
       },
     });
-    const id = newReceiptId();
-    const out = await w.update(vault, NOTE, add("from Sagwan", id));
+    const out = await w.update(vault, NOTE, add("from Sagwan"));
     expect(out.attempts).toBe(2);
     const final = await readFile(notePath(), "utf8");
-    expect(final).toBe(
-      `## Tasks\n- [ ] first\n- [ ] from the phone\n- [ ] from Sagwan ^sg-${id}-1\n`,
-    );
+    expect(final).toBe(`## Tasks\n- [ ] first\n- [ ] from the phone\n- [ ] from Sagwan\n`);
     expect(await readdir(tmp)).toEqual([]);
   });
 
@@ -237,12 +233,11 @@ describe("quiet period (Q119)", () => {
       },
     });
     await new Promise((r) => setTimeout(r, 200));
-    const id = newReceiptId();
-    const out = await w.update(vault, NOTE, add("from Sagwan", id));
+    const out = await w.update(vault, NOTE, add("from Sagwan"));
     // 1: read, then the note is emptied before the rename; 2: refilled 50 ms ago, still
     // not quiet; 3: quiet, written on top of the full note.
     expect(out.attempts).toBe(3);
-    expect(await readFile(notePath(), "utf8")).toBe(`${full}- [ ] from Sagwan ^sg-${id}-1\n`);
+    expect(await readFile(notePath(), "utf8")).toBe(`${full}- [ ] from Sagwan\n`);
   });
 });
 
@@ -258,12 +253,9 @@ describe("a note being replaced by `ob` (Q134)", () => {
         return true;
       },
     });
-    const id = newReceiptId();
-    const out = await w.update(vault, NOTE, add("mine", id));
+    const out = await w.update(vault, NOTE, add("mine"));
     expect(out.attempts).toBe(2);
-    expect(await readFile(notePath(), "utf8")).toBe(
-      `## Tasks\n- [ ] from the phone\n- [ ] mine ^sg-${id}-1\n`,
-    );
+    expect(await readFile(notePath(), "utf8")).toBe(`## Tasks\n- [ ] from the phone\n- [ ] mine\n`);
     expect(await readdir(tmp)).toEqual([]);
   });
 

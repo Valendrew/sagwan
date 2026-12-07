@@ -1,7 +1,7 @@
-// The list items in a file (R-TOOL-05, Q138) and what became of the lines a save wrote (Q135).
-import { lineMarker, parseLineMarker } from "../memory/ids.js";
-import { findListItem, itemLine, resolveHeading, walk } from "./append.js";
-import { headingNotFound, parseDoc, type Doc, type Format } from "./outline.js";
+// The list items in a file (R-TOOL-05, Q138).
+import { parseLineMarker } from "../memory/ids.js";
+import { resolveHeading, walk } from "./append.js";
+import { headingNotFound, parseDoc } from "./outline.js";
 
 export interface ListedItem {
   readonly text: string;
@@ -12,7 +12,7 @@ export interface ListedItem {
   readonly heading: readonly string[];
   /** 0 for a top-level item, 1 for an item inside it, … */
   readonly depth: number;
-  /** The save that wrote the line, from its block ID. */
+  /** The save that wrote it, according to the receipt log (Q128). */
   readonly receiptId?: string;
 }
 
@@ -40,15 +40,14 @@ export function listItems(
       if (line <= from || line > to) return;
       const raw = doc.text.slice(p.position.start.offset, p.position.end.offset).trim();
       const marker = /\s(\^[A-Za-z0-9-]+)$/.exec(raw);
-      const receiptId = parseLineMarker(marker?.[1] ?? "")?.receiptId;
+      const ours = parseLineMarker(marker?.[1] ?? "") !== undefined;
       items.push({
         // A block ID of the user's own is part of what they wrote; Sagwan's is not.
-        text: (receiptId ? raw.slice(0, marker?.index) : raw).replace(/^\[[ xX]\]\s+/, ""),
+        text: (ours ? raw.slice(0, marker?.index) : raw).replace(/^\[[ xX]\]\s+/, ""),
         state: n.checked == null ? "bullet" : n.checked ? "done" : "open",
         line,
         heading: doc.headings.findLast((h) => h.startLine < line)?.path ?? [],
         depth,
-        ...(receiptId === undefined ? {} : { receiptId }),
       });
     },
     (n) => {
@@ -56,24 +55,4 @@ export function listItems(
     },
   );
   return { items, warnings };
-}
-
-export type LineStatus = "there" | "changed" | "missing";
-
-/** What became of one line a save wrote: says what, never why (Q135). */
-export function lineStatus(
-  doc: Doc,
-  receiptId: string,
-  n: number,
-  item: { readonly text: string; readonly format: Format },
-): LineStatus {
-  const marker = lineMarker(receiptId, n);
-  const at = doc.lines.flatMap((l, i) => (l.content.trimEnd().endsWith(` ${marker}`) ? [i] : []));
-  if (at.length === 0) return "missing";
-  const [index = 0] = at;
-  const same =
-    at.length === 1 &&
-    doc.lines[index]?.content === itemLine(item.text, item.format, marker) &&
-    findListItem(doc.root, index + 1) !== undefined;
-  return same ? "there" : "changed";
 }

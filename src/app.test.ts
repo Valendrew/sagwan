@@ -21,6 +21,7 @@ import { startApp, type App } from "./app.js";
 import { hashPassword } from "./auth/password.js";
 import { CLAUDE_REDIRECT } from "./auth/server.js";
 import { parseEnv } from "./config/index.js";
+import { FormatStore } from "./formats/store.js";
 import type { Logger } from "./log.js";
 import type { SaveReceipt } from "./receipts/index.js";
 import { gitEnv, runGit } from "./writers/github.js";
@@ -484,7 +485,7 @@ describe.each([VAULT, REPO])("save, undo and receipts on %s", (file) => {
       changed: true,
       delivery: file === VAULT ? "unverified" : "confirmed",
     });
-    expect(await content()).toContain(`- [x] Old\n- [ ] A ^sg-${id}-1\n- [ ] B ^sg-${id}-2\n`);
+    expect(await content()).toContain(`- [x] Old\n- [ ] A\n- [ ] B\n`);
 
     const listed = await call("receipts");
     expect(listed.text).toContain(`- "A": there\n- "B": there`);
@@ -512,7 +513,7 @@ describe.each([VAULT, REPO])("save, undo and receipts on %s", (file) => {
       changed: false,
       skipped: [{ text: "A", saved_by: first.data?.receipt_id }],
     });
-    expect((await content()).match(/A \^sg-/g)).toHaveLength(1);
+    expect((await content()).match(/^- A$/gm)).toHaveLength(1);
     // The same ids, saying something else: never mistaken for a retry.
     expect((await call("save", { file, items: ["B"] })).data?.changed).toBe(true);
   });
@@ -550,12 +551,66 @@ describe.each([VAULT, REPO])("save, undo and receipts on %s", (file) => {
   });
 });
 
-it("receipts says changed or missing, for a vault edited by hand (Q135)", async () => {
+describe("a file with a format (R-FMT-01, R-FMT-02, R-FMT-03)", () => {
+  const BOOKS = "# Books\n\n## Novels\n\n### Emma — Austen\n\nA matchmaker errs.\n\n## Essays\n";
+  const part = (field: string, after = "") => ({ before: "", field, after });
+  const field = (name: string) => ({ name, description: `The ${name}.`, required: true });
+  beforeEach(async () => {
+    await writeFile(note(), BOOKS);
+    await start();
+  });
+  const approve = () =>
+    new FormatStore(path.join(dir, "data/formats")).approve(VAULT, {
+      kind: "section",
+      summary: "A book.",
+      level: 3,
+      columns: [],
+      fields: [field("title"), field("author"), field("plot")],
+      title: [part("title", " — "), part("author")],
+      body: [[part("plot")]],
+      position: "last",
+    });
+
+  it("is saved to with fields, seen first with read, once approved", async () => {
+    const entries = [{ title: "Walden", author: "Thoreau", plot: "Two years by a pond." }];
+    const args = { file: VAULT, heading: ["Books", "Essays"], entries };
+    expect((await call("save", args)).text).toMatch(/^FIELDS_INVALID: .* has no format/);
+    await approve();
+
+    const map = (await call("read")).text;
+    expect(map).toContain(
+      `${VAULT}\n  - "Books"\n    - "Novels"\n    - "Essays"\n  Has a format: before saving here`,
+    );
+    expect(map).not.toContain("Emma");
+    const fields = (await call("read", { file: VAULT, fields: true })).text;
+    expect(fields).toContain("- title: The title.\n- author: The author.\n- plot: The plot.");
+    expect(fields).toContain('- ["Books","Novels"]');
+    expect(fields).toContain("Don't reuse the examples' sentences");
+    expect(fields).toContain('{"title":"Emma","author":"Austen","plot":"A matchmaker errs."}');
+    expect((await call("read", { file: REPO, fields: true })).text).toContain("No format");
+
+    const wrong = await call("save", { file: VAULT, items: ["Walden"] });
+    expect(wrong.text).toMatch(/^FIELDS_INVALID: .*`entries`/);
+    const missing = await call("save", { ...args, entries: [{ title: "Walden" }] });
+    expect(missing.text).toMatch(/^FIELDS_INVALID: missing author, plot/);
+
+    const s = await call("save", args);
+    expect(s.text).toContain(`Saved 1 item to ${VAULT} › Books › Essays`);
+    expect(await readFile(note(), "utf8")).toBe(
+      BOOKS + "\n### Walden — Thoreau\n\nTwo years by a pond.\n",
+    );
+    expect((await call("receipts")).text).toContain('- "### Walden — Thoreau": there');
+    await call("undo", { receipt_id: s.data?.receipt_id });
+    expect(await readFile(note(), "utf8")).toBe(BOOKS);
+  });
+});
+
+it("receipts says what is missing, for a vault edited by hand (Q135)", async () => {
   await start();
   await call("save", { file: VAULT, items: ["A", "B", "C"], format: "checkbox" });
   const text = await readFile(note(), "utf8");
-  await writeFile(note(), text.replace("- [ ] B", "- [x] B").replace(/^.*\] C .*\n/m, ""));
-  expect((await call("receipts")).text).toContain(`- "A": there\n- "B": changed\n- "C": missing`);
+  await writeFile(note(), text.replace("- [ ] B", "- [x] B").replace(/^.*\] C\n/m, ""));
+  expect((await call("receipts")).text).toContain(`- "A": there\n- "B": missing\n- "C": missing`);
 });
 
 describe("when Sagwan can't serve", () => {
