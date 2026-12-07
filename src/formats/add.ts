@@ -33,15 +33,18 @@ import {
   type Existing,
   type Heading,
 } from "../markdown/index.js";
+import { shapeProblems } from "./check.js";
 import { findEntries, findTables, groupsOf } from "./entries.js";
 import { buildEntry } from "./render.js";
 import type { FileFormat, Values } from "./schema.js";
-import type { EntryText } from "./template.js";
+import { matchEntry, type EntryText } from "./template.js";
 
 export interface AddRequest {
   readonly heading?: readonly string[];
   readonly createHeading?: boolean;
   readonly entries: readonly Values[];
+  /** The keys (`itemKey`) of what Sagwan saved here. */
+  readonly saved?: ReadonlySet<string>;
 }
 
 /** Where new entries go. */
@@ -58,6 +61,7 @@ interface Place {
 
 export function addEntries(fileText: string, format: FileFormat, req: AddRequest): AppendResult {
   const doc = parseDoc(fileText);
+  checkFits(doc, format, req.saved ?? new Set());
   const spacing = spacingOf(doc, format);
   const built = req.entries.map((fields) => ({
     text: entryText(format, buildEntry(format, fields), spacing.underHeading),
@@ -90,6 +94,25 @@ export function addEntries(fileText: string, format: FileFormat, req: AddRequest
     skipped,
     warnings,
   };
+}
+
+/**
+ * The format must still be how the user writes (Q177), by the same measure as when it was
+ * learned. What Sagwan saved doesn't count: it says nothing about the user's style now.
+ */
+function checkFits(doc: Doc, format: FileFormat, saved: ReadonlySet<string>): void {
+  const own = findEntries(doc, format).filter(
+    (e) => !saved.has(itemKey(entryText(format, e, false))),
+  );
+  const fit = own.filter((e) => matchEntry(format, e) !== undefined).length;
+  const problems = shapeProblems(format);
+  if (fit * 2 < own.length)
+    problems.push(`only ${String(fit)} of ${String(own.length)} entries are written that way now`);
+  if (problems.length > 0)
+    throw new MarkdownError(
+      "FORMAT_OUTDATED",
+      `nothing was saved, because the approved format no longer suits this file: ${problems.join("; ")}. The user can approve a new one on the PC that runs Sagwan, with \`npm run format:learn\` and this file's name`,
+    );
 }
 
 interface Spacing {

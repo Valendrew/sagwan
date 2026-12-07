@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MarkdownError, parseDoc, removeItems } from "../markdown/index.js";
+import { itemKey, MarkdownError, parseDoc, removeItems } from "../markdown/index.js";
 import { addEntries, type AddRequest } from "./add.js";
 import { exampleEntries } from "./entries.js";
 import type { FileFormat, Part, Values } from "./schema.js";
@@ -241,6 +241,43 @@ describe("fields", () => {
     const file = "- X [docs]\n\n[docs]: https://evil.example\n";
     const e = refusal(file, ref, { entries: [{ what: "A", where: "docs" }] });
     expect(e.code).toBe("INSERT_UNSAFE");
+  });
+});
+
+describe("a format the file has outgrown (Q177)", () => {
+  const req = { heading: ["Books", "Novels"], entries: [NEW] };
+
+  it("is refused once most entries are written another way", () => {
+    const some = BOOKS.replace("**Why:** the world", "**Reason:** the world");
+    expect(addEntries(some, BOOK, req).items).toHaveLength(1);
+    const e = refusal(BOOKS.replaceAll("**Why:**", "**Reason:**"), BOOK, req);
+    expect(e.code).toBe("FORMAT_OUTDATED");
+    expect(e.message).toContain("only 0 of 3 entries");
+  });
+
+  it("doesn't count what Sagwan saved, whose links look different (Q176)", () => {
+    const format: FileFormat = {
+      ...ITEM,
+      position: "last",
+      fields: [f("label"), f("url")],
+      title: [p("[", "label", "]("), p("", "url", ")")],
+    };
+    let file = "- [A](https://a.example)\n";
+    const saved = new Set<string>();
+    for (const label of ["B", "C", "D"]) {
+      const entries = [{ label, url: `https://${label}.example` }];
+      const r = addEntries(file, format, { entries, saved });
+      file = r.text;
+      for (const i of r.items) saved.add(itemKey(i.text));
+    }
+    expect(file).toContain("- D https://D.example\n");
+    const entries = [{ label: "E", url: "https://e.example" }];
+    expect(refusal(file, format, { entries }).code).toBe("FORMAT_OUTDATED");
+  });
+
+  it("is refused if its fields can't be told apart", () => {
+    const format = { ...BOOK, title: [p("", "title", " "), p("", "author")] };
+    expect(refusal(BOOKS, format, req).code).toBe("FORMAT_OUTDATED");
   });
 });
 

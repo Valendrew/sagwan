@@ -209,7 +209,7 @@ export function buildServer(deps: ToolDeps, caller: Caller): McpServer {
         "Adds to one of the user's files: list items (`items`), or `entries` in a file the map says has a format, which Sagwan writes as that file's rows, sections or items. Send one of the two. Call it only when the user asks to save, capture, note or add something; if you only suspect something is worth saving, ask first. " +
         "Call `read` without `file` first, once per conversation, to see the files and headings. " +
         "Before saving to a file with a format, call `read` with that file and `fields: true`. " +
-        "Items go at the end of the heading's own items, or at the end of the file without `heading`. Entries go with the others under the heading; without `heading`, the save fails if entries are under several. " +
+        "Items go at the end of the heading's own items, or at the end of the file without `heading`; the save fails if a table, paragraph or anything else that isn't a list is there. Entries go with the others under the heading; without `heading`, the save fails if entries are under several. It also fails if the user has since changed how the file is written. " +
         "An item already open in the file, or an entry with exactly the same text, is skipped, so calling again after a lost reply is safe. " +
         "Returns a receipt; give its id to `undo` to take the save back.",
       inputSchema: z.object({

@@ -98,8 +98,8 @@ describe("removeItems (R-RCP-04, Q129, Q130)", () => {
 
   it("refuses when removing would turn the text around it into something else", () => {
     // Without the item, `---` would make the paragraph above a heading.
-    expect(refusal("## Work\npara\n", ["Work"], ["A"], (t) => t + "---\n")).toContain(
-      "would change the text around them",
-    );
+    expect(
+      refusal("## Work\n", ["Work"], ["A"], (t) => t.replace("- A", "para\n- A") + "---\n"),
+    ).toContain("would change the text around them");
   });
 });

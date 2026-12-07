@@ -53,7 +53,7 @@ are a "section" of level 3 with the fields title, year, plot, verdict and shop_l
 title: [{"before":"","field":"title","after":" ("},{"before":"","field":"year","after":")"}]
 body: [[{"before":"","field":"plot","after":""},{"before":" **Verdict:** ","field":"verdict","after":""},{"before":" [Shop](","field":"shop_link","after":")"}]]
 
-A part whose field is absent disappears with its own "before" and "after", so fixed text that belongs to an optional field goes in that field's part. One array in "body" is one line of the file. If a piece of text varies without a pattern, keep it in one field instead of splitting it.
+A part whose field is absent disappears with its own "before" and "after", so fixed text that belongs to an optional field goes in that field's part. One array in "body" is one line of the file. If a piece of text varies without a pattern, keep it in one field instead of splitting it. A program takes entries apart with your answer, and it can't read: it ends each field where the fixed text after it begins. So two fields in a line need more than spaces between them. An extra sentence that some entries add, with no fixed text of its own, belongs to the field before it.
 
 Field descriptions are for an assistant that will see a few real entries next to them, and will take style, tone, language and length from those. So describe only what the entries can't show: what belongs in the field, the pattern of ids or dates, and any rule the file itself gives for it.`;
 

@@ -17,6 +17,7 @@ import {
   formatAbove,
   MAX_PATH_PARTS,
   headingNotFound,
+  nodesIn,
   parseDoc,
   type Doc,
   type Format,
@@ -112,6 +113,14 @@ export function appendItems(fileText: string, req: AppendRequest): AppendResult 
   const resolvedPath = parent ? [...parent.path] : [];
   if (items.length === 0) return unchanged(fileText, resolvedPath, skipped, warnings);
 
+  if (headingLines.length === 0)
+    checkList(
+      doc,
+      resolvedPath,
+      parent ? parent.endLine + 1 : 0,
+      parent?.ownEnd ?? doc.lines.length,
+    );
+
   const rendered = items.map((item) => {
     const format = item.format ?? defaultFormat;
     return { text: item.text, format, line: itemLine(item.text, format) };
@@ -140,6 +149,16 @@ export function appendItems(fileText: string, req: AppendRequest): AppendResult 
     skipped,
     warnings,
   };
+}
+
+/** Items go only where a list ends, or where there is nothing (Q178). */
+function checkList(doc: Doc, path: readonly string[], from: number, to: number): void {
+  const last = nodesIn(doc, from, to).at(-1);
+  if (!last || last.type === "list" || last.type === "heading") return;
+  throw new MarkdownError(
+    "NOT_A_LIST",
+    `nothing was saved: ${path.length ? showPath(path) : "the file"} ends with something other than a list (${last.type}). Use another heading or, if entries there have a format of their own, the user can approve it on the PC that runs Sagwan, with \`npm run format:learn\` and this file's name`,
+  );
 }
 
 /** The line written for an item; undo looks for exactly this (Q129). */

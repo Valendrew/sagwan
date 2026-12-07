@@ -84,7 +84,8 @@ async function adder(deps: WriteDeps, req: SaveRequest): Promise<(text: string) 
       fail(
         `${req.file} has a format: send \`entries\`, not \`items\`. Call \`read\` with \`fields: true\` to see its fields`,
       );
-    return (text) => addEntries(text, format, { ...where, entries });
+    const saved = new Set((await deps.log.savesTo(req.file)).keys());
+    return (text) => addEntries(text, format, { ...where, entries, saved });
   }
   if (entries.length > 0 || items.length === 0)
     fail(`${req.file} has no format: send \`items\`, not \`entries\``);
