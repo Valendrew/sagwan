@@ -15,7 +15,6 @@ const NOW = new Date("2026-12-04T18:00:00.000Z");
 const PROV: Provenance = {
   auth: "bearer",
   tokenId: "0123456789ab",
-  client: "claude-code",
   agent: "Claude Code",
   conversation: "c-42",
   ip: "100.64.0.7",

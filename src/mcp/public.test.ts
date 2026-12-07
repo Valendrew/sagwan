@@ -86,7 +86,7 @@ function send(
   });
 }
 
-const listTools = (token?: string): Promise<Answer> =>
+const listTools = (token?: string, method = "tools/list", params = {}): Promise<Answer> =>
   send(
     "/mcp",
     {
@@ -95,7 +95,7 @@ const listTools = (token?: string): Promise<Answer> =>
       ...(token === undefined ? {} : { Authorization: `Bearer ${token}` }),
     },
     "POST",
-    { jsonrpc: "2.0", id: 1, method: "tools/list", params: {} },
+    { jsonrpc: "2.0", id: 1, method, params },
   );
 
 describe("the challenge and metadata (R-AUTH-02)", () => {
@@ -129,12 +129,25 @@ describe("tokens (R-AUTH-02, R-AUTH-13)", () => {
     expect((await listTools("good-token")).status).toBe(401);
   });
 
-  it("hides the write tools without the write scope", async () => {
+  it.each([
+    { name: "save", arguments: { file: "vault:Tasks.md", items: ["A"] } },
+    { name: "undo", arguments: { receipt_id: "x" } },
+  ])("refuses $name first of all without the write scope (R-AUTH-07)", async (params) => {
     tokens.set("read-token", { ...good, scopes: ["read"] });
-    const r = await listTools("read-token");
-    expect(r.body).toContain('"list_items"');
-    expect(r.body).not.toContain('"save"');
-    expect(r.body).not.toContain('"undo"');
+    expect((await listTools("read-token")).body).toContain(`"${params.name}"`); // Q159
+    expect((await listTools("read-token", "tools/call", params)).body).toContain("READ_ONLY: ");
+    expect((await listTools("good-token", "tools/call", params)).body).toContain("BLOCKED: ");
+  });
+
+  it("refuses every tool that isn't marked as read-only", async () => {
+    tokens.set("read-token", { ...good, scopes: ["read"] });
+    const { body } = await listTools("read-token");
+    const json = body.slice(body.indexOf("{"), body.lastIndexOf("}") + 1);
+    const { result } = JSON.parse(json) as {
+      result: { tools: { name: string; annotations: { readOnlyHint: boolean } }[] };
+    };
+    const writers = result.tools.filter((t) => !t.annotations.readOnlyHint).map((t) => t.name);
+    expect(writers.sort()).toEqual(["save", "undo"]); // a new one needs a case above
   });
 
   it.each<[string, Partial<AccessToken>]>([

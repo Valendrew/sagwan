@@ -42,7 +42,6 @@ export async function save(deps: WriteDeps, req: SaveRequest): Promise<SaveRecei
       (result) => ({
         subject: saveSubject(target.dest.file, result.items.length, result.heading),
         receiptId: id,
-        ...(provenance.client === undefined ? {} : { client: provenance.client }),
       }),
     );
     const skipped = await Promise.all(

@@ -59,7 +59,12 @@ export function createHttpServer({ token, tools, health, logger }: HttpOptions):
       return;
     }
     const ip = req.socket.remoteAddress;
-    handle(req, res, { auth: "bearer", tokenId, ...(ip === undefined ? {} : { ip }) }, true);
+    handle(req, res, {
+      auth: "bearer",
+      tokenId,
+      canWrite: true,
+      ...(ip === undefined ? {} : { ip }),
+    });
   });
 }
 

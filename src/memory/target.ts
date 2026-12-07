@@ -123,13 +123,12 @@ export function syncPending(id: string): WriteError {
 
 /** The provenance as stored: self-reports cleaned, empty ones left out (Q126). */
 export function cleanProvenance(p: Provenance): Provenance {
-  const client = cleanReport(p.client);
   const agent = cleanReport(p.agent);
   const conversation = cleanReport(p.conversation);
   return {
     auth: p.auth,
     ...(p.tokenId === undefined ? {} : { tokenId: p.tokenId }),
-    ...(client === undefined ? {} : { client }),
+    ...(p.oauthClient === undefined ? {} : { oauthClient: p.oauthClient }),
     ...(agent === undefined ? {} : { agent }),
     ...(conversation === undefined ? {} : { conversation }),
     ...(p.ip === undefined ? {} : { ip: p.ip }),

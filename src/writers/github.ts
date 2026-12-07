@@ -52,8 +52,6 @@ export interface CommitInfo {
   readonly subject: string;
   /** Becomes the `Sagwan-Receipt` trailer (Q121). */
   readonly receiptId: string;
-  /** Becomes the `Sagwan-Client` trailer (Q126); single-line, already cleaned. */
-  readonly client?: string;
 }
 
 export interface GitWriteOutcome<T> extends WriteOutcome<T> {
@@ -283,8 +281,7 @@ export class GitHubWriter {
 
     await this.#git(source.dir, ["add", "--", rel]);
     const info = commit(result);
-    const client = info.client ? `Sagwan-Client: ${info.client}\n` : "";
-    const message = `${info.subject}\n\nSagwan-Receipt: ${info.receiptId}\n${client}`;
+    const message = `${info.subject}\n\nSagwan-Receipt: ${info.receiptId}\n`;
     await this.#git(source.dir, ["commit", "-q", "--no-verify", "-F", "-"], message);
     await this.#beforePush?.(source);
 

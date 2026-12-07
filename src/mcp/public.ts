@@ -67,12 +67,13 @@ export function createPublicServer({ url, oauth, tools, logger }: PublicOptions)
       return;
     }
     const ip = req.socket.remoteAddress;
-    handle(
-      req,
-      res,
-      { auth: "oauth", tokenId: tokenIdOf(token), ...(ip === undefined ? {} : { ip }) },
-      access.scopes.includes("write"),
-    );
+    handle(req, res, {
+      auth: "oauth",
+      tokenId: tokenIdOf(token),
+      canWrite: access.scopes.includes("write"),
+      oauthClient: access.clientId,
+      ...(ip === undefined ? {} : { ip }),
+    });
   };
 
   return createServer((req, res) => {

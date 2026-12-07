@@ -110,9 +110,10 @@ export function receiptsText(
   const parts = [...warningLines(warnings), DATA_NOTE];
   for (const s of receipts) {
     const r = s.receipt;
-    // What the agent calls itself, else its app: a label, not proof (Q149).
-    const name = r.provenance.agent ?? r.provenance.client;
-    const by = name === undefined ? "" : ` · by ${JSON.stringify(name)}`;
+    // What the agent calls itself, which is no proof (Q149), else how it connected (Q160).
+    const { agent, auth, oauthClient } = r.provenance;
+    const how = auth === "bearer" ? "the local token" : `a ${oauthClient ?? "public"} login`;
+    const by = ` · by ${agent === undefined ? how : JSON.stringify(agent)}`;
     parts.push("");
     if (r.op === "undo") {
       const removed = r.removed.map((t) => JSON.stringify(t)).join(", ");

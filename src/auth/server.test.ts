@@ -157,17 +157,17 @@ async function toLogin(browser: Browser, change = {}): Promise<string> {
 }
 
 /** The whole way, to the address the browser is sent back to. */
-async function login(browser = new Browser(), change = {}): Promise<URL> {
+async function login(browser = new Browser(), change = {}, access = "read"): Promise<URL> {
   const page = await toLogin(browser, change);
-  const posted = await browser.go(page, { password: PASSWORD, action: "connect" });
+  const posted = await browser.go(page, { password: PASSWORD, access, action: "connect" });
   expect(posted.status).toBe(303);
   const back = await browser.go(location(posted));
   expect(back.status).toBe(303);
   return new URL(location(back));
 }
 
-async function getCode(change = {}): Promise<string> {
-  const code = (await login(new Browser(), change)).searchParams.get("code");
+async function getCode(change = {}, access = "read"): Promise<string> {
+  const code = (await login(new Browser(), change, access)).searchParams.get("code");
   if (code === null) throw new Error("no code");
   return code;
 }
@@ -197,7 +197,7 @@ const swap = (code: string, change = {}) =>
   });
 const refresh = (t: string) => token({ grant_type: "refresh_token", refresh_token: t });
 
-async function tools(accessToken: string): Promise<Answer> {
+async function tools(accessToken: string, method = "tools/list", params = {}): Promise<Answer> {
   return send("/mcp", {
     method: "POST",
     headers: {
@@ -205,7 +205,7 @@ async function tools(accessToken: string): Promise<Answer> {
       Accept: "application/json, text/event-stream",
       Authorization: `Bearer ${accessToken}`,
     },
-    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }),
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
   });
 }
 
@@ -224,15 +224,30 @@ describe("the login (R-AUTH-03)", () => {
     const r = await tools(json.access_token);
     expect(r.status).toBe(200);
     expect(r.body).toContain('"list_items"');
-    expect(r.body).not.toContain('"save"'); // read only until 3.3 (Q155)
   });
 
   it.each(["read", "write", "read write offline_access", "openid", undefined])(
-    "works whatever scope Claude asks for: %s",
+    "gives what the user chose, whatever scope Claude asks for: %s (R-AUTH-06)",
     async (scope) => {
-      expect((await swap(await getCode({ scope }))).json.scope).toBe("read");
+      expect((await swap(await getCode({ scope }, "read"))).json.scope).toBe("read");
+      const { json } = await swap(await getCode({ scope }, "write"));
+      expect(json.scope).toBe("read write");
+      expect((await refresh(json.refresh_token)).json.scope).toBe("read write");
     },
   );
+
+  it.each(["", "admin", "read write", "WRITE"])("takes the choice %j as read", async (access) => {
+    expect((await swap(await getCode({}, access))).json.scope).toBe("read");
+  });
+
+  it("lets only a write login reach the write tools (R-AUTH-07)", async () => {
+    const call = { name: "undo", arguments: { receipt_id: "x" } };
+    const read = (await swap(await getCode())).json.access_token;
+    expect((await tools(read)).body).toContain('"save"'); // visible, but refuses (Q159)
+    expect((await tools(read, "tools/call", call)).body).toContain("READ_ONLY");
+    const write = (await swap(await getCode({}, "write"))).json.access_token;
+    expect((await tools(write, "tools/call", call)).body).not.toContain("READ_ONLY");
+  });
 
   it("works without a resource, which is then Sagwan's", async () => {
     const r = await swap(await getCode({ resource: undefined }), { resource: RESOURCE });
@@ -294,6 +309,15 @@ describe("the login page", () => {
     expect((await refresh(json.refresh_token)).status).toBe(200);
   });
 
+  it("starts at read only, and keeps the choice after a wrong password (Q157)", async () => {
+    const browser = new Browser();
+    const page = await toLogin(browser);
+    expect((await browser.go(page)).body).toContain('value="read" checked');
+    const r = await browser.go(page, { password: "wrong", access: "write", action: "connect" });
+    expect(r.body).toContain('value="write" checked');
+    expect(r.body).not.toContain('value="read" checked');
+  });
+
   it("can be cancelled", async () => {
     const browser = new Browser();
     const r = await browser.go(await toLogin(browser), { action: "cancel" });
@@ -333,7 +357,7 @@ describe("only Claude (R-AUTH-12)", () => {
     const r = await new Browser().go(authorizeUrl(change));
     expect(r.status).toBe(400);
     expect(r.headers.location).toBeUndefined();
-    expect(r.body).not.toContain("password");
+    expect(r.body).not.toContain('name="password"');
     expect(r.body).not.toContain("evil.example");
   });
 
@@ -376,6 +400,37 @@ describe("only Claude (R-AUTH-12)", () => {
       for (const method of ["GET", "POST"]) expect((await send(p, { method })).status).toBe(404);
     expect((await send(authorizeUrl(), { method: "POST" })).status).toBe(405);
     expect((await send("/token")).status).toBe(405);
+  });
+});
+
+describe("one login at a time (Q158)", () => {
+  it("ends the earlier login once Claude has the new one, and not before", async () => {
+    const old = (await swap(await getCode({}, "write"))).json;
+    const unused = await getCode({}, "write");
+
+    const browser = new Browser();
+    const page = await toLogin(browser);
+    await browser.go(page, { password: "wrong", action: "connect" });
+    await browser.go(page, { action: "cancel" });
+    const code = await getCode();
+    expect((await tools(old.access_token)).status).toBe(200);
+    const renewed = (await refresh(old.refresh_token)).json;
+
+    const { json } = await swap(code);
+    for (const t of [old, renewed]) {
+      expect((await tools(t.access_token)).status).toBe(401);
+      expect((await refresh(t.refresh_token)).json.error).toBe("invalid_grant");
+    }
+    expect((await swap(unused)).json.error).toBe("invalid_grant");
+    expect((await tools(json.access_token)).status).toBe(200);
+    expect((await refresh(json.refresh_token)).status).toBe(200);
+  });
+
+  it("an access token without its login is refused", async () => {
+    const { json } = await swap(await getCode());
+    const found = await store.adapter("AccessToken").find(json.access_token);
+    await store.adapter("Grant").destroy(found?.grantId ?? "");
+    expect((await tools(json.access_token)).status).toBe(401);
   });
 });
 

@@ -31,7 +31,6 @@ destinations:
 const PROV: Provenance = {
   auth: "bearer",
   tokenId: tokenIdOf("test-token"),
-  client: "claude-code\n",
   agent: "Claude‮ Code",
   conversation: "c-1",
   ip: "100.64.0.7",
@@ -104,7 +103,7 @@ describe("save (R-RCP-01, R-RCP-02, R-PRV-01, R-PRV-02)", () => {
     expect(r.space).toBe("personal");
     expect(r.change?.after).toBe(`- [ ] Rotate keys ^sg-${r.id}-1\n`);
     // Self-reports are cleaned before they are stored (Q126).
-    expect(r.provenance).toEqual({ ...PROV, client: "claude-code", agent: "Claude Code" });
+    expect(r.provenance).toEqual({ ...PROV, agent: "Claude Code" });
   });
 
   it("logs a call where every item was already there", async () => {
@@ -117,7 +116,7 @@ describe("save (R-RCP-01, R-RCP-02, R-PRV-01, R-PRV-02)", () => {
     expect(await deps.log.find(r.id)).toEqual(r);
   });
 
-  it("commits to GitHub with the receipt and client trailers and links the commit", async () => {
+  it("commits to GitHub with the receipt trailer and links the commit", async () => {
     const r = await save(deps, {
       file: "scratch:backlog.md",
       heading: ["Ideas"],
@@ -128,7 +127,7 @@ describe("save (R-RCP-01, R-RCP-02, R-PRV-01, R-PRV-02)", () => {
     expect(r.target.commit).toBe(head);
     expect(r.target.commitUrl).toBe(`https://github.com/someone/scratch/commit/${head}`);
     expect(await git(origin, "log", "-1", "--format=%B", "main")).toBe(
-      `sagwan: save 2 items to backlog.md (Ideas)\n\nSagwan-Receipt: ${r.id}\nSagwan-Client: claude-code\n\n`,
+      `sagwan: save 2 items to backlog.md (Ideas)\n\nSagwan-Receipt: ${r.id}\n\n`,
     );
     expect(await deps.log.find(r.id)).toEqual(r);
   });

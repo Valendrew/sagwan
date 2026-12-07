@@ -97,11 +97,10 @@ function addUnder(heading: string, text: string) {
   };
 }
 
-function info(receiptId = newReceiptId(), client?: string) {
+function info(receiptId = newReceiptId()) {
   return () => ({
     subject: saveSubject(NOTE, 1, ["Tasks"]),
     receiptId,
-    ...(client === undefined ? {} : { client }),
   });
 }
 
@@ -131,7 +130,7 @@ describe("GitHub writer (R-GH-01, R-GH-02, R-GH-03, Q120–Q123)", () => {
   it("commits as Sagwan with the receipt trailer and pushes (R-GH-03)", async () => {
     const w = await ready();
     const id = newReceiptId();
-    const out = await w.update(source, NOTE, add("second", id), info(id, "claude-code"));
+    const out = await w.update(source, NOTE, add("second", id), info(id));
     expect(out.changed).toBe(true);
     expect(out.attempts).toBe(1);
     expect(out.commit).toBe(await originHead());
@@ -140,9 +139,7 @@ describe("GitHub writer (R-GH-01, R-GH-02, R-GH-03, Q120–Q123)", () => {
     const [author, committer, body] = log.split("|");
     expect(author).toBe(`${AUTHOR.name} <${AUTHOR.email}>`);
     expect(committer).toBe(author);
-    expect(body).toBe(
-      `sagwan: save 1 item to ${NOTE} (Tasks)\n\nSagwan-Receipt: ${id}\nSagwan-Client: claude-code`,
-    );
+    expect(body).toBe(`sagwan: save 1 item to ${NOTE} (Tasks)\n\nSagwan-Receipt: ${id}`);
     expect(await status()).toBe("");
   });
 

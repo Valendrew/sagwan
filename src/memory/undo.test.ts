@@ -33,7 +33,7 @@ destinations:
   - source: repo
     file: Other.md
 `;
-const PROV: Provenance = { auth: "bearer", client: "claude-code" };
+const PROV: Provenance = { auth: "bearer" };
 const START = "## Work\n- [ ] Fix CI\n";
 const env = gitEnv(undefined);
 
@@ -374,7 +374,7 @@ it("an undo on GitHub is a commit of its own", async () => {
   expect(u.target.commit).toBe((await git(origin, "rev-parse", "main")).trim());
   expect(u.target.commitUrl).toContain("/someone/scratch/commit/");
   expect(await git(origin, "log", "-1", "--format=%B", "main")).toBe(
-    `sagwan: undo 2 items in Tasks.md\n\nSagwan-Receipt: ${u.id}\nSagwan-Client: claude-code\n\n`,
+    `sagwan: undo 2 items in Tasks.md\n\nSagwan-Receipt: ${u.id}\n\n`,
   );
 });
 
