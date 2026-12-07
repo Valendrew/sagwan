@@ -1,12 +1,13 @@
-// R-MEM-06: the server never calls an LLM (Q2). The calling agent does the understanding;
-// Sagwan is deterministic. This test fails if an LLM client library enters the dependency tree,
-// directly or transitively. Local embedding runtimes (release 2) are not LLM clients and are allowed.
-import { readFileSync } from "node:fs";
+// R-MEM-06: only the format learner calls an LLM (Q2, Q168); everything else in Sagwan is
+// deterministic. These tests fail if another LLM client library enters the dependency tree,
+// directly or transitively, or if other code imports this one. Local embedding runtimes
+// (release 2) are not LLM clients and are allowed.
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const LLM_SDKS = [
   /^openai$/,
-  /^@anthropic-ai\//,
+  /^@anthropic-ai\/(?!sdk$)/,
   /^@google\/(generative-ai|genai)$/,
   /^@google-cloud\/vertexai$/,
   /^(langchain|@langchain\/.+)$/,
@@ -33,7 +34,7 @@ interface PackageLock {
 const readJson = (path: string): unknown => JSON.parse(readFileSync(path, "utf8"));
 const isLlmSdk = (name: string) => LLM_SDKS.some((pattern) => pattern.test(name));
 
-describe("R-MEM-06: no LLM SDK in the dependencies", () => {
+describe("R-MEM-06: an LLM only for the format learner", () => {
   it("package.json declares none", () => {
     const pkg = readJson("package.json") as PackageJson;
     const names = [
@@ -49,5 +50,12 @@ describe("R-MEM-06: no LLM SDK in the dependencies", () => {
       .filter((path) => path.includes("node_modules/"))
       .map((path) => path.slice(path.lastIndexOf("node_modules/") + "node_modules/".length));
     expect(names.filter(isLlmSdk)).toEqual([]);
+  });
+
+  it("only src/formats/anthropic.ts imports the Anthropic SDK", () => {
+    const importers = readdirSync("src", { recursive: true, encoding: "utf8" })
+      .filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts"))
+      .filter((f) => readFileSync(`src/${f}`, "utf8").includes("@anthropic-ai/"));
+    expect(importers).toEqual(["formats/anthropic.ts"]);
   });
 });

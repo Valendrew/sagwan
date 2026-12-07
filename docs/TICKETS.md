@@ -91,7 +91,7 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 - **Needs:** 2.1, 2.2, 1.3
 - **Questions:** Q120, Q121, Q122, Q123
 - **Done when:** one clone per configured repo, cloned with `core.symlinks=false`, and paths git records as links (mode `120000`) are refused (Q82); a write commits and pushes with the bot author/trailer; a rejected push leads to fetch, reset and rebuild (Q122) ×3, then `CONFLICT` with the clone left clean; writes per repo run one at a time; tested against the scratch repo with a commit pushed from elsewhere.
-- **Notes:** `GitHubWriter` in `src/writers/github.ts`: `prepare(source)` clones or resets a clone (Q123), `update(source, file, transform, {subject, receiptId})` writes, commits and pushes under the repository's `KeyedLock`, and returns the vault writer's outcome plus `commit`. Errors: `FILE_MISSING`, `FILE_UNREADABLE`, `CONFLICT`, `SOURCE_MISMATCH` (clone of another remote, or a non-empty folder that isn't a clone), `GIT_FAILED` (token scrubbed), and `SYMLINK` for a path git records as a link or one under a linked folder. A push that fails for any reason other than being out of date (auth, network, a protected branch) is not retried. Git runs with `GIT_CONFIG_GLOBAL=/dev/null` and only `PATH`, `HOME` and its own variables, so no other host secret reaches it. Tested with a local bare repository and, on 4 Dec 2026, against `Valendrew/test-repo-for-sagwan-test`: a commit pushed from a second clone during the write made the first push fail; the second attempt landed on top (2 attempts, about 4.6 s), authored `Sagwan <sagwan@noreply.invalid>`, linked to no account, with `Sagwan-Receipt`. After the merge, CI on `main` hit an unhandled `EPIPE`: `runGit` wrote to git's stdin even for commands that never read it, which would also crash the server; fixed in a follow-up PR (stdin only when there is input, write errors handled), with a regression test. R-GH-05 stays open: the PAT is documented in `.env.example`; the README (5.1) and the unconfigured-repository warning (2.9, where tools resolve destinations) finish it.
+- **Notes:** `GitHubWriter` in `src/writers/github.ts`: `prepare(source)` clones or resets a clone (Q123), `update(source, file, transform, {subject, receiptId})` writes, commits and pushes under the repository's `KeyedLock`, and returns the vault writer's outcome plus `commit`. Errors: `FILE_MISSING`, `FILE_UNREADABLE`, `CONFLICT`, `SOURCE_MISMATCH` (clone of another remote, or a non-empty folder that isn't a clone), `GIT_FAILED` (token scrubbed), and `SYMLINK` for a path git records as a link or one under a linked folder. A push that fails for any reason other than being out of date (auth, network, a protected branch) is not retried. Git runs with `GIT_CONFIG_GLOBAL=/dev/null` and only `PATH`, `HOME` and its own variables, so no other host secret reaches it. Tested with a local bare repository and, on 4 Dec 2026, against `Valendrew/test-repo-for-sagwan-test`: a commit pushed from a second clone during the write made the first push fail; the second attempt landed on top (2 attempts, about 4.6 s), authored `Sagwan <sagwan@noreply.invalid>`, linked to no account, with `Sagwan-Receipt`. After the merge, CI on `main` hit an unhandled `EPIPE`: `runGit` wrote to git's stdin even for commands that never read it, which would also crash the server; fixed in a follow-up PR (stdin only when there is input, write errors handled), with a regression test. R-GH-05 stays open: the PAT is documented in `.env.example`; the README (6.1) and the unconfigured-repository warning (2.9, where tools resolve destinations) finish it.
 
 ### 2.6 Receipts and provenance · `done`
 - **Requirements:** R-RCP-01, R-RCP-02, R-RCP-03, R-RCP-06, R-PRV-01, R-PRV-02
@@ -119,7 +119,7 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 - **Needs:** 1.2, 2.3, 2.7, 2.8
 - **Questions:** Q136, Q137, Q138, Q139
 - **Done when:** `save`, `read`, `list_items`, `undo` and `receipts` work over `/mcp` with the bearer token; `read` with no file returns the map, and its description tells the agent to fetch it once per conversation; `HEADING_NOT_FOUND` and a wrong `file` return what the agent needs to retry without another call (Q79); tool descriptions match the code; `receipts` shows whether each saved line is there, changed or missing (Q135); read-only mode hides write tools; MCP Inspector lists and calls them.
-- **Notes:** `startApp()` in `src/app.ts` builds one of each stateful part; `src/main.ts` runs it (`npm run dev`, or `npm run build` and `npm start`). Tools in `src/mcp/tools.ts`, HTTP in `src/mcp/http.ts` (Host and Origin, path, token, then the MCP handler), reading in `src/memory/read.ts`. Errors reach the agent as `CODE: what to do`. Tool arguments are never logged. Tested over HTTP with the official client in both protocol eras, and with MCP Inspector 2.17 on made-up data. For 2.10: set `SAGWAN_HOST` inside the container, and the Host check accepts only localhost names (the public name comes in 3.1). Known limits: a missing GitHub file fails that call with `FILE_MISSING` instead of blocking Sagwan; reading a note in the millisecond `ob` rewrites it can show it empty. R-AUTH-01 is finished by 2.11; R-MCP-02 by 3.3, whose tokens expire; R-GH-05's remaining warning can't trigger, since tools refuse any file that isn't a destination, so it waits only for the README (5.1).
+- **Notes:** `startApp()` in `src/app.ts` builds one of each stateful part; `src/main.ts` runs it (`npm run dev`, or `npm run build` and `npm start`). Tools in `src/mcp/tools.ts`, HTTP in `src/mcp/http.ts` (Host and Origin, path, token, then the MCP handler), reading in `src/memory/read.ts`. Errors reach the agent as `CODE: what to do`. Tool arguments are never logged. Tested over HTTP with the official client in both protocol eras, and with MCP Inspector 2.17 on made-up data. For 2.10: set `SAGWAN_HOST` inside the container, and the Host check accepts only localhost names (the public name comes in 3.1). Known limits: a missing GitHub file fails that call with `FILE_MISSING` instead of blocking Sagwan; reading a note in the millisecond `ob` rewrites it can show it empty. R-AUTH-01 is finished by 2.11; R-MCP-02 by 3.3, whose tokens expire; R-GH-05's remaining warning can't trigger, since tools refuse any file that isn't a destination, so it waits only for the README (6.1).
 
 ### 2.10 Docker image and Compose · `done`
 - **Requirements:** R-DEP-01, R-DEP-02, R-DEP-04, R-DEP-05
@@ -147,7 +147,7 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 - **Questions:** Q150, Q151
 - **Done when:** you install Tailscale and run `tailscale up` (your account); `tailscale funnel` serves Sagwan's public port at `https://sagwan.<tailnet>.ts.net` as a background service; Protected Resource Metadata, 401 with `WWW-Authenticate`, audience check, one canonical host with `no-store` metadata, structured auth logging.
 - **Read:** RFC 9728, RFC 8707; the OAuth section of [reading-list.md](reading-list.md)
-- **Notes:** the public port is `src/mcp/public.ts`; both ports share `src/mcp/handler.ts`. `startApp()` takes a `verify` function, which refuses every token until 3.2 supplies a real one. Set up with `sudo tailscale up --hostname=sagwan` and `sudo tailscale funnel --bg 3001`; `SAGWAN_PUBLIC_URL` opens the port. Tested on 7 Dec 2026 through Funnel's public relay: Funnel passes on the Host header the caller sends, so a forged one gets `403`; neither port answers on the LAN or tailnet address. On this PC the public name resolves to the tailnet address, so test the relay with `curl --resolve`. R-AUTH-02 was finished by 3.4 (Q161); R-DEP-09 waits only for the README (5.1).
+- **Notes:** the public port is `src/mcp/public.ts`; both ports share `src/mcp/handler.ts`. `startApp()` takes a `verify` function, which refuses every token until 3.2 supplies a real one. Set up with `sudo tailscale up --hostname=sagwan` and `sudo tailscale funnel --bg 3001`; `SAGWAN_PUBLIC_URL` opens the port. Tested on 7 Dec 2026 through Funnel's public relay: Funnel passes on the Host header the caller sends, so a forged one gets `403`; neither port answers on the LAN or tailnet address. On this PC the public name resolves to the tailnet address, so test the relay with `curl --resolve`. R-AUTH-02 was finished by 3.4 (Q161); R-DEP-09 waits only for the README (6.1).
 
 ### 3.2 Authorization server on a library · `done`
 - **Requirements:** R-AUTH-03, R-AUTH-12, R-AUTH-13
@@ -179,46 +179,75 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 
 - **Notes:** tested on 7 Dec 2026; each client saved to the test note and undid it (Inspector: a made-up vault). Receipts don't tell Claude's apps apart (Q160), so web and mobile rest on the user's word.
 
-## Release 1 · Step 4 · Recall
+## Release 1 · Step 4 · Writing in the file's format
+
+**Goal:** a save looks like the entries already in the file: a list item, a table row, or a heading with text.
+
+**Demo:** in a chat about books, say "save the first two": they appear in `Books.md` like the others, and undo takes them out. The same for a row of a table.
+
+### 4.1 Format learner · `done`
+- **Requirements:** R-CFG-04, R-MEM-06
+- **Questions:** Q166, Q167, Q168
+- **Needs:** 2.2
+- **Done when:** `npm run format:learn -- <file>` sends one Markdown file to Claude Haiku 5.5 and shows the format it found, with a sample entry; Sagwan's code checks the format against the file; nothing is saved yet.
+- **Notes:** `src/formats/`: `learnFormat(text, model)` asks and checks; `matchEntry` and `renderEntry` take an entry apart and build one (4.3 uses the second); `anthropic.ts` is the only file to replace for another model. On 7 Dec 2026, Haiku 5.5 got the user's books (22 of 22 entries rebuilt exactly), open-work table (31 of 31) and a made-up list right in all 20 final runs, about 20 s each. Before that, 2 of 10 list runs failed because it took the checkbox for a field; the instructions now rule that out. A match proves the format can write those entries, not that its fields are well chosen: a link worded differently may land inside the field before it. For 4.3: optional fields that belong together (a link's text and address) must be given together; allowing only the combinations already in the file would ensure it.
+
+### 4.2 👤 Approve and keep a format · `todo`
+- **Requirements:** R-FMT-01
+- **Needs:** 4.1
+- **Done when:** a file added to `sagwan.yaml` gets a proposed format, the user approves or corrects it, and only then is it kept and used.
+
+### 4.3 Save in the file's format · `todo`
+- **Requirements:** R-FMT-02, R-FMT-03, R-FMT-04
+- **Needs:** 4.2, 2.7, 2.9
+- **Done when:** agents see each file's fields and examples; `save` takes the fields and Sagwan writes the row or section in its place; receipts and undo work for both, on the vault and on GitHub.
+
+### 4.4 👤 Step 4 demo · `todo`
+- **Requirements:** R-FMT-03
+- **Needs:** 4.3
+- **Done when:** the user saves books and a table row from a chat, and undoes them.
+
+## Release 1 · Step 5 · Recall
 
 **Goal:** every client can find what was saved, across the vault and GitHub, with keyword search.
 
 **Demo:** in a new chat, ask "what tasks are open for the résumé repo?" and the agent answers from Sagwan, citing the file.
 
-### 4.1 Index, chunker and rebuild · `todo`
+### 5.1 Index, chunker and rebuild · `todo`
 - **Requirements:** R-IDX-01, R-IDX-02, R-IDX-04, R-DEP-04
+- **Questions:** Q163, Q164, Q165
 - **Needs:** 2.1
 - **Done when:** SQLite schema with `principal` and `space`, heading chunker with frontmatter fields, startup scan by mtime + hash, full rebuild gives identical results.
 
-### 4.2 File watcher · `todo`
+### 5.2 File watcher · `todo`
 - **Requirements:** R-IDX-03
-- **Needs:** 4.1
+- **Needs:** 5.1
 - **Done when:** a file changed by Obsidian Sync or by hand is searchable within 5 s.
 
-### 4.3 Keyword search tool · `todo`
+### 5.3 Keyword search tool · `todo`
 - **Requirements:** R-IDX-05, R-IDX-09, R-TOOL-06
-- **Needs:** 4.1, 2.9
+- **Needs:** 5.1, 2.9
 - **Done when:** FTS5 with BM25 ranking; filters by source, status and date; the `search` tool returns snippets, paths and checksums; tested.
 
-### 4.4 GitHub sources in the index · `todo`
+### 5.4 GitHub sources in the index · `todo`
 - **Requirements:** R-GH-04
-- **Needs:** 4.1, 2.5
+- **Needs:** 5.1, 2.5
 - **Done when:** the clones from 2.5 are pulled on a timer and indexed like the vault; a change made on GitHub is searchable within the refresh interval.
 
-## Release 1 · Step 5 · Real data and docs
+## Release 1 · Step 6 · Real data and docs
 
 **Goal:** Sagwan runs on your real vault and résumé repo, and can be set up again from the README alone.
 
 **Demo:** release 1: your real notes, Sagwan rebuilt from scratch from the README, and every client working.
 
-### 5.1 README and setup docs · `todo`
+### 6.1 README and setup docs · `todo`
 - **Requirements:** R-DOC-01, R-DOC-03
-- **Needs:** 3.4, 4.3, 4.4
+- **Needs:** 3.4, 4.4, 5.3, 5.4
 - **Done when:** a fresh setup succeeds following only the README; every claim matches the code.
 
-### 5.2 👤 Real vault and recovery test · `todo`
+### 6.2 👤 Real vault and recovery test · `todo`
 - **Requirements:** R-DEP-05
-- **Needs:** 5.1
+- **Needs:** 6.1
 - **Done when:** the real vault (after a backup, selected folders only, through Headless Sync) and the résumé repo are connected; Sagwan is rebuilt from scratch with Compose (on this PC, or on the always-on machine if it is ready) and the index rebuilds.
 
 ## Release 2
@@ -264,8 +293,8 @@ Not ordered yet. Planned after release 1 works.
 - **Requirements:** R-DOC-02
 - **Done when:** the user decides to go public; AGPL-3.0 `LICENSE` added; no secrets or personal material in the history; GitHub Pages serves `docs/` (plan and architecture pages) from `main`, and the saved `main` ruleset is now enforced (Q75).
 
-### R2.13 Templates and writing guidelines for destinations · `todo`
-- **Requirements:** R-CFG-04, R-CFG-06
+### R2.13 Writing guidelines for destinations · `todo`
+- **Requirements:** R-CFG-06
 
 ### R2.14 Superseding · `todo`
 - **Requirements:** R-MEM-05

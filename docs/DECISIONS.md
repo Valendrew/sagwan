@@ -14,7 +14,7 @@ Status: ✅ decided · ↪ superseded (see the newer item) · ❓ open
 | Q39 | Memory types in release 1: tasks and backlog items, decisions, facts and preferences, project notes and ideas. **No automatic session summaries.** | ↪ Q89, Q92 for release 1 kinds |
 | Q40 | **Markdown files are the source of truth.** The SQLite index is derived from them and can be deleted and rebuilt at any time. | ✅ |
 | Q41 | Memory entries are **append-only and dated**. A change is a new entry; the old one gets a small checksum-guarded `superseded` marker (release 2, Q81). Section replacement is allowed only with a checksum guard and a receipt. **No LLM rewriting.** | ✅ |
-| Q2 | The server is deterministic and has **no LLM**. The calling agent does the understanding (it is the "extractor"). Marking tasks done is done by the user for now. | ✅ |
+| Q2 | The server is deterministic and has **no LLM**. The calling agent does the understanding (it is the "extractor"). Marking tasks done is done by the user for now. | ✅ (learning a format: ↪ Q168) |
 | Q13 | Writes happen **only on explicit request**, with flexible wording ("capture", "save this", "add to my backlog"…), enforced by tool descriptions and the client's approval setting. If the agent only suspects something is worth saving, it asks first. | ✅ |
 | Q54 | File shapes: **checkbox lines** for tasks; **dated log notes** for facts and preferences; **entity notes with frontmatter** for decisions and projects. | ↪ Q79 for the line format |
 | Q35 | Sagwan is the user's own project. No contributing to Vault Cortex; ideas are taken from other projects. | ✅ |
@@ -103,6 +103,9 @@ Status: ✅ decided · ↪ superseded (see the newer item) · ❓ open
 | Q136 | **GitHub reads refresh the clone if it is more than 30 seconds old.** If GitHub can't be reached, they return the local copy with a warning, also after a restart. Writes still need GitHub. | ✅ |
 | Q137 | **Agents see only what they need of a receipt**: its id, time, where, what was saved, skipped or removed, the commit link, delivery and warnings. The caller's IP address, the token's id and the text before and after stay in the log on this PC. | ✅ |
 | Q138 | `list_items` returns **every item, ticked or not**, with no filter flags for now, for simplicity and testing. | ✅ |
+| Q166 | **Writing in the file's own format comes before search.** Tried on real files, `save` put plain bullets under a table and under book entries, and reported success. Order: formats (step 4), ChatGPT if the user's plan allows saving, search (step 5), Gemini. | ✅ |
+| Q167 | **The agent sends the content in named fields; Sagwan's code arranges it in the file's format.** The agent alone would write it differently in each chat; a second LLM at every save hasn't seen the chat, so it could invent or change the user's words. | ✅ |
+| Q168 | **An LLM learns each file's format once**, and the user approves it: Claude Haiku 5.5 through its API for now, a small open model on the user's machine later. It is the only use of an LLM in Sagwan. The key is `SAGWAN_LLM_API_KEY`, a name that fits any provider. | ✅ |
 | Q149 | `receipts` stays **one list shared by every agent**, so one agent can undo what another saved, and each line names **the agent** that did it (what it calls itself, else its app's name): a label, not proof. | ✅ (app name: ↪ Q160) |
 | Q139 | **No web framework**: one endpoint on Node's built-in HTTP server. Sagwan refuses to start without a bearer token of at least 32 characters, and listens only on this PC by default (`SAGWAN_HOST`). | ✅ |
 | Q89 | **Note kinds** (`decision`, `project`, `note`) are **postponed**: they need folders, file naming and frontmatter, and the first demo doesn't use them. | ✅ |
@@ -223,4 +226,10 @@ Status: ✅ decided · ↪ superseded (see the newer item) · ❓ open
 
 ## Open
 
-None. New questions get the next free number (Q162).
+| # | Question | Recommendation |
+|---|---|---|
+| Q163 | Which files can search see? (step 5) | Only the destinations, like `read`. |
+| Q164 | What does search's `status` filter mean? (step 5) | The state of each list item: open, done or plain. |
+| Q165 | Which date does search's date filter use? (step 5) | The day Sagwan saved the item. |
+
+New questions get the next free number (Q169).

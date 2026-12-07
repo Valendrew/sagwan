@@ -202,7 +202,7 @@
 <h2>How memory relates to the files</h2>
 <p class="sub">Sagwan works like a librarian. The Markdown files are the record; Sagwan reads them, keeps a catalogue (the index) to find things fast, and adds to them only through careful, logged edits.</p>
 <div class="grid">
-  <div class="card"><h3>Writing</h3><p>You ask an agent to save something. The agent turns the conversation into a clean sentence (it is the "extractor"), and calls a Sagwan tool. Sagwan validates it, writes it into the right file, and returns a receipt. There is no LLM on the server.</p></div>
+  <div class="card"><h3>Writing</h3><p>You ask an agent to save something. The agent turns the conversation into a clean sentence (it is the "extractor"), and calls a Sagwan tool. Sagwan validates it, writes it into the right file, and returns a receipt. An LLM on the server only learns a file's format, once (Q168).</p></div>
   <div class="card"><h3>Recalling</h3><p>An agent calls <code>search</code> or <code>get_context</code>. Sagwan answers from the index with keyword search (release 2 adds meaning search and linked notes). The agent reads the snippets and can open whole notes.</p></div>
   <div class="card"><h3>Your own edits</h3><p>You edit in Obsidian on your phone. Obsidian Sync updates the file on the server, the file watcher notices within seconds, and the index is updated. On restart, a scan catches anything missed. Delete the index and it rebuilds from the files.</p></div>
 </div>
