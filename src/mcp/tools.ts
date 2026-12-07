@@ -2,7 +2,7 @@
 //
 // Their descriptions are part of the product: the calling model believes them, so they say
 // exactly what the code does.
-import { CLIENT_INFO_META_KEY, McpServer, type CallToolResult } from "@modelcontextprotocol/server";
+import { McpServer, type CallToolResult } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
 import { DestinationError } from "../config/destinations.js";
 import { PathError } from "../config/paths.js";
@@ -47,8 +47,6 @@ export interface Caller {
   readonly canWrite: boolean;
   readonly oauthClient?: string;
   readonly ip?: string;
-  /** Used when the MCP client gives no name (2025-era requests carry none). */
-  readonly userAgent?: string;
 }
 
 const INSTRUCTIONS =
@@ -107,7 +105,8 @@ export function buildServer(deps: ToolDeps, caller: Caller): McpServer {
         tool,
         outcome,
         ms: Math.round(performance.now() - start),
-        client: caller.userAgent,
+        auth: caller.auth,
+        client: caller.oauthClient,
       });
     }
   };
@@ -115,17 +114,14 @@ export function buildServer(deps: ToolDeps, caller: Caller): McpServer {
   /** For the tools that change files: first of all, the caller must be allowed to (R-AUTH-07). */
   const runWrite = (tool: string, fn: () => Promise<CallToolResult>) => run(tool, fn, true);
 
-  const provenance = (
-    envelope: Readonly<Record<string, unknown>> | undefined,
-    self: { agent?: string | undefined; conversation?: string | undefined } = {},
-  ): Provenance => {
-    const info = envelope?.[CLIENT_INFO_META_KEY] as { name?: unknown } | undefined;
-    const client = typeof info?.name === "string" ? info.name : caller.userAgent;
+  const provenance = (self: {
+    agent?: string | undefined;
+    conversation?: string | undefined;
+  }): Provenance => {
     return {
       auth: caller.auth,
       tokenId: caller.tokenId,
       ...(caller.oauthClient === undefined ? {} : { oauthClient: caller.oauthClient }),
-      ...(client === undefined ? {} : { client }),
       ...(self.agent === undefined ? {} : { agent: self.agent }),
       ...(self.conversation === undefined ? {} : { conversation: self.conversation }),
       ...(caller.ip === undefined ? {} : { ip: caller.ip }),
@@ -183,7 +179,7 @@ export function buildServer(deps: ToolDeps, caller: Caller): McpServer {
     {
       title: "Recent saves and undos",
       description:
-        "Lists recent saves and undos by every agent, newest first, each with the name its agent gave (else its app's), which is not verified. For each saved item it says whether its line is `there` (exactly as saved), `changed` (edited, ticked, moved under another item or copied) or `missing` from the file now. It can't tell why: the user may have edited the file, or a sync merge may have lost the line. Changes nothing.",
+        "Lists recent saves and undos by every agent, newest first, each with the name its agent gave, which is not verified, or else how it connected (a login or the local token). For each saved item it says whether its line is `there` (exactly as saved), `changed` (edited, ticked, moved under another item or copied) or `missing` from the file now. It can't tell why: the user may have edited the file, or a sync merge may have lost the line. Changes nothing.",
       inputSchema: z.object({
         limit: z.int().min(1).max(50).default(10).describe("How many, at most 50."),
       }),
@@ -235,7 +231,7 @@ export function buildServer(deps: ToolDeps, caller: Caller): McpServer {
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     },
-    (args, ctx) =>
+    (args) =>
       runWrite("save", async () => {
         const write = deps.write();
         const receipt = await save(write, {
@@ -245,7 +241,7 @@ export function buildServer(deps: ToolDeps, caller: Caller): McpServer {
           ),
           ...(args.heading === undefined ? {} : { heading: args.heading }),
           ...(args.create_heading === undefined ? {} : { createHeading: args.create_heading }),
-          provenance: provenance(ctx.mcpReq.envelope, args),
+          provenance: provenance(args),
         });
         return reply(write, receipt);
       }),
@@ -272,12 +268,12 @@ export function buildServer(deps: ToolDeps, caller: Caller): McpServer {
         openWorldHint: true,
       },
     },
-    (args, ctx) =>
+    (args) =>
       runWrite("undo", async () => {
         const write = deps.write();
         const receipt = await undo(write, {
           receiptId: args.receipt_id,
-          provenance: provenance(ctx.mcpReq.envelope, args),
+          provenance: provenance(args),
         });
         return reply(write, receipt);
       }),

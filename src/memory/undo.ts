@@ -67,7 +67,6 @@ export async function undo(deps: WriteDeps, req: UndoRequest): Promise<UndoRecei
         () => ({
           subject: undoSubject(target.dest.file, saved.written.length),
           receiptId: id,
-          ...(provenance.client === undefined ? {} : { client: provenance.client }),
         }),
       );
     } catch (err) {

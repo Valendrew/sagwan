@@ -5,11 +5,7 @@ import { createMcpHandler } from "@modelcontextprotocol/server";
 import type { Logger } from "../log.js";
 import { buildServer, type Caller, type ToolDeps } from "./tools.js";
 
-export type McpHandler = (
-  req: IncomingMessage,
-  res: ServerResponse,
-  caller: Omit<Caller, "userAgent">,
-) => void;
+export type McpHandler = (req: IncomingMessage, res: ServerResponse, caller: Caller) => void;
 
 export function mcpHandler(tools: ToolDeps, logger: Logger): McpHandler {
   const onerror = (error: Error): void => {
@@ -20,9 +16,7 @@ export function mcpHandler(tools: ToolDeps, logger: Logger): McpHandler {
       (ctx) => {
         const extra = ctx.authInfo?.extra;
         if (!extra) throw new Error("a request reached the tools without a caller");
-        const userAgent = ctx.requestInfo?.headers.get("user-agent");
-        const caller = { ...(extra.caller as Caller), ...(userAgent ? { userAgent } : {}) };
-        return buildServer(tools, caller);
+        return buildServer(tools, extra.caller as Caller);
       },
       { onerror },
     ),

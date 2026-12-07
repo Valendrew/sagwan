@@ -19,10 +19,8 @@ export interface Provenance {
   readonly auth: "bearer" | "oauth";
   /** `tokenIdOf(token)`: tells tokens apart, never reveals one. */
   readonly tokenId?: string;
-  /** The OAuth client the token was issued to. Unlike `client` and `agent`, verified. */
+  /** The OAuth client the token was issued to: verified, unlike `agent` (Q160). */
   readonly oauthClient?: string;
-  /** The name the MCP client gives: unverified. */
-  readonly client?: string;
   /** The agent's own report about itself: unverified. */
   readonly agent?: string;
   readonly conversation?: string;
@@ -228,7 +226,7 @@ export function tokenIdOf(token: string): string {
 }
 
 /**
- * The agent's own report (`agent`, `conversation`, the client name): kept as given but
+ * The agent's own report (`agent`, `conversation`): kept as given but
  * single-line, without control or bidi characters, at most 200 characters (Q126).
  * Undefined when nothing is left.
  */

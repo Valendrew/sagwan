@@ -90,7 +90,7 @@ async function connect(modern = true, token = TOKEN): Promise<Client> {
     modern ? { versionNegotiation: { mode: { pin: "2026-07-28" } } } : {},
   );
   clients.push(client);
-  const headers = { Authorization: `Bearer ${token}`, "User-Agent": "test-agent/1.0" };
+  const headers = { Authorization: `Bearer ${token}` };
   await client.connect(new StreamableHTTPClientTransport(url, { requestInit: { headers } }));
   return client;
 }
@@ -154,7 +154,6 @@ describe("the endpoint (R-MCP-01, R-MCP-02, R-AUTH-01)", () => {
     const receipt = await savedReceipt(r);
     expect(receipt.provenance).toMatchObject({
       auth: "bearer",
-      client: modern ? "test-client" : "test-agent/1.0",
       agent: "Tester",
       ip: "127.0.0.1",
     });
@@ -498,7 +497,7 @@ describe.each([VAULT, REPO])("save, undo and receipts on %s", (file) => {
     const after = await call("receipts");
     expect(after.text).toContain(`undone by ${String(u.data?.receipt_id)}`);
     // This undo gave no agent name: its app's is shown (Q149).
-    expect(after.text).toContain(` · by "test-client" · undid ${id} in ${file}: "A", "B"`);
+    expect(after.text).toContain(` · by the local token · undid ${id} in ${file}: "A", "B"`);
   });
 
   it("writes once when a reply is lost, whatever the request id (R-WRT-05, Q128)", async () => {
