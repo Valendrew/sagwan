@@ -147,7 +147,7 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 - **Questions:** Q150, Q151
 - **Done when:** you install Tailscale and run `tailscale up` (your account); `tailscale funnel` serves Sagwan's public port at `https://sagwan.<tailnet>.ts.net` as a background service; Protected Resource Metadata, 401 with `WWW-Authenticate`, audience check, one canonical host with `no-store` metadata, structured auth logging.
 - **Read:** RFC 9728, RFC 8707; the OAuth section of [reading-list.md](reading-list.md)
-- **Notes:** the public port is `src/mcp/public.ts`; both ports share `src/mcp/handler.ts`. `startApp()` takes a `verify` function, which refuses every token until 3.2 supplies a real one. Set up with `sudo tailscale up --hostname=sagwan` and `sudo tailscale funnel --bg 3001`; `SAGWAN_PUBLIC_URL` opens the port. Tested on 7 Dec 2026 through Funnel's public relay: Funnel passes on the Host header the caller sends, so a forged one gets `403`; neither port answers on the LAN or tailnet address. On this PC the public name resolves to the tailnet address, so test the relay with `curl --resolve`. R-AUTH-02 waits for a real login (3.3); R-DEP-09 for MCP Inspector (3.4) and the README (5.1).
+- **Notes:** the public port is `src/mcp/public.ts`; both ports share `src/mcp/handler.ts`. `startApp()` takes a `verify` function, which refuses every token until 3.2 supplies a real one. Set up with `sudo tailscale up --hostname=sagwan` and `sudo tailscale funnel --bg 3001`; `SAGWAN_PUBLIC_URL` opens the port. Tested on 7 Dec 2026 through Funnel's public relay: Funnel passes on the Host header the caller sends, so a forged one gets `403`; neither port answers on the LAN or tailnet address. On this PC the public name resolves to the tailnet address, so test the relay with `curl --resolve`. R-AUTH-02 was finished by 3.4 (Q161); R-DEP-09 waits only for the README (5.1).
 
 ### 3.2 Authorization server on a library · `done`
 - **Requirements:** R-AUTH-03, R-AUTH-12, R-AUTH-13
@@ -163,18 +163,21 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 - **Done when:** the login page lets the user pick `read` or `write` (Q157); a new login ends the earlier one (Q158); the chosen scope is stored on the grant; every write tool checks scope first; receipts record the OAuth client; tests for both directions.
 - **Notes:** the write tools go through `runWrite` in `src/mcp/tools.ts`, which refuses with `READ_ONLY` before anything else. Earlier logins end in `AuthStore.keepOnly`, when Claude swaps the new login's code. Receipts hold the verified `provenance.oauthClient`. Tried on 7 Dec 2026 with Claude: a read-only login was refused a save; after reconnecting with write, a save and its undo worked. Their receipts say `oauthClient: claude`; the app's own name was `claude-code`, misleading, so it was dropped (Q160). Behind Docker, `ip` is always Docker's own address.
 
-### 3.4 👤 Client matrix and claude.ai · `todo`
-- **Requirements:** R-AUTH-10
+### 3.4 👤 Client matrix and claude.ai · `done`
+- **Requirements:** R-AUTH-10, R-AUTH-02
+- **Questions:** Q161
 - **Needs:** 3.3
 - **Done when:** this table is filled in, and claude.ai web and mobile save and read through Sagwan.
 
 | Client | Connects | Writes | Notes |
 |---|---|---|---|
-| claude.ai web | | | |
-| Claude mobile | | | |
-| Claude Code | | | |
-| Codex | | | |
-| MCP Inspector | | | |
+| claude.ai web | yes | yes | OAuth, public address; tested by the user |
+| Claude mobile | yes | yes | OAuth, public address; tested by the user |
+| Claude Code | yes | yes | static token, local port |
+| Codex | yes | yes | in the ChatGPT desktop app (Q146); static token, local port |
+| MCP Inspector | yes | yes | 2.18, on made-up data; static token, local port, both protocol eras. On the public address it is told to log in, which only Claude may do (Q154, Q161) |
+
+- **Notes:** tested on 7 Dec 2026; each client saved to the test note and undid it (Inspector: a made-up vault). Receipts don't tell Claude's apps apart (Q160), so web and mobile rest on the user's word.
 
 ## Release 1 · Step 4 · Recall
 

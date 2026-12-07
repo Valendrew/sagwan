@@ -175,6 +175,7 @@ Status: ✅ decided · ↪ superseded (see the newer item) · ❓ open
 | Q158 | **One Claude connection at a time.** Once a new login succeeds, the earlier one stops working, so the latest choice is the only one that counts. A wrong password or a cancelled login changes nothing. | ✅ |
 | Q159 | With read-only access, **`save` and `undo` are visible but refuse**, saying how to allow saving. `SAGWAN_READ_ONLY` still hides them. | ✅ |
 | Q160 | **The app's name for itself is dropped** from receipts, commits and logs, on every connection: Claude's login called itself `claude-code`. Receipts keep how the app connected (a verified login, or the local token) and the agent's own name; `receipts` shows the first when there is no second. Commits keep only `Sagwan-Receipt`. | ✅ |
+| Q161 | **A real Claude login replaces MCP Inspector** as the check of the public address (R-AUTH-02, R-DEP-09): only Claude may log in there (Q154), and a second app isn't worth allowing just for a test. | ✅ |
 
 ## Stack, hosting and deploy
 
@@ -222,4 +223,4 @@ Status: ✅ decided · ↪ superseded (see the newer item) · ❓ open
 
 ## Open
 
-None. New questions get the next free number (Q161).
+None. New questions get the next free number (Q162).

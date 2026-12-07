@@ -2,7 +2,7 @@
 
 Sagwan is a self-hosted **cross-agent memory layer**. Chat agents (Claude, Claude Code, Codex; Gemini through a relay in release 2) save (one `save` tool) and recall tasks, decisions, facts, preferences and notes over MCP. Markdown files in sources the user owns (an Obsidian vault synced by Obsidian Sync, GitHub repositories) are the source of truth. Every write comes back with a receipt that records provenance and can be undone.
 
-Status: design agreed, **nothing built yet**. Work starts at **release 1, step 1**.
+Status: release 1, **steps 1–3 are built**. Work continues at **release 1, step 4**.
 
 ## Read first, in this order
 
