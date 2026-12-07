@@ -190,15 +190,17 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 - **Questions:** Q166, Q167, Q168
 - **Needs:** 2.2
 - **Done when:** `npm run format:learn -- <file>` sends one Markdown file to Claude Haiku 5.5 and shows the format it found, with a sample entry; Sagwan's code checks the format against the file; nothing is saved yet.
-- **Notes:** `src/formats/`: `learnFormat(text, model)` asks and checks; `matchEntry` and `renderEntry` take an entry apart and build one (4.3 uses the second); `anthropic.ts` is the only file to replace for another model. On 7 Dec 2026, Haiku 5.5 got the user's books (22 of 22 entries rebuilt exactly), open-work table (31 of 31) and a made-up list right in all 20 final runs, about 20 s each. Before that, 2 of 10 list runs failed because it took the checkbox for a field; the instructions now rule that out. A match proves the format can write those entries, not that its fields are well chosen: a link worded differently may land inside the field before it. For 4.3: optional fields that belong together (a link's text and address) must be given together; allowing only the combinations already in the file would ensure it.
+- **Notes:** `src/formats/`: `learnFormat(text, model)` asks and checks; `matchEntry` and `renderEntry` take an entry apart and build one (4.3 uses the second); `anthropic.ts` is the only file to replace for another model. On 7 Dec 2026, Haiku 5.5 got the user's books (22 of 22 entries rebuilt exactly), open-work table (31 of 31) and a made-up list right in all 15 final runs (20 before the Q171 change too), about 20 s each. Before that, 2 of 10 list runs failed because it took the checkbox for a field; the instructions now rule that out. A match proves the format can write those entries, not that its fields are well chosen: a link worded differently may land inside the field before it. For 4.3: optional fields that belong together (a link's text and address) must be given together; allowing only the combinations already in the file would ensure it. The 500-character limit on items (Q106) would refuse a long book entry: ask before 4.3.
 
 ### 4.2 👤 Approve and keep a format · `todo`
 - **Requirements:** R-FMT-01
+- **Questions:** Q169
 - **Needs:** 4.1
 - **Done when:** a file added to `sagwan.yaml` gets a proposed format, the user approves or corrects it, and only then is it kept and used.
 
 ### 4.3 Save in the file's format · `todo`
 - **Requirements:** R-FMT-02, R-FMT-03, R-FMT-04
+- **Questions:** Q170, Q171
 - **Needs:** 4.2, 2.7, 2.9
 - **Done when:** agents see each file's fields and examples; `save` takes the fields and Sagwan writes the row or section in its place; receipts and undo work for both, on the vault and on GitHub.
 

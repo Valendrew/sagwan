@@ -51,8 +51,8 @@ When a requirement is met, change its box to `[x]` and run `node scripts/build-p
 
 ## Writing in the file's format (Q166–Q168)
 
-- [ ] **R-FMT-01** (R1) A learned format is used only after the user has approved it, and stays until the user asks to learn the file again. *Check:* an unapproved format is never used.
-- [ ] **R-FMT-02** (R1) Agents see each file's fields, and example entries from the file itself. *Check:* tool output test.
+- [ ] **R-FMT-01** (R1) A learned format is used only after the user has approved it on this PC (Q169), and stays until the user asks to learn the file again. *Check:* an unapproved format is never used.
+- [ ] **R-FMT-02** (R1) Agents see the fields of the file they picked and about three real entries from it, with one instruction to match their style and not their content. No style or length rules (Q170, Q171). *Check:* tool output test.
 - [ ] **R-FMT-03** (R1) `save` takes the fields, and Sagwan's code writes the entry in its place. A missing required field is refused, naming it. *Check:* unit tests for a list item, a table row and a heading with text.
 - [ ] **R-FMT-04** (R1) Receipts and undo work for rows and sections as they do for list items. *Check:* save and undo tests on each kind of source.
 

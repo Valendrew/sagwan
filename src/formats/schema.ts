@@ -23,7 +23,9 @@ export const formatSchema = z.strictObject({
         name: z.string().describe("Short English name in snake_case, for example `author`."),
         description: z
           .string()
-          .describe("What to write in it: meaning, language, style, usual length, any pattern."),
+          .describe(
+            "What belongs in it, and any pattern or rule it follows. Not its style or length.",
+          ),
         required: z.boolean().describe("False if some entries leave it out."),
       }),
     )
