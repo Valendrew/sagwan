@@ -156,11 +156,12 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 - **Done when:** password login (Q155, Q156); `oidc-provider` (Q152) runs on the public port, its state in SQLite so that logins survive a restart; a first real connection from Claude is tried early (how it sends the client secret is undocumented); RFC 8414 metadata, authorize with PKCE S256, `iss` in the response, token endpoint, short-lived access tokens, rotating refresh tokens (Q153), separate signing key; the one registered client (Q154); tests for each.
 - **Notes:** the login server is `src/auth/server.ts`, its state `auth/oauth.sqlite` in the data folder. `npm run auth:setup` writes the password hash, client id and secret, and signing key to `.env`; without them the public port refuses everything. Until 3.3 every login gets `read`, whatever the client asks for. First real connection on 7 Dec 2026: Claude logged in and called `read` and `list_items`; it accepts `client_secret_post`. Not seen live yet: a refused save and a token refresh (3.3, 3.4).
 
-### 3.3 Login, consent and scopes · `doing`
+### 3.3 Login, consent and scopes · `done`
 - **Requirements:** R-MCP-02, R-AUTH-06, R-AUTH-07, R-PRV-01
 - **Questions:** Q157, Q158, Q159
 - **Needs:** 3.2
 - **Done when:** the login page lets the user pick `read` or `write` (Q157); a new login ends the earlier one (Q158); the chosen scope is stored on the grant; every write tool checks scope first; receipts record the OAuth client; tests for both directions.
+- **Notes:** the write tools go through `runWrite` in `src/mcp/tools.ts`, which refuses with `READ_ONLY` before anything else. Earlier logins end in `AuthStore.keepOnly`, when Claude swaps the new login's code. Receipts hold the verified `provenance.oauthClient` next to `client`, which the app reports about itself. Tried on 7 Dec 2026 with Claude: a read-only login was refused a save; after reconnecting with write, a save and its undo worked. Their receipts say `oauthClient: claude`, but `client: claude-code`, so the self-reported name doesn't tell Claude's apps apart. Behind Docker, `ip` is always Docker's own address.
 
 ### 3.4 👤 Client matrix and claude.ai · `todo`
 - **Requirements:** R-AUTH-10
