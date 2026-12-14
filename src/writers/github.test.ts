@@ -9,6 +9,7 @@ import {
   symlink,
   writeFile,
 } from "node:fs/promises";
+import { createServer, type AddressInfo, type Server } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -373,6 +374,45 @@ describe("GitHub writer (R-GH-01, R-GH-02, R-GH-03, Q120–Q123)", () => {
     expect(retry.result.skipped).toHaveLength(1);
     expect(await originNote()).toBe(`## Tasks\n- [ ] first\n- [ ] once\n`);
   });
+});
+
+describe("a connection that goes silent", () => {
+  let silent: Server;
+  let url: string;
+
+  beforeEach(async () => {
+    // Takes connections and never answers. git hanging up is not an error here.
+    silent = createServer((socket) => socket.on("error", () => undefined).resume());
+    await new Promise<void>((resolve) => silent.listen(0, "127.0.0.1", resolve));
+    url = `http://127.0.0.1:${String((silent.address() as AddressInfo).port)}/repo.git`;
+  });
+
+  afterEach(async () => {
+    await new Promise((resolve) => silent.close(resolve));
+  });
+
+  it("ends a clone", async () => {
+    const w = new GitHubWriter({ silentSeconds: 1 });
+    const err = await errorOf(w.prepare({ ...source, url }));
+    expect((err as WriteError).code).toBe("GIT_FAILED");
+  }, 10_000);
+
+  it("ends a push, and the next write to the repository works", async () => {
+    let stalled = false;
+    const w = await ready({
+      silentSeconds: 1,
+      beforePush: async () => {
+        if (stalled) return;
+        stalled = true;
+        await git(source.dir, "config", "remote.origin.pushurl", url);
+      },
+    });
+    const err = await errorOf(w.update(source, NOTE, add("once"), info()));
+    expect((err as WriteError).code).toBe("PUSH_UNCERTAIN");
+    await git(source.dir, "config", "--unset", "remote.origin.pushurl");
+    expect((await w.update(source, NOTE, add("once"), info())).changed).toBe(true);
+    expect(await originNote()).toBe(`## Tasks\n- [ ] first\n- [ ] once\n`);
+  }, 10_000);
 });
 
 describe("prepare (Q123)", () => {
