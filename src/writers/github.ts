@@ -17,7 +17,8 @@
 // the clone is refreshed once and, if the branch had moved, the attempt runs again.
 //
 // Git runs isolated from the host's git config, never prompts, never runs hooks, and gets
-// the token only through a credential helper reading the environment (Q120).
+// the token only through a credential helper reading the environment (Q120). It gives up on a
+// connection that goes silent: it would otherwise wait for ever, holding the repository's lock.
 import { spawn } from "node:child_process";
 import { constants } from "node:fs";
 import { mkdir, readdir, realpath } from "node:fs/promises";
@@ -43,6 +44,8 @@ export interface GitHubWriterOptions {
   readonly token?: string;
   /** Attempts before CONFLICT (Q122). */
   readonly attempts?: number;
+  /** Tests only: instead of `SILENT_SECONDS`. */
+  readonly silentSeconds?: number;
   /** Tests only: runs after the commit, before the push. */
   readonly beforePush?: (source: GitSource) => Promise<void>;
 }
@@ -61,6 +64,8 @@ export interface GitWriteOutcome<T> extends WriteOutcome<T> {
 
 export const AUTHOR = { name: "Sagwan", email: "sagwan@noreply.invalid" } as const;
 const DEFAULT_ATTEMPTS = 3;
+/** How long GitHub may send and take nothing at all before git gives up. */
+const SILENT_SECONDS = 30;
 
 // Runs as `sh -c '<helper> get'`; the token comes from the environment, never from config.
 const CREDENTIAL_HELPER =
@@ -97,7 +102,7 @@ export class GitHubWriter {
     this.#token = options.token;
     this.#attempts = options.attempts ?? DEFAULT_ATTEMPTS;
     this.#beforePush = options.beforePush;
-    this.#env = gitEnv(options.token);
+    this.#env = gitEnv(options.token, options.silentSeconds);
   }
 
   /** Clones the repository, or checks and resets an existing clone (Q123). */
@@ -409,7 +414,10 @@ async function isClone(dir: string): Promise<boolean> {
  * prompts, literal pathspecs, Sagwan as author and committer, no hooks or signing, and the
  * token only behind a credential helper. Other host variables (other secrets) are left out.
  */
-export function gitEnv(token: string | undefined): NodeJS.ProcessEnv {
+export function gitEnv(
+  token: string | undefined,
+  silentSeconds = SILENT_SECONDS,
+): NodeJS.ProcessEnv {
   const config: [string, string][] = [
     ["credential.helper", ""], // drop any helper from elsewhere
     ...(token ? [["credential.helper", CREDENTIAL_HELPER] as [string, string]] : []),
@@ -417,6 +425,9 @@ export function gitEnv(token: string | undefined): NodeJS.ProcessEnv {
     ["core.symlinks", "false"],
     ["core.autocrlf", "false"],
     ["commit.gpgSign", "false"],
+    // Under 1 byte/s: only silence counts, so a slow connection or a long clone is left alone.
+    ["http.lowSpeedLimit", "1"],
+    ["http.lowSpeedTime", String(silentSeconds)],
     ["user.name", AUTHOR.name],
     ["user.email", AUTHOR.email],
   ];
