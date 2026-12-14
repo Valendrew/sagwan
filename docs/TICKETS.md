@@ -15,9 +15,9 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 
 ## Release 1 in brief
 
-- **What it is:** one MCP server, self-hosted in Docker on this PC for now (moved later to an always-on machine with only configuration changes), reached through Tailscale Funnel. Claude (web, desktop, mobile), Claude Code and Codex save tasks and ideas into your Obsidian vault and GitHub repositories with one `save` tool, and recall them with keyword search.
+- **What it is:** one MCP server, self-hosted in Docker on this PC for now (moved later to an always-on machine with only configuration changes), reached through Tailscale Funnel. Claude (web, desktop, mobile), Claude Code and Codex save tasks and ideas into your Obsidian vault and GitHub repositories with one `save` tool, and read them back. Keyword search is step 5. **Development is paused after step 4 (Q179).**
 - **Every write** comes back with a receipt (what, where, sync state, who) and can be undone if nobody changed the text since.
-- **Files are the truth:** Markdown in the vault (kept in sync by Obsidian Headless Sync, selected folders only) and in GitHub clones. The SQLite index is rebuilt from them.
+- **Files are the truth:** Markdown in the vault (kept in sync by Obsidian Headless Sync, selected folders only) and in GitHub clones. The SQLite index (step 5) will be rebuilt from them.
 - **Auth:** a bearer token for the CLIs; OAuth through a maintained library for claude.ai, with a login and a read/write consent page.
 - **Not in release 1:** facts, preferences and note kinds, `get_context`, folder destinations (Q89, Q91, Q92, Q85), vector search, the link graph, the echo guard, trust labels, the `edit_section` tool, the Gemini relay, the `init` wizard, the home profile, going public. They are in release 2 below.
 
@@ -44,7 +44,7 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 - **Requirements:** R-GH-05
 - **Needs:** —
 - **Done when:** a **private GitHub repo** for Sagwan, added as `origin` with `main` pushed, and a `main` ruleset saved with the CI check from 1.1 (not enforced on GitHub Free; the user merges only green PRs, Q75); Docker installed on this PC; Obsidian desktop removed from this PC; a **test folder** in the real Obsidian vault (one vault only on the plan, Q74); a scratch GitHub repo; a fine-grained PAT with Contents: read/write on the scratch repo and the résumé repo only. Secrets stay with the user. (Tailscale is set up in 3.1.)
-- **Notes:** repo `Valendrew/sagwan` (private); `main` ruleset saved but not enforced on GitHub Free (Q75); repo settings allow squash merging only and delete merged branches. Docker Engine + Compose and `gh` installed. Obsidian desktop removed. Scratch repo `Valendrew/test-repo-for-sagwan-test`; PAT covers it and `Valendrew/resume-portfolio` (Contents read/write, Metadata read). The test folder `Sagwan-test/` (note `Sagwan note test.md`) is created from this PC in 1.4 (Q74).
+- **Notes:** repo `Valendrew/sagwan` (private then, public since December 2026, so the ruleset is now enforced); `main` ruleset saved but not enforced on GitHub Free (Q75); repo settings allow squash merging only and delete merged branches. Docker Engine + Compose and `gh` installed. Obsidian desktop removed. Scratch repo `Valendrew/test-repo-for-sagwan-test`; PAT covers it and `Valendrew/resume-portfolio` (Contents read/write, Metadata read). The test folder `Sagwan-test/` (note `Sagwan note test.md`) is created from this PC in 1.4 (Q74).
 
 ### 1.4 Headless Sync on this PC · `done`
 - **Requirements:** R-DEP-06, R-DEP-07
@@ -219,23 +219,23 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 
 **Demo:** in a new chat, ask "what tasks are open for the résumé repo?" and the agent answers from Sagwan, citing the file.
 
-### 5.1 Index, chunker and rebuild · `todo`
+### 5.1 Index, chunker and rebuild · `blocked (deferred, Q179)`
 - **Requirements:** R-IDX-01, R-IDX-02, R-IDX-04, R-DEP-04
 - **Questions:** Q163, Q164, Q165
 - **Needs:** 2.1
 - **Done when:** SQLite schema with `principal` and `space`, heading chunker with frontmatter fields, startup scan by mtime + hash, full rebuild gives identical results.
 
-### 5.2 File watcher · `todo`
+### 5.2 File watcher · `blocked (deferred, Q179)`
 - **Requirements:** R-IDX-03
 - **Needs:** 5.1
 - **Done when:** a file changed by Obsidian Sync or by hand is searchable within 5 s.
 
-### 5.3 Keyword search tool · `todo`
+### 5.3 Keyword search tool · `blocked (deferred, Q179)`
 - **Requirements:** R-IDX-05, R-IDX-09, R-TOOL-06
 - **Needs:** 5.1, 2.9
 - **Done when:** FTS5 with BM25 ranking; filters by source, status and date; the `search` tool returns snippets, paths and checksums; tested.
 
-### 5.4 GitHub sources in the index · `todo`
+### 5.4 GitHub sources in the index · `blocked (deferred, Q179)`
 - **Requirements:** R-GH-04
 - **Needs:** 5.1, 2.5
 - **Done when:** the clones from 2.5 are pulled on a timer and indexed like the vault; a change made on GitHub is searchable within the refresh interval.
@@ -246,12 +246,13 @@ Each ticket lists the requirement IDs it covers ([REQUIREMENTS.md](REQUIREMENTS.
 
 **Demo:** release 1: your real notes, Sagwan rebuilt from scratch from the README, and every client working.
 
-### 6.1 README and setup docs · `todo`
+### 6.1 README and setup docs · `blocked (deferred, Q179)`
 - **Requirements:** R-DOC-01, R-DOC-03
 - **Needs:** 3.4, 4.4, 5.3, 5.4
 - **Done when:** a fresh setup succeeds following only the README; every claim matches the code.
+- **Notes:** the README was rewritten for the pause (Q179). Its GitHub-only setup was run from a clean clone on 14 Dec 2026, up to a healthy server. Left for later: a fresh setup with Obsidian and Funnel, moving to another machine, connecting Codex, and search.
 
-### 6.2 👤 Real vault and recovery test · `todo`
+### 6.2 👤 Real vault and recovery test · `blocked (deferred, Q179)`
 - **Requirements:** R-DEP-05
 - **Needs:** 6.1
 - **Done when:** the real vault (after a backup, selected folders only, through Headless Sync) and the résumé repo are connected; Sagwan is rebuilt from scratch with Compose (on this PC, or on the always-on machine if it is ready) and the index rebuilds.
@@ -297,6 +298,7 @@ Not ordered yet. Planned after release 1 works.
 
 ### R2.12 Go public · `todo`
 - **Requirements:** R-DOC-02
+- **Notes:** the repo is public, with its licence, and the ruleset is enforced. Left: GitHub Pages.
 - **Done when:** the user decides to go public; AGPL-3.0 `LICENSE` added; no secrets or personal material in the history; GitHub Pages serves `docs/` (plan and architecture pages) from `main`, and the saved `main` ruleset is now enforced (Q75).
 
 ### R2.13 Writing guidelines for destinations · `todo`

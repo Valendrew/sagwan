@@ -233,6 +233,7 @@ Status: ✅ decided · ↪ superseded (see the newer item) · ❓ open
 | Q73 | The **`gh` CLI** is installed and logged in on this PC so agents can push ticket branches and open PRs (they still never merge). | ✅ |
 | Q66 | Release 1 is split into **numbered steps** ("release 1, step 2"), each ending in something that can be shown. [plan.html](plan.html) is generated from the tracking files by `node scripts/build-plan.mjs` and is the page to read and recap from. | ✅ |
 | Q90 | Release 1 aims at the **first demo with the minimum the user will actually use**. Then real use is watched, what's missing is listed and prioritised. Useful features the demo won't use wait. | ✅ |
+| Q179 | **Development pauses after step 4** (14 Dec 2026), with the README, the licence and true docs. Steps 5 and 6 and release 2 are deferred, not dropped: their tickets and open questions stay as they are. Until then, only what prevents ordinary use is fixed. | ✅ |
 
 ## Open
 

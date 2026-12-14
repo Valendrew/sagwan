@@ -1,6 +1,5 @@
 # R-DEV-01 (Q70, Q75): every pull request to main runs tests, type check, lint and the
-# requirements coverage check. GitHub Free does not enforce the "check" status on a
-# private repository, so merge only pull requests where this job is green.
+# requirements coverage check. The `main` ruleset requires the "check" job.
 
 name: CI
 
