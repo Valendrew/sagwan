@@ -146,7 +146,7 @@ Tool descriptions must describe exactly what the code does (no promises of atomi
 - [x] **R-DEP-06** (R1) Headless Sync conflict strategy chosen by test (`merge` vs `conflict`) and set in config. *Check:* phone edit during a write loses neither change.
 - [x] **R-DEP-07** (R1) Sagwan writes only inside the configured destinations of the synced vault, even though Headless Sync downloads the whole vault (Q76). *Check:* after a write, `ob` uploads changes only to files under a configured destination.
 - [ ] **R-DEP-08** (R2) Compose profiles for other hosts: `caddy` for HTTPS on a VPS with a domain, `cloudflared` for a home server. The image also builds for arm64 (Q144). *Check:* each profile tested on its host.
-- [ ] **R-DEP-09** (R1) Public HTTPS on this PC through Tailscale Funnel (`https://<pc>.<tailnet>.ts.net`), run as a background service, documented in the README (Q25). *Check:* Claude reaches `/mcp` at the Funnel URL from outside the PC (Q161).
+- [x] **R-DEP-09** (R1) Public HTTPS on this PC through Tailscale Funnel (`https://<pc>.<tailnet>.ts.net`), run as a background service, documented in the README (Q25). *Check:* Claude reaches `/mcp` at the Funnel URL from outside the PC (Q161).
 
 ## Development workflow (Q69, Q70)
 
@@ -155,7 +155,7 @@ Tool descriptions must describe exactly what the code does (no promises of atomi
 ## Documentation and project
 
 - [ ] **R-DOC-01** (R1) README: what Sagwan is, setup on a Linux PC with Docker and Tailscale Funnel, moving to another machine, connecting each release 1 client, configuration reference. *Check:* a fresh setup by following only the README.
-- [ ] **R-DOC-02** (R2) `LICENSE` with AGPL-3.0 before the repo goes public, if it does (Q58). *Check:* file present.
+- [x] **R-DOC-02** (R2) `LICENSE` with AGPL-3.0 now that the repo is public (Q58). *Check:* file present.
 - [ ] **R-DOC-03** (R1) Tool descriptions and the README make no claim the code does not meet. *Check:* review before release.
 
 ## Release 2 only
